@@ -3,6 +3,11 @@ import test from "node:test";
 import { renderCatalogPage } from "./catalog-page.ts";
 import { renderDeckNotFound, renderDeckPage } from "./deck-page.ts";
 import {
+  canonicalDeckPath,
+  findFeaturedByDeckId,
+  findFeaturedByPairSlug,
+} from "./featured-decks.ts";
+import {
   CARDS_PER_PAGE,
   type DeckSummary,
   isIndexableDeck,
@@ -311,4 +316,45 @@ test("resolveCatalogLocale prioritizes cookie over native and Accept-Language", 
     ),
     "en",
   );
+});
+
+test("featured deck slug helpers resolve official slug and canonical path", () => {
+  const id = "8c2a2c47-2174-4b60-b689-6c21795315ce";
+  assert.equal(findFeaturedByPairSlug("en", "ja", "everyday-english-phrases")?.deckId, id);
+  assert.equal(findFeaturedByPairSlug("ko", "ja", "everyday-english-phrases"), null);
+  assert.equal(findFeaturedByDeckId(id.toUpperCase())?.slug, "everyday-english-phrases");
+  assert.equal(canonicalDeckPath(id), "/decks/en-ja/everyday-english-phrases");
+  assert.equal(
+    canonicalDeckPath("11111111-2222-3333-4444-555555555555"),
+    "/d/11111111-2222-3333-4444-555555555555",
+  );
+});
+
+test("renderDeckPage emits per-deck OG image, Add-to-Deck button/modal, and featured canonical URL", () => {
+  const payload = makePayload(12, "ja", "en");
+  payload.preview.deck_id = "8c2a2c47-2174-4b60-b689-6c21795315ce";
+  const html = renderDeckPage(payload, []);
+
+  assert.match(
+    html,
+    /<link rel="canonical" href="https:\/\/lexa-learn\.com\/decks\/en-ja\/everyday-english-phrases">/,
+  );
+  assert.match(
+    html,
+    /<meta property="og:image" content="https:\/\/lexa-learn\.com\/og\/d\/8c2a2c47-2174-4b60-b689-6c21795315ce\.png\?v=2">/,
+  );
+  assert.ok(html.includes('id="lexa-add-modal"'));
+  assert.ok(html.includes('data-add-prompt="term-1"'));
+  assert.ok(html.includes("<span>追加</span>"));
+});
+
+test("buildSitemapXml uses featured slug URL instead of /d/<uuid> for featured decks", () => {
+  const xml = buildSitemapXml([
+    makeSummary("8c2a2c47-2174-4b60-b689-6c21795315ce", 70),
+    makeSummary("22222222-2222-2222-2222-222222222222", 15),
+  ]);
+
+  assert.ok(xml.includes("https://lexa-learn.com/decks/en-ja/everyday-english-phrases"));
+  assert.equal(xml.includes("https://lexa-learn.com/d/8c2a2c47-2174-4b60-b689-6c21795315ce"), false);
+  assert.ok(xml.includes("https://lexa-learn.com/d/22222222-2222-2222-2222-222222222222"));
 });

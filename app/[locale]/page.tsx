@@ -10,6 +10,15 @@ export function generateStaticParams() {
   ];
 }
 
+function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replaceAll("<", "\\u003c")
+    .replaceAll(">", "\\u003e")
+    .replaceAll("&", "\\u0026")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029");
+}
+
 export async function generateMetadata({
   params
 }: {
@@ -49,5 +58,60 @@ export default async function LocaleHomePage({
   if (!isLocale(rawLocale)) {
     notFound();
   }
-  return <LandingPage locale={rawLocale as Locale} />;
+  const locale = rawLocale as Locale;
+  const t = content[locale];
+
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "LEXA",
+      operatingSystem: "iOS",
+      applicationCategory: "EducationalApplication",
+      description: t.meta.description,
+      url: `${site.domain}/${locale}/`,
+      downloadUrl: site.appStoreUrl,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: locale === "ja" ? "JPY" : "USD"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "LEXA",
+      url: site.domain,
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${site.domain}/decks?q={search_term_string}`,
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: t.faqSection.items.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.answer
+        }
+      }))
+    }
+  ];
+
+  return (
+    <>
+      {jsonLd.map((entry, idx) => (
+        <script
+          key={idx}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(entry) }}
+        />
+      ))}
+      <LandingPage locale={locale} />
+    </>
+  );
 }

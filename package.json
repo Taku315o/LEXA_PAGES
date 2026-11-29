@@ -13,7 +13,8 @@
   "dependencies": {
     "next": "16.2.7",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "workers-og": "^0.0.27"
   },
   "devDependencies": {
     "@types/node": "20.17.57",

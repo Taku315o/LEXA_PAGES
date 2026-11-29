@@ -1,4 +1,5 @@
 import { cacheRequestKey, edgeCache, type PagesFunction } from "./_lib/cf.ts";
+import { canonicalDeckPath } from "./_lib/featured-decks.ts";
 import { escapeHtml } from "./_lib/html.ts";
 import {
   type DeckSummary,
@@ -34,7 +35,7 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
   for (const deck of decks) {
     if (!isIndexableDeck(deck.card_count)) continue;
     entries.push({
-      loc: `${origin}/d/${deck.deck_id}`,
+      loc: `${origin}${canonicalDeckPath(deck.deck_id)}`,
       lastmod: deck.updated_at ? new Date(deck.updated_at).toISOString().slice(0, 10) : undefined,
       changefreq: "weekly",
       priority: "0.8",

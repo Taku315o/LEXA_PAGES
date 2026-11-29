@@ -26,6 +26,8 @@ export const ICON_CHEVRON_LEFT = `<svg width="15" height="15" viewBox="0 0 24 24
 export const ICON_CHEVRON_RIGHT = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>`;
 export const ICON_COPY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 export const ICON_SHARE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`;
+export const ICON_PLUS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+export const ICON_CLOSE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
 
 export interface PageShellOptions {
   uiLocale: "ja" | "en";
@@ -253,7 +255,7 @@ const SHARED_CSS = `
   }
   .word-row {
     display: grid;
-    grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.3fr) 36px;
+    grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.3fr) auto;
     gap: 16px; align-items: start;
     padding: 15px 20px;
     border-top: 1px solid var(--border);
@@ -263,7 +265,7 @@ const SHARED_CSS = `
   .word-row:hover { background: var(--surface-soft); }
   @media (max-width: 640px) {
     .word-row {
-      grid-template-columns: minmax(0, 1fr) 34px;
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 6px 10px;
       padding: 14px 16px;
     }
@@ -292,6 +294,9 @@ const SHARED_CSS = `
     font-size: 12.5px; color: var(--text-muted);
   }
   .word-example-text { color: var(--text); font-weight: 500; }
+  .word-actions {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+  }
   .speak-btn {
     display: inline-flex; align-items: center; justify-content: center;
     width: 32px; height: 32px; border-radius: 999px;
@@ -299,6 +304,60 @@ const SHARED_CSS = `
     cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease;
   }
   .speak-btn:hover { background: var(--surface-soft); color: var(--accent); }
+  .add-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 30px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-muted); font-size: 12px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .add-btn:hover {
+    background: var(--accent); color: var(--on-accent); border-color: var(--accent);
+  }
+
+  /* Add-to-Deck Modal */
+  .add-modal {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    width: min(440px, calc(100vw - 32px));
+    margin: auto;
+  }
+  .add-modal::backdrop {
+    background: rgba(11, 11, 13, 0.52);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .add-modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .add-modal-kicker {
+    font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: 0.02em;
+  }
+  .add-modal-close {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border-radius: 999px; border: 0;
+    background: var(--surface-soft); color: var(--text-muted); cursor: pointer;
+  }
+  .add-modal-close:hover { color: var(--text); }
+  .add-modal-word {
+    background: var(--surface-soft); border-radius: var(--radius-md);
+    padding: 14px 16px; margin-bottom: 16px;
+  }
+  .add-modal-prompt { font-size: 20px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+  .add-modal-pron { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+  .add-modal-answer { font-size: 14.5px; font-weight: 600; color: var(--text-muted); margin-top: 8px; }
+  .add-modal-copy { margin: 0 0 16px; font-size: 13.5px; color: var(--text-muted); line-height: 1.55; }
+  .add-modal-actions { display: flex; flex-direction: column; gap: 8px; }
+  .add-modal-copyword {
+    background: none; border: 0; padding: 6px 0 0; font-size: 12.5px;
+    font-weight: 600; color: var(--text-muted); cursor: pointer; text-align: center;
+  }
+  .add-modal-copyword:hover { color: var(--text); }
 
   /* Red-sheet mode */
   .mask-answer .word-row { cursor: pointer; }
