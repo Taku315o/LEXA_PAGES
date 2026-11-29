@@ -10,6 +10,7 @@ import {
   type ManifestCard,
   parseLanguagePair,
   type PublicDeckPayload,
+  resolveCatalogLocale,
 } from "./shared-decks.ts";
 import { buildSitemapXml } from "../sitemap.xml.ts";
 import { onRequestGet as onDecksGet } from "../decks/index.ts";
@@ -111,7 +112,7 @@ test("renderDeckPage sets noindex for thin decks (<10 cards) and English UI for 
 
   assert.match(html, /<html lang="en">/);
   assert.match(html, /<meta name="robots" content="noindex, follow">/);
-  assert.ok(html.includes("All Vocabulary (5 cards)"));
+  assert.ok(html.includes("Words (5)"));
 });
 
 test("renderDeckPage escapes HTML and JSON-LD script injection payloads", () => {
@@ -241,7 +242,7 @@ test("decks index handler varies edge cache by Accept-Language locale", async ()
   try {
     const jaRes = await onDecksGet({
       request: new Request("https://lexa-learn.com/decks", {
-        headers: { "Accept-Language": "ja,en;q=0.8" },
+        headers: { "Accept-Language": "en-US,ja;q=0.9" },
       }),
       env: {},
       params: {},
@@ -250,7 +251,7 @@ test("decks index handler varies edge cache by Accept-Language locale", async ()
     });
     await Promise.all(pending.splice(0));
 
-    assert.equal(jaRes.headers.get("Vary"), "Accept-Language");
+    assert.equal(jaRes.headers.get("Vary"), "Accept-Language, Cookie");
     assert.match(await jaRes.text(), /<html lang="ja">/);
 
     const enRes = await onDecksGet({
@@ -264,11 +265,50 @@ test("decks index handler varies edge cache by Accept-Language locale", async ()
     });
     await Promise.all(pending.splice(0));
 
-    assert.equal(enRes.headers.get("Vary"), "Accept-Language");
+    assert.equal(enRes.headers.get("Vary"), "Accept-Language, Cookie");
     assert.match(await enRes.text(), /<html lang="en">/);
     assert.equal(store.size, 2);
   } finally {
     (globalThis as { caches?: unknown }).caches = originalCaches;
     globalThis.fetch = originalFetch;
   }
+});
+
+test("resolveCatalogLocale prioritizes cookie over native and Accept-Language", () => {
+  assert.equal(
+    resolveCatalogLocale(
+      new Request("https://lexa-learn.com/decks", {
+        headers: { cookie: "lexa-locale=ja", "Accept-Language": "en-US,en;q=0.9" },
+      }),
+      "en",
+    ),
+    "ja",
+  );
+  assert.equal(
+    resolveCatalogLocale(
+      new Request("https://lexa-learn.com/decks", {
+        headers: { cookie: "lexa-locale=en", "Accept-Language": "ja" },
+      }),
+      "ja",
+    ),
+    "en",
+  );
+  assert.equal(
+    resolveCatalogLocale(
+      new Request("https://lexa-learn.com/decks", {
+        headers: { "Accept-Language": "en-US,ja;q=0.9" },
+      }),
+      null,
+    ),
+    "ja",
+  );
+  assert.equal(
+    resolveCatalogLocale(
+      new Request("https://lexa-learn.com/decks", {
+        headers: { "Accept-Language": "en-US,en;q=0.9" },
+      }),
+      null,
+    ),
+    "en",
+  );
 });

@@ -1,11 +1,5 @@
-import { escapeHtml, renderPageShell } from "./html.ts";
-import {
-  APP_STORE_URL,
-  type DeckSummary,
-  languageLabel,
-  POPULAR_LANGUAGE_PAIRS,
-  SITE_URL,
-} from "./shared-decks.ts";
+import { escapeHtml, ICON_SEARCH, renderPageShell } from "./html.ts";
+import { type DeckSummary, languageLabel, SITE_URL } from "./shared-decks.ts";
 
 export interface CatalogPageOptions {
   decks: DeckSummary[];
@@ -16,6 +10,24 @@ export interface CatalogPageOptions {
   uiLocale: "ja" | "en";
   siteUrl?: string;
 }
+
+const JA_TABS = [
+  { slug: "en-ja", learning: "en", native: "ja", label: "英語" },
+  { slug: "ko-ja", learning: "ko", native: "ja", label: "韓国語" },
+  { slug: "de-ja", learning: "de", native: "ja", label: "ドイツ語" },
+  { slug: "es-ja", learning: "es", native: "ja", label: "スペイン語" },
+  { slug: "ru-ja", learning: "ru", native: "ja", label: "ロシア語" },
+  { slug: "ja-en", learning: "ja", native: "en", label: "日本語 (英語)" },
+] as const;
+
+const EN_TABS = [
+  { slug: "ja-en", learning: "ja", native: "en", label: "Japanese" },
+  { slug: "en-ja", learning: "en", native: "ja", label: "English (JA)" },
+  { slug: "ko-ja", learning: "ko", native: "ja", label: "Korean" },
+  { slug: "de-ja", learning: "de", native: "ja", label: "German" },
+  { slug: "es-ja", learning: "es", native: "ja", label: "Spanish" },
+  { slug: "ru-ja", learning: "ru", native: "ja", label: "Russian" },
+] as const;
 
 export function renderCatalogPage(options: CatalogPageOptions): string {
   const { decks, nextCursor, learning, native, query, uiLocale } = options;
@@ -34,19 +46,19 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
 
   const title = hasPair
     ? ja
-      ? `${learningName}×${nativeName}の共有単語帳一覧｜LEXA みんなの単語帳`
-      : `${learningName} (${nativeName}) Shared Vocabulary Decks | LEXA`
+      ? `${learningName}の共有単語帳（${nativeName}解説）｜LEXA`
+      : `${learningName} Vocabulary Decks (${nativeName}) | LEXA`
     : ja
-      ? "みんなの単語帳 — 共有デッキ一覧｜LEXA"
-      : "Everyone's Decks — Shared Vocabulary Decks | LEXA";
+      ? "みんなの単語帳｜LEXA"
+      : "Everyone's Decks | LEXA";
 
   const description = hasPair
     ? ja
-      ? `LEXAユーザーが公開した${learningName}×${nativeName}の単語帳をブラウザで全単語プレビュー。赤シート暗記・発音再生に対応し、ワンタップでLEXAアプリに取り込めます。`
-      : `Browse community ${learningName} vocabulary decks for ${nativeName} speakers. Preview every word online with flashcards and audio, or import into LEXA in one tap.`
+      ? `${learningName}（${nativeName}解説）の公開単語帳一覧。全単語の確認や赤シート暗記に対応し、ワンタップでLEXAに取り込めます。`
+      : `Browse shared ${learningName} vocabulary decks for ${nativeName} speakers. Preview every word online or open in LEXA.`
     : ja
-      ? "LEXAユーザーが公開した英語・韓国語・日本語・ドイツ語・スペイン語・ロシア語の単語帳をWeb上で閲覧・検索。全単語プレビューと赤シート学習に対応。"
-      : "Explore community vocabulary decks for Japanese, English, Korean, Spanish, German, and Russian. Study every word online or open in LEXA.";
+      ? "LEXAユーザーが公開した単語帳をWeb上で閲覧・検索。全単語の確認や赤シート暗記に対応しています。"
+      : "Browse shared vocabulary decks from LEXA learners. Preview every word online or open directly in the app.";
 
   const jsonLd = [
     {
@@ -69,13 +81,12 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
     },
   ];
 
-  const pairPillsHtml = [
-    `<a href="/decks" class="pair-pill${!hasPair ? " is-active" : ""}">${escapeHtml(ja ? "すべて" : "All")}</a>`,
-    ...POPULAR_LANGUAGE_PAIRS.map((pair) => {
-      const slug = `${pair.learning}-${pair.native}`;
-      const active = learning === pair.learning && native === pair.native;
-      const label = `${languageLabel(pair.learning, uiLocale)} × ${languageLabel(pair.native, uiLocale)}`;
-      return `<a href="/decks/${slug}" class="pair-pill${active ? " is-active" : ""}">${escapeHtml(label)}</a>`;
+  const tabs = ja ? JA_TABS : EN_TABS;
+  const langTabsHtml = [
+    `<a href="/decks" class="lang-tab${!hasPair && !learning && !native ? " is-active" : ""}">${escapeHtml(ja ? "すべて" : "All")}</a>`,
+    ...tabs.map((tab) => {
+      const active = learning === tab.learning && native === tab.native;
+      return `<a href="/decks/${tab.slug}" class="lang-tab${active ? " is-active" : ""}">${escapeHtml(tab.label)}</a>`;
     }),
   ].join("");
 
@@ -85,14 +96,10 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
           ${decks
             .map((deck) => {
               const lName = languageLabel(deck.languages.learning, uiLocale);
-              const nName = languageLabel(deck.languages.native, uiLocale);
               const samples = (deck.sample_cards ?? []).slice(0, 3);
               return `<a href="/d/${escapeHtml(deck.deck_id)}" class="deck-card">
                 <div>
-                  <div class="hero-badges" style="margin-bottom:6px;">
-                    <span class="pill accent">${escapeHtml(lName)} × ${escapeHtml(nName)}</span>
-                    <span class="pill">${deck.card_count}${ja ? "語" : " cards"}</span>
-                  </div>
+                  <div class="deck-card-meta">${escapeHtml(lName)} · ${deck.card_count}${ja ? "語" : " cards"}</div>
                   <h2 class="deck-card-title">${escapeHtml(deck.title)}</h2>
                   ${deck.description ? `<p class="deck-card-desc">${escapeHtml(deck.description)}</p>` : ""}
                   ${
@@ -112,15 +119,15 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
                 </div>
                 <div class="deck-card-footer">
                   <span>${escapeHtml(deck.author.display_name)}</span>
-                  <span>${ja ? "すべての単語を見る →" : "View all words →"}</span>
+                  <span>${ja ? "開く" : "Open"}</span>
                 </div>
               </a>`;
             })
             .join("")}
         </div>`
-      : `<section class="card-panel" style="text-align:center;padding:40px 20px;">
-          <p style="margin:0 0 12px;font-weight:700;">${escapeHtml(ja ? "該当する公開単語帳がまだありません。" : "No public decks matched your search.")}</p>
-          <a href="/decks" class="btn btn-secondary">${escapeHtml(ja ? "すべての単語帳を見る" : "View all decks")}</a>
+      : `<section class="surface" style="text-align:center;padding:44px 20px;">
+          <p style="margin:0 0 14px;font-weight:700;">${escapeHtml(ja ? "該当する単語帳が見つかりませんでした。" : "No matching decks found.")}</p>
+          <a href="/decks" class="btn btn-secondary">${escapeHtml(ja ? "すべて表示" : "View all decks")}</a>
         </section>`;
 
   const nextParams = new URLSearchParams();
@@ -139,42 +146,36 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
 
   const heading = hasPair
     ? ja
-      ? `${learningName} × ${nativeName} の単語帳`
-      : `${learningName} × ${nativeName} Decks`
+      ? `${learningName}の単語帳`
+      : `${learningName} Decks`
     : ja
       ? "みんなの単語帳"
       : "Everyone's Decks";
 
+  const subtitle = hasPair
+    ? ja
+      ? `${nativeName}解説の公開デッキ`
+      : `For ${nativeName} learners`
+    : ja
+      ? "公開されている単語帳をそのまま閲覧・復習できます。"
+      : "Community vocabulary decks you can browse online or open in LEXA.";
+
   const bodyHtml = `
     <div class="container">
-      <nav class="breadcrumbs" aria-label="Breadcrumb">
-        <a href="/${uiLocale}/">LEXA</a>
-        <span aria-hidden="true">›</span>
-        ${
-          hasPair
-            ? `<a href="/decks">${escapeHtml(ja ? "みんなの単語帳" : "Everyone's Decks")}</a>
-               <span aria-hidden="true">›</span>
-               <span aria-current="page">${escapeHtml(`${learningName} × ${nativeName}`)}</span>`
-            : `<span aria-current="page">${escapeHtml(ja ? "みんなの単語帳" : "Everyone's Decks")}</span>`
-        }
-      </nav>
-
-      <section class="card-panel catalog-hero">
-        <div class="hero-badges">
-          <span class="pill accent">LEXA Community</span>
-          <span class="pill">${escapeHtml(ja ? "Webで全単語プレビュー対応" : "Full word list online")}</span>
+      <div class="page-header" style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;">
+        <div>
+          <h1 class="page-title">${escapeHtml(heading)}</h1>
+          <p class="page-subtitle" style="margin-top:6px;">${escapeHtml(subtitle)}</p>
         </div>
-        <h1 class="deck-title">${escapeHtml(heading)}</h1>
-        <p class="deck-desc" style="margin-bottom:14px;">${escapeHtml(description)}</p>
-        <form method="get" action="${basePath}" style="display:flex;gap:8px;flex-wrap:wrap;max-width:540px;">
+        <form method="get" action="${basePath}" class="search-wrap" style="max-width:340px;flex:1 1 240px;">
           ${hiddenFilterInputs}
-          <input type="search" name="q" value="${escapeHtml(query ?? "")}" class="search-input" placeholder="${escapeHtml(ja ? "単語帳タイトルやキーワードで検索…" : "Search deck titles or keywords…")}" aria-label="Search decks">
-          <button type="submit" class="btn btn-primary" style="padding:10px 18px;">${escapeHtml(ja ? "検索" : "Search")}</button>
+          <span class="search-icon">${ICON_SEARCH}</span>
+          <input type="search" name="q" value="${escapeHtml(query ?? "")}" class="search-input" placeholder="${escapeHtml(ja ? "単語帳を検索" : "Search decks")}" aria-label="${escapeHtml(ja ? "単語帳を検索" : "Search decks")}">
         </form>
-      </section>
+      </div>
 
-      <div class="pair-pills" aria-label="Language pairs">
-        ${pairPillsHtml}
+      <div class="lang-tabs" aria-label="${escapeHtml(ja ? "言語で絞り込む" : "Filter by language")}">
+        ${langTabsHtml}
       </div>
 
       ${cardsHtml}
@@ -182,18 +183,10 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
       ${
         nextHref
           ? `<div class="pagination">
-              <a href="${escapeHtml(nextHref)}" class="btn btn-secondary">${escapeHtml(ja ? "さらに読み込む →" : "Load more decks →")}</a>
+              <a href="${escapeHtml(nextHref)}" class="btn btn-secondary">${escapeHtml(ja ? "もっと見る" : "Load more")}</a>
             </div>`
           : ""
       }
-
-      <section class="card-panel" style="margin-top:34px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
-        <div>
-          <h2 style="margin:0 0 4px;font-size:18px;font-weight:800;">${escapeHtml(ja ? "気になった単語帳を、アプリで無理なく定着。" : "Study any deck with FSRS on iPhone.")}</h2>
-          <p style="margin:0;font-size:14px;color:var(--text-muted);">${escapeHtml(ja ? "SNSを開く前の5問クイズや、動画の文脈と合わせた復習ができます。" : "Turn distracting app impulses into 5 quick review cards.")}</p>
-        </div>
-        <a href="${APP_STORE_URL}" class="btn btn-primary">${escapeHtml(ja ? "App Storeで入手" : "Download on App Store")}</a>
-      </section>
     </div>
   `;
 

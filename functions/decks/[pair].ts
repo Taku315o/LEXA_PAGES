@@ -1,14 +1,20 @@
 import { renderCatalogPage } from "../_lib/catalog-page.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "../_lib/cf.ts";
 import { renderDeckNotFound } from "../_lib/deck-page.ts";
-import { fetchPublicDecks, parseLanguagePair, siteOrigin } from "../_lib/shared-decks.ts";
+import {
+  fetchPublicDecks,
+  parseCookieLocale,
+  parseLanguagePair,
+  siteOrigin,
+} from "../_lib/shared-decks.ts";
 
 export const onRequestGet: PagesFunction<{ pair: string }> = async (context) => {
   const url = new URL(context.request.url);
   const pair = parseLanguagePair(context.params.pair || "");
 
   if (!pair) {
-    const html = renderDeckNotFound("ja", siteOrigin(context.env));
+    const fallbackLocale = parseCookieLocale(context.request.headers.get("cookie")) ?? "ja";
+    const html = renderDeckNotFound(fallbackLocale, siteOrigin(context.env));
     return new Response(html, {
       status: 404,
       headers: {
@@ -27,15 +33,16 @@ export const onRequestGet: PagesFunction<{ pair: string }> = async (context) => 
 
   const query = url.searchParams.get("q")?.trim() || null;
   const cursor = url.searchParams.get("cursor")?.trim() || null;
+  const uiLocale: "ja" | "en" =
+    parseCookieLocale(context.request.headers.get("cookie")) ?? (pair.native === "ja" ? "ja" : "en");
 
   const cache = !query && !cursor ? edgeCache() : null;
-  const cacheKey = cacheRequestKey(url, "v1");
+  const cacheKey = cacheRequestKey(url, `v2-${uiLocale}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
   }
 
-  const uiLocale: "ja" | "en" = pair.native === "ja" ? "ja" : "en";
   const { decks, next_cursor } = await fetchPublicDecks(
     {
       learning: pair.learning,
@@ -62,6 +69,7 @@ export const onRequestGet: PagesFunction<{ pair: string }> = async (context) => 
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "X-Robots-Tag": query ? "noindex, follow" : "index, follow",
+      "Vary": "Cookie",
       "Cache-Control": query
         ? "public, max-age=30"
         : "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
