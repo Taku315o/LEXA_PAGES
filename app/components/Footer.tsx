@@ -19,6 +19,9 @@ export function Footer({ locale }: { locale: Locale }) {
           </p>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-[#6E6E73] dark:text-[#9A9AA3]">
+          <a className="transition hover:text-[#111113] dark:hover:text-white" href="/decks">
+            {t.nav.decks}
+          </a>
           <Link className="transition hover:text-[#111113] dark:hover:text-white" href={`/${locale}/privacy/`}>
             {t.legal.privacyTitle}
           </Link>

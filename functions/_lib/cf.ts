@@ -1,0 +1,36 @@
+export interface CFEnv {
+  SUPABASE_URL?: string;
+  SUPABASE_PUBLISHABLE_KEY?: string;
+  SITE_URL?: string;
+}
+
+export interface PagesContext<Params extends Record<string, string | string[]> = Record<string, string | string[]>> {
+  request: Request;
+  env: CFEnv;
+  params: Params;
+  waitUntil(promise: Promise<unknown>): void;
+  next(): Promise<Response>;
+}
+
+export type PagesFunction<Params extends Record<string, string | string[]> = Record<string, string | string[]>> = (
+  context: PagesContext<Params>,
+) => Response | Promise<Response>;
+
+interface EdgeCacheStorage {
+  default?: Cache;
+}
+
+export function edgeCache(): Cache | null {
+  try {
+    const storage = (globalThis as unknown as { caches?: EdgeCacheStorage }).caches;
+    return storage?.default ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function cacheRequestKey(url: URL, variantKey = ""): Request {
+  const normalized = new URL(url.toString());
+  if (variantKey) normalized.searchParams.set("__v", variantKey);
+  return new Request(normalized.toString(), { method: "GET" });
+}
