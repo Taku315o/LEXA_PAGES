@@ -339,6 +339,8 @@ test("renderDeckPage emits per-deck OG image, Add-to-Deck button/modal, and feat
     html,
     /<link rel="canonical" href="https:\/\/lexa-learn\.com\/decks\/en-ja\/everyday-english-phrases">/,
   );
+  assert.ok(html.includes('<div class="code-box">https://lexa-learn.com/d/8c2a2c47-2174-4b60-b689-6c21795315ce</div>'));
+  assert.ok(html.includes(encodeURIComponent("https://lexa-learn.com/d/8c2a2c47-2174-4b60-b689-6c21795315ce")));
   assert.match(
     html,
     /<meta property="og:image" content="https:\/\/lexa-learn\.com\/og\/d\/8c2a2c47-2174-4b60-b689-6c21795315ce\.png\?v=2">/,

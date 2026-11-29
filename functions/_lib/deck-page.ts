@@ -208,7 +208,8 @@ export function renderDeckPage(
   ];
 
   const deepLink = `lexa://d/${preview.deck_id}`;
-  const shareUrl = `${siteUrl}${baseDeckPath}`;
+  // Keep /d/<uuid> for sharing and troubleshooting so Universal Links and in-app paste work.
+  const shareUrl = `${siteUrl}/d/${preview.deck_id}`;
   const ogImage = `${siteUrl}/og/d/${preview.deck_id}.png?v=${preview.version}`;
   const xShareText = ja
     ? `LEXAの共有単語帳「${preview.title}」（${preview.card_count}語）`
