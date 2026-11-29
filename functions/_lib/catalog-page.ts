@@ -124,9 +124,18 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
         </section>`;
 
   const nextParams = new URLSearchParams();
+  if (!hasPair && learning) nextParams.set("learning", learning);
+  if (!hasPair && native) nextParams.set("native", native);
   if (query) nextParams.set("q", query);
   if (nextCursor) nextParams.set("cursor", nextCursor);
   const nextHref = nextCursor ? `${basePath}?${nextParams.toString()}` : null;
+
+  const hiddenFilterInputs = !hasPair
+    ? [
+        learning ? `<input type="hidden" name="learning" value="${escapeHtml(learning)}">` : "",
+        native ? `<input type="hidden" name="native" value="${escapeHtml(native)}">` : "",
+      ].join("")
+    : "";
 
   const heading = hasPair
     ? ja
@@ -158,6 +167,7 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
         <h1 class="deck-title">${escapeHtml(heading)}</h1>
         <p class="deck-desc" style="margin-bottom:14px;">${escapeHtml(description)}</p>
         <form method="get" action="${basePath}" style="display:flex;gap:8px;flex-wrap:wrap;max-width:540px;">
+          ${hiddenFilterInputs}
           <input type="search" name="q" value="${escapeHtml(query ?? "")}" class="search-input" placeholder="${escapeHtml(ja ? "単語帳タイトルやキーワードで検索…" : "Search deck titles or keywords…")}" aria-label="Search decks">
           <button type="submit" class="btn btn-primary" style="padding:10px 18px;">${escapeHtml(ja ? "検索" : "Search")}</button>
         </form>

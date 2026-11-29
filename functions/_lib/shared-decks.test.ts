@@ -12,6 +12,7 @@ import {
   type PublicDeckPayload,
 } from "./shared-decks.ts";
 import { buildSitemapXml } from "../sitemap.xml.ts";
+import { onRequestGet as onDecksGet } from "../decks/index.ts";
 
 function makeCard(i: number, overrides: Partial<ManifestCard> = {}): ManifestCard {
   return {
@@ -186,4 +187,88 @@ test("buildSitemapXml includes >=10-card decks and excludes <10-card decks", () 
 test("renderDeckNotFound sets noindex", () => {
   const html = renderDeckNotFound("ja");
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+});
+
+test("renderCatalogPage preserves single-language filters in search form and pagination", () => {
+  const decks = [makeSummary("11111111-2222-3333-4444-555555555555", 30)];
+  const htmlLearning = renderCatalogPage({
+    decks,
+    nextCursor: "next-cursor-1",
+    learning: "en",
+    native: null,
+    query: "travel",
+    uiLocale: "ja",
+  });
+  assert.match(htmlLearning, /<input type="hidden" name="learning" value="en">/);
+  assert.ok(htmlLearning.includes("/decks?learning=en&amp;q=travel&amp;cursor=next-cursor-1"));
+
+  const htmlNative = renderCatalogPage({
+    decks,
+    nextCursor: "next-cursor-2",
+    learning: null,
+    native: "ja",
+    query: null,
+    uiLocale: "ja",
+  });
+  assert.match(htmlNative, /<input type="hidden" name="native" value="ja">/);
+  assert.ok(htmlNative.includes("/decks?native=ja&amp;cursor=next-cursor-2"));
+});
+
+test("decks index handler varies edge cache by Accept-Language locale", async () => {
+  const store = new Map<string, Response>();
+  const mockCache = {
+    async match(req: RequestInfo | URL) {
+      const key = typeof req === "string" ? req : req instanceof URL ? req.toString() : req.url;
+      return store.get(key)?.clone();
+    },
+    async put(req: RequestInfo | URL, res: Response) {
+      const key = typeof req === "string" ? req : req instanceof URL ? req.toString() : req.url;
+      store.set(key, res);
+    },
+  };
+
+  const originalCaches = (globalThis as { caches?: unknown }).caches;
+  const originalFetch = globalThis.fetch;
+  const pending: Promise<unknown>[] = [];
+
+  (globalThis as { caches?: unknown }).caches = { default: mockCache };
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ decks: [], next_cursor: null }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  try {
+    const jaRes = await onDecksGet({
+      request: new Request("https://lexa-learn.com/decks", {
+        headers: { "Accept-Language": "ja,en;q=0.8" },
+      }),
+      env: {},
+      params: {},
+      waitUntil: (p) => pending.push(p),
+      next: async () => new Response(),
+    });
+    await Promise.all(pending.splice(0));
+
+    assert.equal(jaRes.headers.get("Vary"), "Accept-Language");
+    assert.match(await jaRes.text(), /<html lang="ja">/);
+
+    const enRes = await onDecksGet({
+      request: new Request("https://lexa-learn.com/decks", {
+        headers: { "Accept-Language": "en-US,en;q=0.9" },
+      }),
+      env: {},
+      params: {},
+      waitUntil: (p) => pending.push(p),
+      next: async () => new Response(),
+    });
+    await Promise.all(pending.splice(0));
+
+    assert.equal(enRes.headers.get("Vary"), "Accept-Language");
+    assert.match(await enRes.text(), /<html lang="en">/);
+    assert.equal(store.size, 2);
+  } finally {
+    (globalThis as { caches?: unknown }).caches = originalCaches;
+    globalThis.fetch = originalFetch;
+  }
 });

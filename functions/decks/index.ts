@@ -22,14 +22,14 @@ export const onRequestGet: PagesFunction = async (context) => {
     return Response.redirect(`${url.origin}/decks/${learning}-${native}`, 301);
   }
 
+  const uiLocale = pickCatalogLocale(context.request, native);
   const cache = !query && !cursor ? edgeCache() : null;
-  const cacheKey = cacheRequestKey(url, "v1");
+  const cacheKey = cacheRequestKey(url, `v1-${uiLocale}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
   }
 
-  const uiLocale = pickCatalogLocale(context.request, native);
   const { decks, next_cursor } = await fetchPublicDecks(
     { learning, native, query, cursor, pageSize: 24 },
     context.env,
@@ -51,6 +51,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "X-Robots-Tag": robotsHeader,
+      "Vary": "Accept-Language",
       "Cache-Control": query
         ? "public, max-age=30"
         : "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
