@@ -99,13 +99,13 @@
   .redsheet-btn.is-active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .word-sheet { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; overflow: hidden; }
   .word-row {
-    display: grid; grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.3fr) 36px;
+    display: grid; grid-template-columns: minmax(150px, 0.9fr) minmax(0, 1.3fr) auto;
     gap: 16px; align-items: start; padding: 15px 20px; border-top: 1px solid var(--border);
   }
   .word-row:first-child { border-top: 0; }
   .word-row:hover { background: var(--surface-soft); }
   @media (max-width: 640px) {
-    .word-row { grid-template-columns: minmax(0, 1fr) 34px; gap: 6px 10px; padding: 14px 16px; }
+    .word-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding: 14px 16px; }
     .word-right { grid-column: 1 / -1; }
   }
   .word-prompt { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
@@ -114,12 +114,34 @@
   .word-note { margin-top: 6px; font-size: 12.5px; color: var(--text-muted); white-space: pre-line; }
   .word-examples { margin-top: 6px; padding-left: 10px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-muted); }
   .word-example-text { color: var(--text); font-weight: 500; }
+  .word-actions { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .speak-btn {
     display: inline-flex; align-items: center; justify-content: center;
     width: 32px; height: 32px; border-radius: 999px; border: 0; background: transparent;
     color: var(--text-soft); cursor: pointer;
   }
   .speak-btn:hover { background: var(--surface-soft); color: var(--accent); }
+  .add-btn {
+    display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-muted); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .add-btn:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .add-modal {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 24px; padding: 24px; width: min(440px, calc(100vw - 32px)); margin: auto;
+  }
+  .add-modal::backdrop { background: rgba(11, 11, 13, 0.52); backdrop-filter: blur(6px); }
+  .add-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .add-modal-kicker { font-size: 12px; font-weight: 700; color: var(--accent); }
+  .add-modal-close { width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--surface-soft); color: var(--text-muted); cursor: pointer; font-weight: 700; }
+  .add-modal-word { background: var(--surface-soft); border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; }
+  .add-modal-prompt { font-size: 20px; font-weight: 800; overflow-wrap: anywhere; }
+  .add-modal-pron { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+  .add-modal-answer { font-size: 14.5px; font-weight: 600; color: var(--text-muted); margin-top: 8px; }
+  .add-modal-copy { margin: 0 0 16px; font-size: 13.5px; color: var(--text-muted); line-height: 1.55; }
+  .add-modal-actions { display: flex; flex-direction: column; gap: 8px; }
+  .add-modal-copyword { background: none; border: 0; padding: 6px 0 0; font-size: 12.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; text-align: center; }
   .mask-answer .word-row { cursor: pointer; }
   .mask-answer .word-row:not(.is-revealed) .word-answer {
     filter: blur(7px); background: var(--accent-soft); color: transparent;
@@ -241,6 +263,24 @@
   </div>
 </main>
 
+<dialog id="add-modal" class="add-modal" aria-labelledby="add-modal-title">
+  <div class="add-modal-head">
+    <span id="add-modal-title" class="add-modal-kicker" data-t="modalKicker"></span>
+    <button type="button" id="add-modal-close" class="add-modal-close" aria-label="Close">×</button>
+  </div>
+  <div class="add-modal-word">
+    <div class="add-modal-prompt" id="add-modal-prompt"></div>
+    <div class="add-modal-pron" id="add-modal-pron" hidden></div>
+    <div class="add-modal-answer" id="add-modal-answer"></div>
+  </div>
+  <p class="add-modal-copy" data-t="modalCopy"></p>
+  <div class="add-modal-actions">
+    <a class="btn btn-primary" id="add-modal-open" href="#" data-t="modalOpen"></a>
+    <a class="btn btn-secondary" href="https://apps.apple.com/app/id6772115459" data-t="modalGetApp"></a>
+    <button type="button" id="add-modal-copyword" class="add-modal-copyword" data-t="modalCopyWord"></button>
+  </div>
+</dialog>
+
 <div class="mobile-sticky-cta" id="mobile-cta" hidden>
   <div class="mobile-sticky-inner">
     <a class="btn btn-primary" id="open-mobile" href="#" data-t="open"></a>
@@ -254,6 +294,7 @@
   const PUBLISHABLE_KEY = "sb_publishable_xE4Iw7EhwAdWczglSuAvNw_ULE_H6HZ";
   const SPEAKER_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
 
+  const PLUS_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
   const themeBtn = document.getElementById("theme-toggle");
   const syncThemeLabel = () => {
     themeBtn.textContent = document.documentElement.classList.contains("dark") ? "Light" : "Dark";
@@ -281,6 +322,10 @@
     searchPlaceholder: "単語・意味を検索", hideMeanings: "意味を隠す",
     tapHint: "タップして答えを表示", prev: "前へ", next: "次へ", shuffle: "シャッフル",
     cards: (n) => `${n}語`,
+    addBtn: "追加", modalKicker: "LEXAの単語帳に追加",
+    modalCopy: "LEXAアプリでこのデッキを開くと、この単語を自分のライブラリに保存し、FSRSやSNS解除クイズで復習できます。",
+    modalOpen: "LEXAで開いて単語帳に追加", modalGetApp: "App StoreでLEXAを入手",
+    modalCopyWord: "この単語と意味をコピー", modalCopiedWord: "単語をコピーしました",
   } : {
     decks: "Decks", loading: "Loading deck…",
     open: "Open in LEXA", get: "Get on App Store", linkOnly: "Link-only",
@@ -294,6 +339,10 @@
     searchPlaceholder: "Filter words or meanings", hideMeanings: "Hide meanings",
     tapHint: "Tap card to reveal", prev: "Prev", next: "Next", shuffle: "Shuffle",
     cards: (n) => `${n} cards`,
+    addBtn: "Add", modalKicker: "Add to LEXA",
+    modalCopy: "Open this deck in LEXA to save this word to your library and review it with FSRS and Screen Time quizzes.",
+    modalOpen: "Open in LEXA to add", modalGetApp: "Download LEXA on App Store",
+    modalCopyWord: "Copy this word", modalCopiedWord: "Copied word",
   };
   document.documentElement.lang = ja ? "ja" : "en";
   document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t[el.dataset.t]; });
@@ -315,7 +364,16 @@
   const deepLink = token ? `lexa://s/${token}` : `lexa://d/${deckId}`;
   document.getElementById("open").href = deepLink;
   document.getElementById("open-mobile").href = deepLink;
+  document.getElementById("add-modal-open").href = deepLink;
   document.getElementById("token").textContent = location.href;
+  const addModal = document.getElementById("add-modal");
+  let selectedWordLine = "";
+  document.getElementById("add-modal-close").addEventListener("click", () => addModal.close());
+  addModal.addEventListener("click", (e) => { if (e.target === addModal) addModal.close(); });
+  document.getElementById("add-modal-copyword").addEventListener("click", async () => {
+    if (!selectedWordLine) return;
+    try { await navigator.clipboard.writeText(selectedWordLine); document.getElementById("add-modal-copyword").textContent = t.modalCopiedWord; } catch {}
+  });
   document.getElementById("copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(location.href); document.getElementById("copy").textContent = t.copied; } catch {}
   });
@@ -417,15 +475,35 @@
         right.append(exWrap);
       }
 
+      const actions = document.createElement("div");
+      actions.className = "word-actions";
       const spk = document.createElement("button");
       spk.type = "button"; spk.className = "speak-btn"; spk.innerHTML = SPEAKER_SVG;
       spk.addEventListener("click", (e) => { e.stopPropagation(); speak(card.prompt, speechLang); });
+      const addB = document.createElement("button");
+      addB.type = "button"; addB.className = "add-btn";
+      addB.innerHTML = PLUS_SVG;
+      const addSpan = document.createElement("span");
+      addSpan.textContent = t.addBtn;
+      addB.append(addSpan);
+      addB.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.getElementById("add-modal-prompt").textContent = card.prompt || "";
+        const pronEl = document.getElementById("add-modal-pron");
+        pronEl.textContent = card.pronunciation || ""; pronEl.hidden = !card.pronunciation;
+        document.getElementById("add-modal-answer").textContent = card.answer || "";
+        selectedWordLine = card.prompt + (card.answer ? " — " + card.answer : "");
+        document.getElementById("add-modal-copyword").textContent = t.modalCopyWord;
+        if (typeof addModal.showModal === "function") addModal.showModal();
+        else location.href = deepLink;
+      });
+      actions.append(spk, addB);
 
       row.addEventListener("click", () => {
         if (redSheetOn) row.classList.toggle("is-revealed");
       });
 
-      row.append(left, right, spk);
+      row.append(left, right, actions);
       rows.push(row);
       listEl.append(row);
     });

@@ -1,3 +1,4 @@
+import { canonicalDeckPath } from "./featured-decks.ts";
 import { escapeHtml, ICON_SEARCH, renderPageShell } from "./html.ts";
 import { type DeckSummary, languageLabel, SITE_URL } from "./shared-decks.ts";
 
@@ -97,7 +98,7 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
             .map((deck) => {
               const lName = languageLabel(deck.languages.learning, uiLocale);
               const samples = (deck.sample_cards ?? []).slice(0, 3);
-              return `<a href="/d/${escapeHtml(deck.deck_id)}" class="deck-card">
+              return `<a href="${escapeHtml(canonicalDeckPath(deck.deck_id))}" class="deck-card">
                 <div>
                   <div class="deck-card-meta">${escapeHtml(lName)} · ${deck.card_count}${ja ? "語" : " cards"}</div>
                   <h2 class="deck-card-title">${escapeHtml(deck.title)}</h2>

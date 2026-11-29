@@ -1,9 +1,12 @@
+import { canonicalDeckPath } from "./featured-decks.ts";
 import {
   escapeHtml,
   ICON_CHEVRON_LEFT,
   ICON_CHEVRON_RIGHT,
+  ICON_CLOSE,
   ICON_COPY,
   ICON_EYE_OFF,
+  ICON_PLUS,
   ICON_SEARCH,
   ICON_SHARE,
   ICON_SHUFFLE,
@@ -19,6 +22,7 @@ import {
   languageLabel,
   languageSpeechCode,
   type ManifestCard,
+  POPULAR_LANGUAGE_PAIRS,
   type PublicDeckPayload,
   SITE_URL,
 } from "./shared-decks.ts";
@@ -85,6 +89,9 @@ function renderCardRow(card: ManifestCard, uiLocale: "ja" | "en"): string {
           .join("")}</div>`
       : "";
 
+  const addLabel = ja ? "追加" : "Add";
+  const addAriaLabel = ja ? `「${card.prompt}」を単語帳に追加` : `Add "${card.prompt}" to deck`;
+
   return `<article class="word-row" data-search="${searchAttr}" tabindex="0">
     <div class="word-left">
       <div class="word-prompt">${escapeHtml(card.prompt)}</div>
@@ -95,14 +102,22 @@ function renderCardRow(card: ManifestCard, uiLocale: "ja" | "en"): string {
       ${noteHtml}
       ${examplesHtml}
     </div>
-    <button type="button" class="speak-btn" data-speak="${escapeHtml(card.prompt)}" aria-label="${ja ? "発音を聞く" : "Listen"}" title="${ja ? "発音を聞く" : "Listen"}">${ICON_SPEAKER}</button>
+    <div class="word-actions">
+      <button type="button" class="speak-btn" data-speak="${escapeHtml(card.prompt)}" aria-label="${ja ? "発音を聞く" : "Listen"}" title="${ja ? "発音を聞く" : "Listen"}">${ICON_SPEAKER}</button>
+      <button type="button" class="add-btn" data-add-prompt="${escapeHtml(card.prompt)}" data-add-answer="${escapeHtml(card.answer)}" data-add-pron="${escapeHtml(card.pronunciation ?? "")}" aria-label="${escapeHtml(addAriaLabel)}">${ICON_PLUS}<span>${addLabel}</span></button>
+    </div>
   </article>`;
 }
 
 export function renderDeckPage(
   payload: PublicDeckPayload,
   relatedDecks: DeckSummary[],
-  options: { page?: number; siteUrl?: string; uiLocale?: "ja" | "en" } = {},
+  options: {
+    page?: number;
+    siteUrl?: string;
+    uiLocale?: "ja" | "en";
+    canonicalPath?: string;
+  } = {},
 ): string {
   const { preview, cards, isFullManifest } = payload;
   const siteUrl = (options.siteUrl || SITE_URL).replace(/\/+$/, "");
@@ -123,7 +138,7 @@ export function renderDeckPage(
   const indexable = isIndexableDeck(preview.card_count);
   const robots = indexable ? "index, follow" : "noindex, follow";
 
-  const baseDeckPath = `/d/${preview.deck_id}`;
+  const baseDeckPath = options.canonicalPath ?? canonicalDeckPath(preview.deck_id);
   const canonicalUrl =
     currentPage === 1 ? `${siteUrl}${baseDeckPath}` : `${siteUrl}${baseDeckPath}?page=${currentPage}`;
   const prevUrl =
@@ -135,7 +150,7 @@ export function renderDeckPage(
   const nextUrl = currentPage < totalPages ? `${siteUrl}${baseDeckPath}?page=${currentPage + 1}` : null;
 
   const pageSuffix =
-    totalPages > 1 ? (ja ? ` (${currentPage}/${totalPages})` : ` (${currentPage}/${totalPages})`) : "";
+    totalPages > 1 ? ` (${currentPage}/${totalPages})` : "";
   const title = ja
     ? `${preview.title}｜${learningName}の単語帳（${preview.card_count}語）${pageSuffix}｜LEXA`
     : `${preview.title} — ${learningName} (${preview.card_count} cards)${pageSuffix} | LEXA`;
@@ -193,7 +208,9 @@ export function renderDeckPage(
   ];
 
   const deepLink = `lexa://d/${preview.deck_id}`;
-  const shareUrl = `${siteUrl}${baseDeckPath}`;
+  // Keep /d/<uuid> for sharing and troubleshooting so Universal Links and in-app paste work.
+  const shareUrl = `${siteUrl}/d/${preview.deck_id}`;
+  const ogImage = `${siteUrl}/og/d/${preview.deck_id}.png?v=${preview.version}`;
   const xShareText = ja
     ? `LEXAの共有単語帳「${preview.title}」（${preview.card_count}語）`
     : `Study "${preview.title}" (${preview.card_count} cards) on LEXA`;
@@ -229,7 +246,7 @@ export function renderDeckPage(
           <div class="deck-grid">
             ${relatedFiltered
               .map(
-                (deck) => `<a href="/d/${escapeHtml(deck.deck_id)}" class="deck-card">
+                (deck) => `<a href="${escapeHtml(canonicalDeckPath(deck.deck_id))}" class="deck-card">
                   <div>
                     <div class="deck-card-meta">${escapeHtml(learningName)} · ${deck.card_count}${ja ? "語" : " cards"}</div>
                     <h3 class="deck-card-title">${escapeHtml(deck.title)}</h3>
@@ -245,6 +262,22 @@ export function renderDeckPage(
           </div>
         </section>`
       : "";
+
+  const otherHubs = POPULAR_LANGUAGE_PAIRS.filter(
+    (p) => !(p.learning === preview.languages.learning && p.native === preview.languages.native),
+  );
+  const crossLinksHtml = `<section style="margin-top:32px;padding-top:20px;border-top:1px solid var(--border);">
+      <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:10px;">${escapeHtml(ja ? "他の言語の単語帳を探す" : "Explore other languages")}</div>
+      <div class="lang-tabs" style="margin:0;">
+        <a href="/decks" class="lang-tab">${escapeHtml(ja ? "すべて" : "All")}</a>
+        ${otherHubs
+          .map((p) => {
+            const label = `${languageLabel(p.learning, uiLocale)} × ${languageLabel(p.native, uiLocale)}`;
+            return `<a href="/decks/${p.learning}-${p.native}" class="lang-tab">${escapeHtml(label)}</a>`;
+          })
+          .join("")}
+      </div>
+    </section>`;
 
   const t = ja
     ? {
@@ -270,6 +303,12 @@ export function renderDeckPage(
         troubleshoot: "アプリで開けない場合",
         pasteHint: "アプリ内の「みんなのデッキ › … › 共有デッキを追加」にこのURLを貼り付けてください。",
         fallbackNotice: isFullManifest ? "" : "※ 一部カードのみ表示しています。",
+        modalKicker: "LEXAの単語帳に追加",
+        modalCopy: `「${preview.title}」をLEXAアプリで開くと、この単語を含むデッキをそのまま自分のライブラリに追加し、FSRSやSNS解除クイズで復習できます。`,
+        modalOpen: "LEXAで開いて単語帳に追加",
+        modalGetApp: "App StoreでLEXAを入手",
+        modalCopyWord: "この単語と意味をコピー",
+        modalCopiedWord: "単語をコピーしました",
       }
     : {
         decks: "Decks",
@@ -294,6 +333,12 @@ export function renderDeckPage(
         troubleshoot: "Can't open the app?",
         pasteHint: "Paste this link into Everyone's Decks › … › Add a shared deck inside LEXA.",
         fallbackNotice: isFullManifest ? "" : "Showing preview cards only.",
+        modalKicker: "Add to LEXA",
+        modalCopy: `Open "${preview.title}" in the LEXA iPhone app to save this vocabulary to your library and review it with FSRS and Screen Time quizzes.`,
+        modalOpen: "Open in LEXA to add",
+        modalGetApp: "Download LEXA on App Store",
+        modalCopyWord: "Copy this word",
+        modalCopiedWord: "Copied word",
       };
 
   const bodyHtml = `
@@ -373,6 +418,7 @@ export function renderDeckPage(
           }
 
           ${relatedHtml}
+          ${crossLinksHtml}
         </div>
 
         <aside class="sidebar">
@@ -397,6 +443,24 @@ export function renderDeckPage(
       </div>
     </div>
 
+    <dialog id="lexa-add-modal" class="add-modal" aria-labelledby="lexa-add-title">
+      <div class="add-modal-head">
+        <span id="lexa-add-title" class="add-modal-kicker">${escapeHtml(t.modalKicker)}</span>
+        <button type="button" id="lexa-add-close" class="add-modal-close" aria-label="Close">${ICON_CLOSE}</button>
+      </div>
+      <div class="add-modal-word">
+        <div class="add-modal-prompt" id="lexa-add-prompt"></div>
+        <div class="add-modal-pron" id="lexa-add-pron" hidden></div>
+        <div class="add-modal-answer" id="lexa-add-answer"></div>
+      </div>
+      <p class="add-modal-copy">${escapeHtml(t.modalCopy)}</p>
+      <div class="add-modal-actions">
+        <a href="${deepLink}" class="btn btn-primary btn-block">${escapeHtml(t.modalOpen)}</a>
+        <a href="${APP_STORE_URL}" class="btn btn-secondary btn-block">${escapeHtml(t.modalGetApp)}</a>
+        <button type="button" id="lexa-add-copyword" class="add-modal-copyword">${escapeHtml(t.modalCopyWord)}</button>
+      </div>
+    </dialog>
+
     <div class="mobile-sticky-cta">
       <div class="mobile-sticky-inner">
         <a href="${deepLink}" class="btn btn-primary">${escapeHtml(t.openLexa)}</a>
@@ -410,6 +474,8 @@ export function renderDeckPage(
       speechLang,
       copiedLabel: t.copied,
       copyLabel: t.copyLink,
+      copyWordLabel: t.modalCopyWord,
+      copiedWordLabel: t.modalCopiedWord,
       shareUrl,
       cards: flashcardData,
     })}</script>
@@ -436,6 +502,45 @@ export function renderDeckPage(
           e.stopPropagation();
           speak(btn.getAttribute("data-speak") || "");
         });
+      });
+
+      // Add-to-deck modal
+      const modal = document.getElementById("lexa-add-modal");
+      const mPrompt = document.getElementById("lexa-add-prompt");
+      const mPron = document.getElementById("lexa-add-pron");
+      const mAnswer = document.getElementById("lexa-add-answer");
+      const mCopyWord = document.getElementById("lexa-add-copyword");
+      let selectedWordLine = "";
+
+      document.querySelectorAll(".add-btn[data-add-prompt]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const p = btn.getAttribute("data-add-prompt") || "";
+          const a = btn.getAttribute("data-add-answer") || "";
+          const pr = btn.getAttribute("data-add-pron") || "";
+          if (mPrompt) mPrompt.textContent = p;
+          if (mPron) { mPron.textContent = pr; mPron.hidden = !pr; }
+          if (mAnswer) mAnswer.textContent = a;
+          selectedWordLine = p + (a ? " — " + a : "");
+          if (mCopyWord) mCopyWord.textContent = cfg.copyWordLabel || "Copy";
+          if (modal && typeof modal.showModal === "function") {
+            modal.showModal();
+          } else {
+            location.href = "${deepLink}";
+          }
+        });
+      });
+
+      document.getElementById("lexa-add-close")?.addEventListener("click", () => modal?.close());
+      modal?.addEventListener("click", (e) => {
+        if (e.target === modal) modal.close();
+      });
+      mCopyWord?.addEventListener("click", async () => {
+        if (!selectedWordLine) return;
+        try {
+          await navigator.clipboard.writeText(selectedWordLine);
+          mCopyWord.textContent = cfg.copiedWordLabel || "Copied";
+        } catch {}
       });
 
       // Mode tabs (Words / Flashcards)
@@ -551,7 +656,7 @@ export function renderDeckPage(
       rows.forEach((row) => {
         row.addEventListener("click", (e) => {
           if (!redSheetOn) return;
-          if (e.target && e.target.closest && e.target.closest(".speak-btn")) return;
+          if (e.target && e.target.closest && e.target.closest(".speak-btn, .add-btn")) return;
           row.classList.toggle("is-revealed");
         });
         row.addEventListener("keydown", (e) => {
@@ -582,6 +687,7 @@ export function renderDeckPage(
     canonicalUrl,
     robots,
     ogType: "article",
+    ogImage,
     prevUrl,
     nextUrl,
     jsonLd,

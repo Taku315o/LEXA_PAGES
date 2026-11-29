@@ -1,7 +1,22 @@
+export interface R2ObjectBody {
+  body: ReadableStream | ArrayBuffer;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+
+export interface R2Bucket {
+  get(key: string): Promise<R2ObjectBody | null>;
+  put(
+    key: string,
+    value: ArrayBuffer | Uint8Array | ReadableStream | string,
+    options?: { httpMetadata?: { contentType?: string; cacheControl?: string } },
+  ): Promise<unknown>;
+}
+
 export interface CFEnv {
   SUPABASE_URL?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
   SITE_URL?: string;
+  OG_BUCKET?: R2Bucket;
 }
 
 export interface PagesContext<Params extends Record<string, string | string[]> = Record<string, string | string[]>> {
