@@ -1,13 +1,11 @@
 import { renderCatalogPage } from "../_lib/catalog-page.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "../_lib/cf.ts";
-import { fetchPublicDecks, isSupportedLanguage, siteOrigin } from "../_lib/shared-decks.ts";
-
-function pickCatalogLocale(request: Request, native: string | null): "ja" | "en" {
-  if (native === "ja") return "ja";
-  if (native === "en") return "en";
-  const accept = (request.headers.get("accept-language") || "ja").toLowerCase();
-  return accept.includes("en") && !accept.startsWith("ja") ? "en" : "ja";
-}
+import {
+  fetchPublicDecks,
+  isSupportedLanguage,
+  resolveCatalogLocale,
+  siteOrigin,
+} from "../_lib/shared-decks.ts";
 
 export const onRequestGet: PagesFunction = async (context) => {
   const url = new URL(context.request.url);
@@ -22,9 +20,9 @@ export const onRequestGet: PagesFunction = async (context) => {
     return Response.redirect(`${url.origin}/decks/${learning}-${native}`, 301);
   }
 
-  const uiLocale = pickCatalogLocale(context.request, native);
+  const uiLocale = resolveCatalogLocale(context.request, native);
   const cache = !query && !cursor ? edgeCache() : null;
-  const cacheKey = cacheRequestKey(url, `v1-${uiLocale}`);
+  const cacheKey = cacheRequestKey(url, `v2-${uiLocale}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
@@ -51,7 +49,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "X-Robots-Tag": robotsHeader,
-      "Vary": "Accept-Language",
+      "Vary": "Accept-Language, Cookie",
       "Cache-Control": query
         ? "public, max-age=30"
         : "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",

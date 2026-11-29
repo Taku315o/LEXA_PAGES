@@ -1,4 +1,16 @@
-import { escapeHtml, renderPageShell, safeJsonLd } from "./html.ts";
+import {
+  escapeHtml,
+  ICON_CHEVRON_LEFT,
+  ICON_CHEVRON_RIGHT,
+  ICON_COPY,
+  ICON_EYE_OFF,
+  ICON_SEARCH,
+  ICON_SHARE,
+  ICON_SHUFFLE,
+  ICON_SPEAKER,
+  renderPageShell,
+  safeJsonLd,
+} from "./html.ts";
 import {
   APP_STORE_URL,
   CARDS_PER_PAGE,
@@ -44,13 +56,8 @@ function buildMetaDescription(
   return [...base].length > 160 ? `${[...base].slice(0, 157).join("")}…` : base;
 }
 
-function renderCardRow(
-  card: ManifestCard,
-  displayIndex: number,
-  uiLocale: "ja" | "en",
-): string {
+function renderCardRow(card: ManifestCard, uiLocale: "ja" | "en"): string {
   const ja = uiLocale === "ja";
-  const kindLabel = card.kind === "phrase" ? (ja ? "フレーズ" : "Phrase") : (ja ? "単語" : "Word");
   const searchParts = [
     card.prompt,
     card.answer,
@@ -64,53 +71,43 @@ function renderCardRow(
     ? `<div class="word-pron">${escapeHtml(card.pronunciation)}</div>`
     : "";
 
-  const noteHtml = card.note
-    ? `<div class="word-note detail-extra">${escapeHtml(card.note)}</div>`
-    : "";
+  const noteHtml = card.note ? `<div class="word-note">${escapeHtml(card.note)}</div>` : "";
 
   const examplesHtml =
     card.examples && card.examples.length > 0
-      ? `<div class="word-examples detail-extra">${card.examples
+      ? `<div class="word-examples">${card.examples
           .map(
-            (ex) => `<div class="word-example-item">
+            (ex) => `<div>
               <div class="word-example-text">${escapeHtml(ex.text)}</div>
-              ${ex.translation ? `<div class="word-example-tr">${escapeHtml(ex.translation)}</div>` : ""}
+              ${ex.translation ? `<div>${escapeHtml(ex.translation)}</div>` : ""}
             </div>`,
           )
           .join("")}</div>`
       : "";
 
-  const revealText = ja ? "タップして表示 / 非表示" : "Tap row to reveal";
-
-  return `<article class="word-row" data-kind="${escapeHtml(card.kind)}" data-search="${searchAttr}" tabindex="0">
-    <div class="word-index">#${displayIndex}</div>
-    <div class="word-content">
-      <div class="word-head">
-        <div class="word-prompt-wrap">
-          <div class="word-prompt maskable mask-target-prompt">${escapeHtml(card.prompt)}</div>
-          ${pronHtml}
-        </div>
-        <div class="word-badges">
-          <span class="kind-tag">${escapeHtml(kindLabel)}</span>
-          <button type="button" class="speak-btn" data-speak="${escapeHtml(card.prompt)}" aria-label="${ja ? "発音を聞く" : "Listen"}" title="${ja ? "発音を聞く" : "Listen"}">🔊</button>
-        </div>
-      </div>
-      <div class="word-answer maskable mask-target-answer">${escapeHtml(card.answer)}</div>
-      <div class="reveal-hint">${revealText}</div>
+  return `<article class="word-row" data-search="${searchAttr}" tabindex="0">
+    <div class="word-left">
+      <div class="word-prompt">${escapeHtml(card.prompt)}</div>
+      ${pronHtml}
+    </div>
+    <div class="word-right">
+      <div class="word-answer">${escapeHtml(card.answer)}</div>
       ${noteHtml}
       ${examplesHtml}
     </div>
+    <button type="button" class="speak-btn" data-speak="${escapeHtml(card.prompt)}" aria-label="${ja ? "発音を聞く" : "Listen"}" title="${ja ? "発音を聞く" : "Listen"}">${ICON_SPEAKER}</button>
   </article>`;
 }
 
 export function renderDeckPage(
   payload: PublicDeckPayload,
   relatedDecks: DeckSummary[],
-  options: { page?: number; siteUrl?: string } = {},
+  options: { page?: number; siteUrl?: string; uiLocale?: "ja" | "en" } = {},
 ): string {
   const { preview, cards, isFullManifest } = payload;
   const siteUrl = (options.siteUrl || SITE_URL).replace(/\/+$/, "");
-  const uiLocale: "ja" | "en" = preview.languages.native === "ja" ? "ja" : "en";
+  const uiLocale: "ja" | "en" =
+    options.uiLocale ?? (preview.languages.native === "ja" ? "ja" : "en");
   const ja = uiLocale === "ja";
 
   const learningName = languageLabel(preview.languages.learning, uiLocale);
@@ -122,11 +119,6 @@ export function renderDeckPage(
   const currentPage = Math.min(Math.max(1, options.page ?? 1), totalPages);
   const startIndex = (currentPage - 1) * CARDS_PER_PAGE;
   const pageCards = cards.slice(startIndex, startIndex + CARDS_PER_PAGE);
-
-  const wordCount = cards.filter((c) => c.kind !== "phrase").length;
-  const phraseCount = cards.filter((c) => c.kind === "phrase").length;
-  const hasBothKinds = wordCount > 0 && phraseCount > 0;
-  const hasDetails = pageCards.some((c) => Boolean(c.note) || (c.examples && c.examples.length > 0));
 
   const indexable = isIndexableDeck(preview.card_count);
   const robots = indexable ? "index, follow" : "noindex, follow";
@@ -143,10 +135,10 @@ export function renderDeckPage(
   const nextUrl = currentPage < totalPages ? `${siteUrl}${baseDeckPath}?page=${currentPage + 1}` : null;
 
   const pageSuffix =
-    totalPages > 1 ? (ja ? ` (${currentPage}/${totalPages}ページ)` : ` (Page ${currentPage}/${totalPages})`) : "";
+    totalPages > 1 ? (ja ? ` (${currentPage}/${totalPages})` : ` (${currentPage}/${totalPages})`) : "";
   const title = ja
-    ? `「${preview.title}」${learningName}×${nativeName} 単語帳（${preview.card_count}語）${pageSuffix}｜LEXA`
-    : `${preview.title} — ${learningName} Vocabulary (${preview.card_count} cards)${pageSuffix} | LEXA`;
+    ? `${preview.title}｜${learningName}の単語帳（${preview.card_count}語）${pageSuffix}｜LEXA`
+    : `${preview.title} — ${learningName} (${preview.card_count} cards)${pageSuffix} | LEXA`;
   const description = buildMetaDescription(payload, uiLocale, learningName, nativeName);
 
   const pairSlug = `${preview.languages.learning}-${preview.languages.native}`;
@@ -214,7 +206,7 @@ export function renderDeckPage(
     example: c.examples?.[0]?.text ?? "",
   }));
 
-  const relatedFiltered = relatedDecks.filter((d) => d.deck_id !== preview.deck_id).slice(0, 6);
+  const relatedFiltered = relatedDecks.filter((d) => d.deck_id !== preview.deck_id).slice(0, 4);
 
   const paginationHtml =
     totalPages > 1
@@ -229,26 +221,23 @@ export function renderDeckPage(
 
   const relatedHtml =
     relatedFiltered.length > 0
-      ? `<section style="margin-top:34px;">
-          <div class="section-head">
-            <h2>${ja ? `${learningName}×${nativeName}の他の単語帳` : `More ${learningName} × ${nativeName} decks`}</h2>
-            <a href="${pairHref}" class="section-sub" style="font-weight:700;text-decoration:none;color:var(--accent);">${ja ? "すべて見る →" : "Browse all →"}</a>
+      ? `<section style="margin-top:40px;">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;">
+            <h2 style="margin:0;font-size:18px;font-weight:800;letter-spacing:-0.01em;">${escapeHtml(ja ? `${learningName}の他の単語帳` : `More ${learningName} decks`)}</h2>
+            <a href="${pairHref}" style="font-size:13px;font-weight:600;color:var(--text-muted);text-decoration:none;">${escapeHtml(ja ? "一覧へ" : "See all")}</a>
           </div>
           <div class="deck-grid">
             ${relatedFiltered
               .map(
                 (deck) => `<a href="/d/${escapeHtml(deck.deck_id)}" class="deck-card">
                   <div>
-                    <div class="hero-badges" style="margin-bottom:6px;">
-                      <span class="pill accent">${escapeHtml(learningName)} × ${escapeHtml(nativeName)}</span>
-                      <span class="pill">${deck.card_count}${ja ? "語" : " cards"}</span>
-                    </div>
+                    <div class="deck-card-meta">${escapeHtml(learningName)} · ${deck.card_count}${ja ? "語" : " cards"}</div>
                     <h3 class="deck-card-title">${escapeHtml(deck.title)}</h3>
                     ${deck.description ? `<p class="deck-card-desc">${escapeHtml(deck.description)}</p>` : ""}
                   </div>
                   <div class="deck-card-footer">
                     <span>${escapeHtml(deck.author.display_name)}</span>
-                    <span>${ja ? "単語を見る →" : "View words →"}</span>
+                    <span>${ja ? "開く" : "Open"}</span>
                   </div>
                 </a>`,
               )
@@ -260,78 +249,50 @@ export function renderDeckPage(
   const t = ja
     ? {
         decks: "みんなの単語帳",
-        cardsCount: `${preview.card_count}語収録`,
-        by: `作成者: ${preview.author.display_name}`,
-        updated: `更新: ${formatUpdatedDate(preview.published_at, "ja")}`,
-        version: `v${preview.version}`,
-        openLexa: "LEXAアプリで開く",
-        getApp: "App Storeで入手",
-        trialTitle: "Webでそのままテスト",
-        trialSub: "カードをタップして意味を確認",
-        tapHint: "タップで答えを見る",
+        cardsCount: `${preview.card_count}語`,
+        updated: formatUpdatedDate(preview.published_at, "ja"),
+        tabWords: `単語一覧 (${preview.card_count})`,
+        tabCards: "フラッシュカード",
+        searchPlaceholder: "単語・意味を検索",
+        hideMeanings: "意味を隠す",
+        emptyFilter: "該当する単語が見つかりませんでした。",
+        tapHint: "タップして答えを表示",
         prev: "前へ",
         next: "次へ",
         shuffle: "シャッフル",
-        wordsTitle: `収録単語一覧（${totalCardsInList > pageCards.length ? `${startIndex + 1}〜${startIndex + pageCards.length} / ${preview.card_count}語` : `全${preview.card_count}語`}）`,
-        searchPlaceholder: "この単語帳を検索（単語・意味・メモ）",
-        showAll: "すべて表示",
-        hideAnswer: "赤シート：意味を隠す",
-        hidePrompt: "赤シート：単語を隠す",
-        filterAll: "すべて",
-        filterWord: `単語 (${wordCount})`,
-        filterPhrase: `フレーズ (${phraseCount})`,
-        toggleDetails: "例文・メモを表示",
-        emptyFilter: "条件に一致するカードが見つかりませんでした。",
-        sidebarTitle: "LEXAで忘却曲線 × スクリーンタイム学習",
-        sidebarCopy:
-          "この単語帳をワンタップでLEXAに取り込み。FSRSアルゴリズムとSNS起動前の5問クイズで、見つけた単語を確実に定着させられます。",
-        copyLink: "共有リンクをコピー",
-        copied: "コピーしました！",
-        shareX: "Xでシェア",
-        pasteHint: "※ アプリインストール後は「みんなのデッキ › … › 共有デッキを追加」にURLを貼り付けても取り込めます。",
-        features: [
-          "自分のライブラリにコピー（作成者の更新で上書きされません）",
-          "Rust製 FSRS で忘れる直前に自動出題",
-          "SNSを開く前のロック解除クイズに設定可能",
-        ],
-        fallbackNotice: isFullManifest ? "" : "※ 現在プレビューカードのみ表示しています。",
+        sidebarTitle: "LEXAで覚える",
+        sidebarCopy: "自分のライブラリに追加して、FSRSの忘却曲線やアプリ解除クイズで復習できます。",
+        openLexa: "LEXAで開く",
+        getApp: "App Storeで入手",
+        copyLink: "リンクをコピー",
+        copied: "コピーしました",
+        shareX: "シェア",
+        troubleshoot: "アプリで開けない場合",
+        pasteHint: "アプリ内の「みんなのデッキ › … › 共有デッキを追加」にこのURLを貼り付けてください。",
+        fallbackNotice: isFullManifest ? "" : "※ 一部カードのみ表示しています。",
       }
     : {
-        decks: "Everyone's Decks",
+        decks: "Decks",
         cardsCount: `${preview.card_count} cards`,
-        by: `By ${preview.author.display_name}`,
-        updated: `Updated ${formatUpdatedDate(preview.published_at, "en")}`,
-        version: `v${preview.version}`,
-        openLexa: "Open in LEXA",
-        getApp: "Get on App Store",
-        trialTitle: "Quick Flashcard Preview",
-        trialSub: "Tap card or press Space to flip",
-        tapHint: "Tap to reveal answer",
+        updated: formatUpdatedDate(preview.published_at, "en"),
+        tabWords: `Words (${preview.card_count})`,
+        tabCards: "Flashcards",
+        searchPlaceholder: "Filter words or meanings",
+        hideMeanings: "Hide meanings",
+        emptyFilter: "No matching cards.",
+        tapHint: "Tap card to reveal",
         prev: "Prev",
         next: "Next",
         shuffle: "Shuffle",
-        wordsTitle: `All Vocabulary (${totalCardsInList > pageCards.length ? `${startIndex + 1}–${startIndex + pageCards.length} of ${preview.card_count}` : `${preview.card_count} cards`})`,
-        searchPlaceholder: "Search words, meanings, or notes…",
-        showAll: "Show all",
-        hideAnswer: "Red Sheet: Hide meanings",
-        hidePrompt: "Red Sheet: Hide words",
-        filterAll: "All",
-        filterWord: `Words (${wordCount})`,
-        filterPhrase: `Phrases (${phraseCount})`,
-        toggleDetails: "Notes & examples",
-        emptyFilter: "No matching cards found.",
-        sidebarTitle: "Master these words in LEXA",
-        sidebarCopy:
-          "Import this deck in one tap. LEXA schedules reviews with FSRS right before you forget—and turns social app impulses into quick quizzes.",
+        sidebarTitle: "Study in LEXA",
+        sidebarCopy: "Save a copy to your library and review with FSRS or Screen Time unlock quizzes.",
+        openLexa: "Open in LEXA",
+        getApp: "Get on App Store",
         copyLink: "Copy link",
-        copied: "Copied!",
-        shareX: "Share on X",
-        pasteHint: "After installing, you can also paste this link into Everyone's Decks › … › Add a shared deck.",
-        features: [
-          "Saves an editable copy to your private library",
-          "On-device FSRS spaced repetition scheduling",
-          "Pair with Screen Time blocker for daily habit building",
-        ],
+        copied: "Copied",
+        shareX: "Share",
+        troubleshoot: "Can't open the app?",
+        pasteHint: "Paste this link into Everyone's Decks › … › Add a shared deck inside LEXA.",
         fallbackNotice: isFullManifest ? "" : "Showing preview cards only.",
       };
 
@@ -339,128 +300,98 @@ export function renderDeckPage(
     <div class="container">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="/${uiLocale}/">LEXA</a>
-        <span aria-hidden="true">›</span>
+        <span aria-hidden="true">/</span>
         <a href="/decks">${escapeHtml(t.decks)}</a>
-        <span aria-hidden="true">›</span>
-        <a href="${pairHref}">${escapeHtml(learningName)} × ${escapeHtml(nativeName)}</a>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">${escapeHtml(preview.title)}</span>
+        <span aria-hidden="true">/</span>
+        <a href="${pairHref}">${escapeHtml(learningName)}</a>
       </nav>
 
       <div class="deck-layout">
         <div>
-          <section class="card-panel">
-            <div class="hero-badges">
-              <a href="${pairHref}" class="pill accent" style="text-decoration:none;">${escapeHtml(learningName)} × ${escapeHtml(nativeName)}</a>
-              <span class="pill">${escapeHtml(t.cardsCount)}</span>
-              ${hasBothKinds ? `<span class="pill">${escapeHtml(t.filterWord)} · ${escapeHtml(t.filterPhrase)}</span>` : ""}
+          <header class="page-header">
+            <div class="meta-line">
+              <a href="${pairHref}">${escapeHtml(learningName)} × ${escapeHtml(nativeName)}</a>
+              <span> · ${escapeHtml(t.cardsCount)} · ${escapeHtml(preview.author.display_name)} · ${escapeHtml(t.updated)}</span>
             </div>
-            <h1 class="deck-title">${escapeHtml(preview.title)}</h1>
-            ${preview.description ? `<p class="deck-desc">${escapeHtml(preview.description)}</p>` : ""}
-            <div class="deck-meta">
-              <span>${escapeHtml(t.by)}</span>
-              <span>${escapeHtml(t.updated)}</span>
-              <span>${escapeHtml(t.version)}</span>
+            <h1 class="page-title">${escapeHtml(preview.title)}</h1>
+            ${preview.description ? `<p class="page-subtitle">${escapeHtml(preview.description)}</p>` : ""}
+          </header>
+
+          <div class="mode-tabs" role="tablist" aria-label="Study mode">
+            <button type="button" role="tab" aria-selected="true" class="mode-tab is-active" data-mode-tab="list">${escapeHtml(t.tabWords)}</button>
+            ${
+              flashcardData.length > 0
+                ? `<button type="button" role="tab" aria-selected="false" class="mode-tab" data-mode-tab="cards">${escapeHtml(t.tabCards)}</button>`
+                : ""
+            }
+          </div>
+
+          <section id="lexa-panel-list">
+            <div class="study-bar">
+              <div class="search-wrap">
+                <span class="search-icon">${ICON_SEARCH}</span>
+                <input type="search" id="lexa-search" class="search-input" placeholder="${escapeHtml(t.searchPlaceholder)}" aria-label="${escapeHtml(t.searchPlaceholder)}">
+              </div>
+              <button type="button" id="lexa-redsheet-btn" class="redsheet-btn" aria-pressed="false">
+                ${ICON_EYE_OFF}
+                <span>${escapeHtml(t.hideMeanings)}</span>
+              </button>
             </div>
-            <div class="hero-mobile-actions">
-              <a href="${deepLink}" class="btn btn-primary">${escapeHtml(t.openLexa)}</a>
-              <a href="${APP_STORE_URL}" class="btn btn-secondary">${escapeHtml(t.getApp)}</a>
+            ${t.fallbackNotice ? `<p style="margin:0 0 10px;font-size:12.5px;color:var(--text-muted);">${escapeHtml(t.fallbackNotice)}</p>` : ""}
+            <div class="word-sheet" id="lexa-word-list">
+              ${pageCards.map((card) => renderCardRow(card, uiLocale)).join("\n")}
             </div>
+            <p class="surface" id="lexa-empty-filter" hidden style="text-align:center;color:var(--text-muted);margin-top:12px;">${escapeHtml(t.emptyFilter)}</p>
+            ${paginationHtml}
           </section>
 
           ${
             flashcardData.length > 0
-              ? `<section style="margin-top:22px;">
-                  <div class="section-head">
-                    <h2>${escapeHtml(t.trialTitle)}</h2>
-                    <span class="section-sub" id="lexa-fc-counter">1 / ${flashcardData.length}</span>
-                  </div>
-                  <div class="flashcard-stage">
-                    <div class="flashcard" id="lexa-flashcard" role="button" tabindex="0" aria-label="${escapeHtml(t.tapHint)}">
-                      <div class="flashcard-top">
-                        <span>${escapeHtml(t.trialSub)}</span>
-                        <button type="button" class="speak-btn" id="lexa-fc-speak" aria-label="Listen">🔊</button>
-                      </div>
-                      <div class="flashcard-body">
-                        <div class="flashcard-prompt" id="lexa-fc-prompt">${escapeHtml(flashcardData[0].prompt)}</div>
-                        <div class="flashcard-pron" id="lexa-fc-pron"${flashcardData[0].pronunciation ? "" : " hidden"}>${escapeHtml(flashcardData[0].pronunciation)}</div>
-                        <div class="flashcard-answer" id="lexa-fc-answer" hidden>${escapeHtml(flashcardData[0].answer)}</div>
-                        <div class="flashcard-example" id="lexa-fc-example" hidden>${escapeHtml(flashcardData[0].example)}</div>
-                      </div>
-                      <div class="flashcard-top" style="justify-content:center;color:var(--accent);" id="lexa-fc-hint">${escapeHtml(t.tapHint)}</div>
+              ? `<section id="lexa-panel-cards" hidden>
+                  <div class="flashcard" id="lexa-flashcard" role="button" tabindex="0" aria-label="${escapeHtml(t.tapHint)}">
+                    <div class="flashcard-top">
+                      <span id="lexa-fc-counter">1 / ${flashcardData.length}</span>
+                      <button type="button" class="speak-btn" id="lexa-fc-speak" aria-label="${ja ? "発音を聞く" : "Listen"}">${ICON_SPEAKER}</button>
                     </div>
+                    <div class="flashcard-body">
+                      <div class="flashcard-prompt" id="lexa-fc-prompt">${escapeHtml(flashcardData[0].prompt)}</div>
+                      <div class="flashcard-pron" id="lexa-fc-pron"${flashcardData[0].pronunciation ? "" : " hidden"}>${escapeHtml(flashcardData[0].pronunciation)}</div>
+                      <div class="flashcard-answer" id="lexa-fc-answer" hidden>${escapeHtml(flashcardData[0].answer)}</div>
+                      <div class="flashcard-example" id="lexa-fc-example" hidden>${escapeHtml(flashcardData[0].example)}</div>
+                    </div>
+                    <div class="flashcard-top" style="justify-content:center;color:var(--text-muted);" id="lexa-fc-hint">${escapeHtml(t.tapHint)}</div>
                   </div>
                   <div class="flashcard-controls">
-                    <div class="flashcard-nav">
-                      <button type="button" class="icon-btn" id="lexa-fc-prev">← ${escapeHtml(t.prev)}</button>
-                      <button type="button" class="icon-btn" id="lexa-fc-next">${escapeHtml(t.next)} →</button>
+                    <div style="display:flex;gap:8px;">
+                      <button type="button" class="icon-btn" id="lexa-fc-prev">${ICON_CHEVRON_LEFT}<span>${escapeHtml(t.prev)}</span></button>
+                      <button type="button" class="icon-btn" id="lexa-fc-next"><span>${escapeHtml(t.next)}</span>${ICON_CHEVRON_RIGHT}</button>
                     </div>
-                    <button type="button" class="icon-btn" id="lexa-fc-shuffle">🔀 ${escapeHtml(t.shuffle)}</button>
+                    <button type="button" class="icon-btn" id="lexa-fc-shuffle">${ICON_SHUFFLE}<span>${escapeHtml(t.shuffle)}</span></button>
                   </div>
                 </section>`
               : ""
           }
 
-          <section style="margin-top:26px;">
-            <div class="section-head">
-              <h2>${escapeHtml(t.wordsTitle)}</h2>
-              ${t.fallbackNotice ? `<span class="section-sub">${escapeHtml(t.fallbackNotice)}</span>` : ""}
-            </div>
-
-            <div class="toolbar">
-              <div class="toolbar-row">
-                <input type="search" id="lexa-search" class="search-input" placeholder="${escapeHtml(t.searchPlaceholder)}" aria-label="${escapeHtml(t.searchPlaceholder)}">
-                ${
-                  hasDetails
-                    ? `<button type="button" id="lexa-toggle-details" class="icon-btn is-active" aria-pressed="true">${escapeHtml(t.toggleDetails)}</button>`
-                    : ""
-                }
-              </div>
-              <div class="toolbar-row">
-                <div class="seg-group" role="group" aria-label="Red sheet mode">
-                  <button type="button" class="seg-btn is-active" data-mask="none">${escapeHtml(t.showAll)}</button>
-                  <button type="button" class="seg-btn is-red" data-mask="answer">${escapeHtml(t.hideAnswer)}</button>
-                  <button type="button" class="seg-btn is-red" data-mask="prompt">${escapeHtml(t.hidePrompt)}</button>
-                </div>
-                ${
-                  hasBothKinds
-                    ? `<div class="seg-group" role="group" aria-label="Card type filter">
-                        <button type="button" class="seg-btn is-active" data-kind-filter="all">${escapeHtml(t.filterAll)}</button>
-                        <button type="button" class="seg-btn" data-kind-filter="word">${escapeHtml(t.filterWord)}</button>
-                        <button type="button" class="seg-btn" data-kind-filter="phrase">${escapeHtml(t.filterPhrase)}</button>
-                      </div>`
-                    : ""
-                }
-              </div>
-            </div>
-
-            <div class="word-list" id="lexa-word-list">
-              ${pageCards.map((card, i) => renderCardRow(card, startIndex + i + 1, uiLocale)).join("\n")}
-            </div>
-            <p class="card-panel" id="lexa-empty-filter" hidden style="text-align:center;color:var(--text-muted);margin-top:12px;">${escapeHtml(t.emptyFilter)}</p>
-            ${paginationHtml}
-          </section>
-
           ${relatedHtml}
         </div>
 
         <aside class="sidebar">
-          <div class="card-panel">
+          <div class="surface">
             <h2 class="sidebar-title">${escapeHtml(t.sidebarTitle)}</h2>
             <p class="sidebar-copy">${escapeHtml(t.sidebarCopy)}</p>
             <div class="sidebar-stack">
               <a href="${deepLink}" class="btn btn-primary btn-block">${escapeHtml(t.openLexa)}</a>
               <a href="${APP_STORE_URL}" class="btn btn-secondary btn-block">${escapeHtml(t.getApp)}</a>
-              <button type="button" id="lexa-copy-link" class="btn btn-secondary btn-block">${escapeHtml(t.copyLink)}</button>
-              <a href="${xShareHref}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-block">${escapeHtml(t.shareX)}</a>
             </div>
-            <ul class="feature-list">
-              ${t.features.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}
-            </ul>
-            <div style="margin-top:14px;">
+            <div class="sidebar-links">
+              <button type="button" id="lexa-copy-link">${ICON_COPY}<span id="lexa-copy-label">${escapeHtml(t.copyLink)}</span></button>
+              <a href="${xShareHref}" target="_blank" rel="noopener noreferrer">${ICON_SHARE}<span>${escapeHtml(t.shareX)}</span></a>
+            </div>
+            <details class="fallback-details">
+              <summary>${escapeHtml(t.troubleshoot)}</summary>
+              <p style="margin:8px 0 0;line-height:1.5;">${escapeHtml(t.pasteHint)}</p>
               <div class="code-box">${escapeHtml(shareUrl)}</div>
-              <p style="margin:8px 0 0;font-size:12px;color:var(--text-muted);line-height:1.5;">${escapeHtml(t.pasteHint)}</p>
-            </div>
+            </details>
           </div>
         </aside>
       </div>
@@ -507,7 +438,23 @@ export function renderDeckPage(
         });
       });
 
-      // Flashcard interactive preview
+      // Mode tabs (Words / Flashcards)
+      const listPanel = document.getElementById("lexa-panel-list");
+      const cardsPanel = document.getElementById("lexa-panel-cards");
+      document.querySelectorAll("[data-mode-tab]").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const mode = tab.getAttribute("data-mode-tab");
+          document.querySelectorAll("[data-mode-tab]").forEach((t) => {
+            const active = t === tab;
+            t.classList.toggle("is-active", active);
+            t.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          if (listPanel) listPanel.hidden = mode !== "list";
+          if (cardsPanel) cardsPanel.hidden = mode !== "cards";
+        });
+      });
+
+      // Flashcard preview
       let fcIndex = 0;
       let fcFlipped = false;
       const fcOrder = cards.map((_, i) => i);
@@ -574,79 +521,54 @@ export function renderDeckPage(
         });
       }
 
-      // Word list search, red sheet & kind filter
+      // Word list search & red sheet
       const listEl = document.getElementById("lexa-word-list");
       const rows = listEl ? Array.from(listEl.querySelectorAll(".word-row")) : [];
       const searchEl = document.getElementById("lexa-search");
       const emptyEl = document.getElementById("lexa-empty-filter");
-      let activeKind = "all";
-      let maskMode = "none";
+      const redSheetBtn = document.getElementById("lexa-redsheet-btn");
+      let redSheetOn = false;
 
-      function applyFilters() {
-        const q = (searchEl?.value || "").trim().toLowerCase();
+      searchEl?.addEventListener("input", () => {
+        const q = (searchEl.value || "").trim().toLowerCase();
         let visible = 0;
         rows.forEach((row) => {
-          const kindOk = activeKind === "all" || row.getAttribute("data-kind") === activeKind;
-          const textOk = !q || (row.getAttribute("data-search") || "").includes(q);
-          const show = kindOk && textOk;
+          const show = !q || (row.getAttribute("data-search") || "").includes(q);
           row.hidden = !show;
           if (show) visible++;
         });
         if (emptyEl) emptyEl.hidden = visible > 0;
-      }
-
-      searchEl?.addEventListener("input", applyFilters);
-
-      document.querySelectorAll("[data-mask]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          maskMode = btn.getAttribute("data-mask") || "none";
-          document.querySelectorAll("[data-mask]").forEach((b) => b.classList.toggle("is-active", b === btn));
-          if (!listEl) return;
-          listEl.classList.toggle("mask-answer", maskMode === "answer");
-          listEl.classList.toggle("mask-prompt", maskMode === "prompt");
-          rows.forEach((r) => r.classList.remove("is-revealed"));
-        });
       });
 
-      document.querySelectorAll("[data-kind-filter]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeKind = btn.getAttribute("data-kind-filter") || "all";
-          document.querySelectorAll("[data-kind-filter]").forEach((b) => b.classList.toggle("is-active", b === btn));
-          applyFilters();
-        });
+      redSheetBtn?.addEventListener("click", () => {
+        redSheetOn = !redSheetOn;
+        redSheetBtn.classList.toggle("is-active", redSheetOn);
+        redSheetBtn.setAttribute("aria-pressed", redSheetOn ? "true" : "false");
+        listEl?.classList.toggle("mask-answer", redSheetOn);
+        rows.forEach((r) => r.classList.remove("is-revealed"));
       });
 
       rows.forEach((row) => {
         row.addEventListener("click", (e) => {
-          if (maskMode === "none") return;
+          if (!redSheetOn) return;
           if (e.target && e.target.closest && e.target.closest(".speak-btn")) return;
           row.classList.toggle("is-revealed");
         });
         row.addEventListener("keydown", (e) => {
-          if (maskMode !== "none" && (e.code === "Space" || e.key === "Enter")) {
+          if (redSheetOn && (e.code === "Space" || e.key === "Enter")) {
             e.preventDefault();
             row.classList.toggle("is-revealed");
           }
         });
       });
 
-      const detailsBtn = document.getElementById("lexa-toggle-details");
-      let showDetails = true;
-      detailsBtn?.addEventListener("click", () => {
-        showDetails = !showDetails;
-        detailsBtn.classList.toggle("is-active", showDetails);
-        detailsBtn.setAttribute("aria-pressed", showDetails ? "true" : "false");
-        document.querySelectorAll(".detail-extra").forEach((el) => {
-          el.hidden = !showDetails;
-        });
-      });
-
       const copyBtn = document.getElementById("lexa-copy-link");
+      const copyLabel = document.getElementById("lexa-copy-label");
       copyBtn?.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(cfg.shareUrl || location.href);
-          copyBtn.textContent = cfg.copiedLabel;
-          setTimeout(() => { copyBtn.textContent = cfg.copyLabel; }, 2200);
+          if (copyLabel) copyLabel.textContent = cfg.copiedLabel;
+          setTimeout(() => { if (copyLabel) copyLabel.textContent = cfg.copyLabel; }, 2200);
         } catch {}
       });
     })();
@@ -675,14 +597,13 @@ export function renderDeckNotFound(uiLocale: "ja" | "en", siteUrl = SITE_URL): s
     ? "作成者が公開を停止したか、URLが変更された可能性があります。"
     : "The author may have stopped sharing this deck, or the link has changed.";
   const bodyHtml = `
-    <div class="container" style="max-width:640px;">
-      <section class="card-panel" style="text-align:center;padding:42px 24px;">
-        <div class="pill" style="margin-bottom:14px;">404</div>
-        <h1 class="deck-title" style="font-size:26px;">${escapeHtml(ja ? "この共有デッキは利用できません" : "This deck isn't available")}</h1>
-        <p class="deck-desc">${escapeHtml(description)}</p>
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
-          <a href="/decks" class="btn btn-primary">${escapeHtml(ja ? "みんなの単語帳を探す" : "Browse Everyone's Decks")}</a>
-          <a href="/${uiLocale}/" class="btn btn-secondary">${escapeHtml(ja ? "LEXAトップへ" : "Go to LEXA Home")}</a>
+    <div class="container" style="max-width:560px;">
+      <section class="surface" style="text-align:center;padding:44px 24px;">
+        <h1 class="page-title" style="font-size:24px;">${escapeHtml(ja ? "この共有デッキは利用できません" : "This deck isn't available")}</h1>
+        <p class="page-subtitle" style="margin:10px auto 0;">${escapeHtml(description)}</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;">
+          <a href="/decks" class="btn btn-primary">${escapeHtml(ja ? "みんなの単語帳へ" : "Browse Decks")}</a>
+          <a href="/${uiLocale}/" class="btn btn-secondary">${escapeHtml(ja ? "LEXAトップへ" : "Home")}</a>
         </div>
       </section>
     </div>

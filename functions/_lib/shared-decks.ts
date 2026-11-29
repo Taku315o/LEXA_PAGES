@@ -132,6 +132,24 @@ export function isIndexableDeck(cardCount: number): boolean {
   return cardCount >= MIN_INDEXABLE_CARDS;
 }
 
+export function parseCookieLocale(cookieHeader: string | null): "ja" | "en" | null {
+  if (!cookieHeader) return null;
+  const match = cookieHeader.match(/(?:^|;\s*)lexa-locale=(ja|en)(?:;|$)/i);
+  if (!match) return null;
+  return match[1].toLowerCase() === "en" ? "en" : "ja";
+}
+
+export function resolveCatalogLocale(request: Request, native: string | null): "ja" | "en" {
+  const cookieLocale = parseCookieLocale(request.headers.get("cookie"));
+  if (cookieLocale) return cookieLocale;
+  if (native === "ja") return "ja";
+  if (native === "en") return "en";
+  const accept = (request.headers.get("accept-language") || "").toLowerCase();
+  if (accept.includes("ja")) return "ja";
+  if (accept.includes("en")) return "en";
+  return "ja";
+}
+
 export function languageLabel(code: string, uiLocale: "ja" | "en"): string {
   if (isSupportedLanguage(code)) {
     return LANGUAGE_META[code][uiLocale];

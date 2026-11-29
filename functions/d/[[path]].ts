@@ -5,13 +5,10 @@ import {
   fetchPublicDecks,
   isIndexableDeck,
   isUuid,
+  parseCookieLocale,
+  resolveCatalogLocale,
   siteOrigin,
 } from "../_lib/shared-decks.ts";
-
-function inferUiLocale(request: Request): "ja" | "en" {
-  const accept = (request.headers.get("accept-language") || "ja").toLowerCase();
-  return accept.includes("en") && !accept.startsWith("ja") ? "en" : "ja";
-}
 
 export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (context) => {
   const rawSegments = Array.isArray(context.params.path)
@@ -22,9 +19,11 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
 
   const segments = rawSegments.filter(Boolean);
   const url = new URL(context.request.url);
+  const cookieLocale = parseCookieLocale(context.request.headers.get("cookie"));
 
   if (segments.length !== 1 || !isUuid(segments[0])) {
-    const html = renderDeckNotFound(inferUiLocale(context.request), siteOrigin(context.env));
+    const fallbackLocale = resolveCatalogLocale(context.request, null);
+    const html = renderDeckNotFound(fallbackLocale, siteOrigin(context.env));
     return new Response(html, {
       status: 404,
       headers: {
@@ -36,7 +35,6 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
   }
 
   const deckId = segments[0].toLowerCase();
-  // Normalize uppercase UUID or trailing slash to the canonical URL.
   if (url.pathname !== `/d/${deckId}`) {
     const target = new URL(url.toString());
     target.pathname = `/d/${deckId}`;
@@ -47,7 +45,7 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
 
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, "v1");
+  const cacheKey = cacheRequestKey(url, `v2-${cookieLocale ?? "auto"}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
@@ -55,7 +53,8 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
 
   const payload = await fetchPublicDeck(deckId, context.env);
   if (!payload) {
-    const html = renderDeckNotFound(inferUiLocale(context.request), siteOrigin(context.env));
+    const fallbackLocale = resolveCatalogLocale(context.request, null);
+    const html = renderDeckNotFound(fallbackLocale, siteOrigin(context.env));
     return new Response(html, {
       status: 404,
       headers: {
@@ -70,7 +69,7 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
     {
       learning: payload.preview.languages.learning,
       native: payload.preview.languages.native,
-      pageSize: 7,
+      pageSize: 5,
     },
     context.env,
   );
@@ -78,6 +77,7 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
   const html = renderDeckPage(payload, related.decks, {
     page,
     siteUrl: siteOrigin(context.env),
+    uiLocale: cookieLocale ?? undefined,
   });
 
   const robotsHeader = isIndexableDeck(payload.preview.card_count)
@@ -89,6 +89,7 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "X-Robots-Tag": robotsHeader,
+      "Vary": "Cookie",
       "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
     },
   });
