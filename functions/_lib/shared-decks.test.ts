@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { renderCatalogPage } from "./catalog-page.ts";
 import { renderDeckNotFound, renderDeckPage } from "./deck-page.ts";
+import { renderScenePage, renderScenesIndexPage } from "./scene-page.ts";
+import { findSceneBySlug, SCENE_GUIDES } from "./scenes-data.ts";
 import {
   canonicalDeckPath,
   findFeaturedByDeckId,
@@ -359,4 +361,30 @@ test("buildSitemapXml uses featured slug URL instead of /d/<uuid> for featured d
   assert.ok(xml.includes("https://lexa-learn.com/decks/en-ja/everyday-english-phrases"));
   assert.equal(xml.includes("https://lexa-learn.com/d/8c2a2c47-2174-4b60-b689-6c21795315ce"), false);
   assert.ok(xml.includes("https://lexa-learn.com/d/22222222-2222-2222-2222-222222222222"));
+  assert.ok(xml.includes("https://lexa-learn.com/scenes"));
+  assert.ok(xml.includes("https://lexa-learn.com/scenes/bob-job-interview-hire-you"));
+});
+
+test("renderScenePage renders YouTube embed, timestamps, nuance notes, and structured data", () => {
+  const scene = findSceneBySlug("bob-job-interview-hire-you");
+  assert.ok(scene);
+  const html = renderScenePage(scene, SCENE_GUIDES);
+
+  assert.match(html, /<html lang="ja">/);
+  assert.match(html, /<meta name="robots" content="index, follow">/);
+  assert.match(html, /https:\/\/www\.youtube\.com\/embed\/-AOQl94ZYn8\?start=142/);
+  assert.ok(html.includes('data-jump-seconds="151"'));
+  assert.ok(html.includes("in time（ギリギリ間に合う）と違い"));
+  assert.ok(html.includes('"@type":"VideoObject"'));
+  assert.ok(html.includes('"@type":"DefinedTermSet"'));
+  assert.ok(html.includes('id="lexa-add-modal"'));
+  assert.ok(html.includes("lexa://d/8c2a2c47-2174-4b60-b689-6c21795315ce"));
+});
+
+test("renderScenesIndexPage lists scene guides with YouTube thumbnails", () => {
+  const html = renderScenesIndexPage(SCENE_GUIDES, { uiLocale: "ja" });
+  assert.match(html, /<meta name="robots" content="index, follow">/);
+  assert.ok(html.includes("/scenes/bob-job-interview-hire-you"));
+  assert.ok(html.includes("/scenes/blue-box-janai-yone"));
+  assert.ok(html.includes("https://i.ytimg.com/vi/-AOQl94ZYn8/hqdefault.jpg"));
 });
