@@ -6,8 +6,8 @@ const analyticsToken = process.env.NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lexa-learn.com"),
-  title: "LEXA",
-  description: "LEXA turns the impulse to open your phone into English review.",
+  title: "LEXA | Language learning for iPhone",
+  description: "Learn languages with short videos, vocabulary decks, and spaced repetition. Choose the Japanese or English LEXA website.",
   alternates: {
     canonical: "/",
     languages: {
