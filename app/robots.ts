@@ -8,6 +8,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
+      disallow: ["/s/", "/shared-deck/"],
     },
     sitemap: `${siteUrl.replace(/\/$/, "")}/sitemap.xml`,
   };

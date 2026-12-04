@@ -28,6 +28,9 @@ export function Header({ locale }: { locale: Locale }) {
           <Link className="transition hover:text-[#111113] dark:hover:text-white" href={`/${locale}/#features`}>
             {t.nav.features}
           </Link>
+          <a className="transition hover:text-[#111113] dark:hover:text-white" href="/decks">
+            {t.nav.decks}
+          </a>
           <Link className="transition hover:text-[#111113] dark:hover:text-white" href={`/${locale}/#faq`}>
             {t.nav.faq}
           </Link>

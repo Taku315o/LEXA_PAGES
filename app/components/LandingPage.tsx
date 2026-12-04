@@ -13,6 +13,25 @@ export function LandingPage({ locale }: { locale: Locale }) {
   const step2 = t.steps[1];
   const step3 = t.steps[2];
 
+  const pairHrefs =
+    locale === "ja"
+      ? [
+          "/decks/en-ja",
+          "/decks/ja-en",
+          "/decks/ko-ja",
+          "/decks/es-ja",
+          "/decks/de-ja",
+          "/decks/ru-ja",
+        ]
+      : [
+          "/decks/ja-en",
+          "/decks/en-ja",
+          "/decks/ko-ja",
+          "/decks/es-ja",
+          "/decks/de-ja",
+          "/decks/ru-ja",
+        ];
+
   return (
     <main>
       {/* ── Hero (Centered product-first) ───────────────────────── */}
@@ -244,13 +263,21 @@ export function LandingPage({ locale }: { locale: Locale }) {
               <p className="mt-4 max-w-lg text-base leading-7 text-[#6E6E73] dark:text-[#9A9AA3]">
                 {t.languagesSection.body}
               </p>
+              <a
+                href="/decks"
+                className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#E62236] transition hover:underline"
+              >
+                {locale === "ja" ? "みんなの単語帳を見る" : "Browse Everyone's Decks"}
+                <span aria-hidden="true">→</span>
+              </a>
             </div>
 
             <div className="divide-y divide-black/10 border-y border-black/10 dark:divide-white/10 dark:border-white/10">
-              {t.languagesSection.pairs.map((pair) => (
-                <div
+              {t.languagesSection.pairs.map((pair, idx) => (
+                <a
                   key={pair.name}
-                  className="flex items-center justify-between gap-4 py-3.5"
+                  href={pairHrefs[idx] || "/decks"}
+                  className="flex items-center justify-between gap-4 py-3.5 transition hover:opacity-75"
                 >
                   <span className="text-base font-bold text-[#111113] dark:text-[#F5F5F7]">
                     {pair.name}
@@ -258,7 +285,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
                   <span className="text-sm text-[#6E6E73] dark:text-[#9A9AA3]">
                     {pair.tag}
                   </span>
-                </div>
+                </a>
               ))}
             </div>
           </div>
@@ -283,6 +310,14 @@ export function LandingPage({ locale }: { locale: Locale }) {
                   <p className="mt-2 text-sm leading-6 text-[#6E6E73] dark:text-[#9A9AA3]">
                     {item.body}
                   </p>
+                  {item.title === "みんなのデッキ" || item.title === "Everyone's Decks" ? (
+                    <a
+                      href="/decks"
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#E62236] hover:underline"
+                    >
+                      {locale === "ja" ? "公開単語帳を見る →" : "Browse shared decks →"}
+                    </a>
+                  ) : null}
                 </div>
               ))}
             </div>

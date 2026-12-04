@@ -42,6 +42,7 @@ export type LocaleContent = {
     flow: string;
     blocker: string;
     features: string;
+    decks: string;
     faq: string;
     support: string;
     appStore: string;
@@ -234,6 +235,7 @@ export const content: Record<Locale, LocaleContent> = {
       flow: "仕組み",
       blocker: "ブロッカー",
       features: "特徴",
+      decks: "みんなの単語帳",
       faq: "よくある質問",
       support: "サポート",
       appStore: "App Store",
@@ -439,6 +441,7 @@ export const content: Record<Locale, LocaleContent> = {
       flow: "How it works",
       blocker: "Blocker",
       features: "Features",
+      decks: "Decks",
       faq: "FAQ",
       support: "Support",
       appStore: "App Store",
