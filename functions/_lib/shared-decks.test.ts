@@ -9,7 +9,9 @@ import {
 } from "./featured-decks.ts";
 import {
   CARDS_PER_PAGE,
+  DeckServiceUnavailableError,
   type DeckSummary,
+  fetchPublicDeck,
   isIndexableDeck,
   isUuid,
   type ManifestCard,
@@ -19,6 +21,8 @@ import {
 } from "./shared-decks.ts";
 import { buildSitemapXml } from "../sitemap.xml.ts";
 import { onRequestGet as onDecksGet } from "../decks/index.ts";
+import { onRequestGet as onDeckLinkGet } from "../d/[[path]].ts";
+import { onRequestGet as onFeaturedDeckGet } from "../decks/[pair]/[slug].ts";
 
 function makeCard(i: number, overrides: Partial<ManifestCard> = {}): ManifestCard {
   return {
@@ -359,4 +363,86 @@ test("buildSitemapXml uses featured slug URL instead of /d/<uuid> for featured d
   assert.ok(xml.includes("https://lexa-learn.com/decks/en-ja/everyday-english-phrases"));
   assert.equal(xml.includes("https://lexa-learn.com/d/8c2a2c47-2174-4b60-b689-6c21795315ce"), false);
   assert.ok(xml.includes("https://lexa-learn.com/d/22222222-2222-2222-2222-222222222222"));
+});
+
+const FEATURED_DECK_ID = "8c2a2c47-2174-4b60-b689-6c21795315ce";
+
+function upstream(status: number, body: unknown = { error: "temporarily_unavailable" }): typeof fetch {
+  return async () =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+}
+
+test("fetchPublicDeck returns null only when the service answers 404", async () => {
+  assert.equal(await fetchPublicDeck(FEATURED_DECK_ID, {}, upstream(404, { error: "unavailable" })), null);
+
+  for (const status of [401, 429, 500, 503]) {
+    await assert.rejects(
+      fetchPublicDeck(FEATURED_DECK_ID, {}, upstream(status)),
+      (error: unknown) => error instanceof DeckServiceUnavailableError && error.status === status,
+      `HTTP ${status}`,
+    );
+  }
+
+  await assert.rejects(
+    fetchPublicDeck(FEATURED_DECK_ID, {}, async () => {
+      throw new TypeError("network down");
+    }),
+    (error: unknown) => error instanceof DeckServiceUnavailableError && error.status === null,
+  );
+
+  await assert.rejects(
+    fetchPublicDeck(FEATURED_DECK_ID, {}, async () => new Response("<html>bad gateway</html>", { status: 200 })),
+    DeckServiceUnavailableError,
+  );
+});
+
+test("deck handlers answer a service outage with an uncached 503, and a missing deck with 404", async () => {
+  const originalFetch = globalThis.fetch;
+  const handlers = [
+    {
+      name: "/d/<uuid>",
+      run: () =>
+        onDeckLinkGet({
+          request: new Request(`https://lexa-learn.com/d/${FEATURED_DECK_ID}`),
+          env: {},
+          params: { path: [FEATURED_DECK_ID] },
+          waitUntil: () => {},
+          next: async () => new Response(),
+        }),
+    },
+    {
+      name: "/decks/<pair>/<slug>",
+      run: () =>
+        onFeaturedDeckGet({
+          request: new Request("https://lexa-learn.com/decks/en-ja/everyday-english-phrases"),
+          env: {},
+          params: { pair: "en-ja", slug: "everyday-english-phrases" },
+          waitUntil: () => {},
+          next: async () => new Response(),
+        }),
+    },
+  ];
+
+  try {
+    for (const handler of handlers) {
+      for (const status of [429, 503]) {
+        globalThis.fetch = upstream(status);
+        const res = await handler.run();
+        assert.equal(res.status, 503, `${handler.name} upstream ${status}`);
+        assert.equal(res.headers.get("Cache-Control"), "no-store");
+        assert.ok(res.headers.get("Retry-After"));
+        assert.equal((await res.text()).includes("この共有デッキは利用できません"), false);
+      }
+
+      globalThis.fetch = upstream(404, { error: "unavailable" });
+      const missing = await handler.run();
+      assert.equal(missing.status, 404, `${handler.name} upstream 404`);
+      assert.equal(missing.headers.get("X-Robots-Tag"), "noindex, nofollow");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

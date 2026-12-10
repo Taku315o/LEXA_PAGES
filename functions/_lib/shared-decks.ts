@@ -175,6 +175,31 @@ function supabaseEndpoint(env?: CFEnv): { url: string; key: string } {
   };
 }
 
+/**
+ * The deck service could not say whether the deck exists (outage, rate limit,
+ * network failure, malformed reply). Callers must answer with a temporary
+ * error, never with the deck-not-found page.
+ */
+export class DeckServiceUnavailableError extends Error {
+  readonly status: number | null;
+
+  constructor(status: number | null, options?: { cause?: unknown }) {
+    super(
+      status === null
+        ? "shared-decks service unreachable"
+        : `shared-decks service responded with HTTP ${status}`,
+      options,
+    );
+    this.name = "DeckServiceUnavailableError";
+    this.status = status;
+  }
+}
+
+/**
+ * Resolves a public deck. Returns `null` only when the service says the deck
+ * is unavailable (HTTP 404, its single answer for unknown, link-only, stopped
+ * and removed decks). Every other failure throws `DeckServiceUnavailableError`.
+ */
 export async function fetchPublicDeck(
   deckId: string,
   env?: CFEnv,
@@ -184,20 +209,33 @@ export async function fetchPublicDeck(
   const normalizedId = deckId.toLowerCase();
   const { url, key } = supabaseEndpoint(env);
 
-  const response = await fetchFn(`${url}/functions/v1/shared-decks`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: key,
-    },
-    body: JSON.stringify({ action: "resolve_public", deck_id: normalizedId }),
-  });
-
-  if (!response.ok) {
-    return null;
+  let response: Response;
+  try {
+    response = await fetchFn(`${url}/functions/v1/shared-decks`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: key,
+      },
+      body: JSON.stringify({ action: "resolve_public", deck_id: normalizedId }),
+    });
+  } catch (cause) {
+    throw new DeckServiceUnavailableError(null, { cause });
   }
 
-  const preview = (await response.json()) as DeckPreview;
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new DeckServiceUnavailableError(response.status);
+  }
+
+  let preview: DeckPreview;
+  try {
+    preview = (await response.json()) as DeckPreview;
+  } catch (cause) {
+    throw new DeckServiceUnavailableError(response.status, { cause });
+  }
   if (!preview || typeof preview.deck_id !== "string") {
     return null;
   }
