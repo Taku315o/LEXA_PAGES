@@ -135,16 +135,26 @@ const texts = {
     invalid: '此邀請連結無效。請向傳送連結的朋友確認。'
   }
 };
-const language = (navigator.language || 'en').toLowerCase();
-const locale = language.startsWith('ja') ? 'ja'
-  : /^zh-(tw|hk|mo|hant)/.test(language) ? 'zh-Hant'
-  : language.startsWith('zh') ? 'zh-Hans' : 'en';
+// The inviter's app language (?lang=) wins: an invitation sent in Japanese
+// reads in Japanese whatever the browser is set to. Otherwise the first of the
+// browser's languages that the page has beyond English, so someone who lists
+// English first and Japanese second still gets Japanese.
+const localeOf = tag => {
+  const value = String(tag || '').toLowerCase();
+  return value.startsWith('ja') ? 'ja'
+    : /^zh-(tw|hk|mo|hant)/.test(value) ? 'zh-Hant'
+    : value.startsWith('zh') ? 'zh-Hans'
+    : value.startsWith('en') ? 'en' : null;
+};
+const query = new URLSearchParams(location.search);
+const preferred = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]).map(localeOf);
+const locale = localeOf(query.get('lang')) || preferred.find(value => value && value !== 'en') || 'en';
 const text = texts[locale];
 document.documentElement.lang = locale;
 for (const id of ['title', 'codeLabel', 'step1', 'step2', 'step3', 'store', 'copy', 'open', 'fallback', 'condition']) {
   document.getElementById(id).textContent = text[id];
 }
-const code = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
+const code = (query.get('code') || '').toUpperCase();
 const storeURL = 'https://apps.apple.com/app/id6772115459';
 const status = document.getElementById('status');
 if (/^[0-9A-F]{12}$/.test(code)) {

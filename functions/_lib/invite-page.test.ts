@@ -8,7 +8,7 @@ const script = html.match(/<script>([\s\S]*)<\/script>/)![1];
 
 type Element = Record<string, unknown> & { onclick?: () => Promise<unknown> };
 
-function open(language: string, search: string, clipboardFails = false) {
+function open(language: string | string[], search: string, clipboardFails = false) {
   const elements: Record<string, Element> = {};
   const copies: string[] = [];
   const navigations: string[] = [];
@@ -16,7 +16,8 @@ function open(language: string, search: string, clipboardFails = false) {
   const element = (id: string) => (elements[id] ??= { hidden: id === "fallback", remove() { this.removed = true; } });
   vm.runInNewContext(script, {
     navigator: {
-      language,
+      language: Array.isArray(language) ? language[0] : language,
+      languages: Array.isArray(language) ? language : undefined,
       clipboard: { writeText: async (value: string) => { if (clipboardFails) throw Error("denied"); copies.push(value); } },
     },
     document: { getElementById: element, documentElement: root },
@@ -89,4 +90,22 @@ test("the address the app shares reaches the page and opens the app", () => {
   const association = JSON.parse(readFileSync(new URL("../../public/.well-known/apple-app-site-association", import.meta.url), "utf8"));
   const paths = association.applinks.details[0].components.map((component: Record<string, string>) => component["/"]);
   assert.ok(paths.includes("/invite"));
+});
+
+test("the inviter's language wins, then any language of the browser the page has", () => {
+  const cases: [string[], string, string][] = [
+    [["en-US", "ja-JP"], "", "ja"],
+    [["en-US", "fr-FR"], "", "en"],
+    [["ko-KR", "zh-TW", "ja"], "", "zh-Hant"],
+    [["en-US"], "&lang=ja", "ja"],
+    [["ja-JP"], "&lang=en", "en"],
+    [["ja-JP"], "&lang=zh-Hans", "zh-Hans"],
+    [["ja-JP"], "&lang=zh-Hant", "zh-Hant"],
+    [["ja-JP"], "&lang=xx", "ja"],
+  ];
+  for (const [languages, lang, locale] of cases) {
+    const page = open(languages, "?code=ABCDEF123456" + lang);
+    assert.equal(page.root.lang, locale, languages.join(",") + lang);
+    assert.equal(page.element("code").textContent, "LEXA_REF_ABCDEF123456");
+  }
 });
