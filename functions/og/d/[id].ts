@@ -40,7 +40,13 @@ export const onRequestGet: PagesFunction<{ id: string }> = async (context) => {
     if (cached) return cached;
   }
 
-  const payload = await fetchPublicDeck(deckId, context.env);
+  let payload: Awaited<ReturnType<typeof fetchPublicDeck>>;
+  try {
+    payload = await fetchPublicDeck(deckId, context.env);
+  } catch {
+    // Deck service failure: the uncached 302 lets the next request retry.
+    return fallbackRedirect(origin);
+  }
   if (!payload) {
     return fallbackRedirect(origin);
   }

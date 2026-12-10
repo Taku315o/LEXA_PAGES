@@ -1,7 +1,12 @@
 import { cacheRequestKey, edgeCache, type PagesFunction } from "../../_lib/cf.ts";
-import { renderDeckNotFound, renderDeckPage } from "../../_lib/deck-page.ts";
+import {
+  deckTemporarilyUnavailableResponse,
+  renderDeckNotFound,
+  renderDeckPage,
+} from "../../_lib/deck-page.ts";
 import { canonicalDeckPath, findFeaturedByPairSlug } from "../../_lib/featured-decks.ts";
 import {
+  DeckServiceUnavailableError,
   fetchPublicDeck,
   fetchPublicDecks,
   isIndexableDeck,
@@ -47,7 +52,16 @@ export const onRequestGet: PagesFunction<{ pair: string; slug: string }> = async
     if (cached) return cached;
   }
 
-  const payload = await fetchPublicDeck(featured.deckId, context.env);
+  let payload: Awaited<ReturnType<typeof fetchPublicDeck>>;
+  try {
+    payload = await fetchPublicDeck(featured.deckId, context.env);
+  } catch (error) {
+    if (!(error instanceof DeckServiceUnavailableError)) throw error;
+    return deckTemporarilyUnavailableResponse(
+      resolveCatalogLocale(context.request, null),
+      siteOrigin(context.env),
+    );
+  }
   if (!payload) {
     const html = renderDeckNotFound(resolveCatalogLocale(context.request, null), siteOrigin(context.env));
     return new Response(html, {

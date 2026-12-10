@@ -723,3 +723,47 @@ export function renderDeckNotFound(uiLocale: "ja" | "en", siteUrl = SITE_URL): s
     bodyHtml,
   });
 }
+
+export function renderDeckTemporarilyUnavailable(uiLocale: "ja" | "en", siteUrl = SITE_URL): string {
+  const ja = uiLocale === "ja";
+  const title = ja ? "ただいま単語帳を表示できません｜LEXA" : "Deck temporarily unavailable | LEXA";
+  const description = ja
+    ? "一時的に読み込めませんでした。しばらくしてからもう一度お試しください。"
+    : "We couldn't load this deck right now. Please try again in a moment.";
+  const bodyHtml = `
+    <div class="container" style="max-width:560px;">
+      <section class="surface" style="text-align:center;padding:44px 24px;">
+        <h1 class="page-title" style="font-size:24px;">${escapeHtml(ja ? "ただいま表示できません" : "Temporarily unavailable")}</h1>
+        <p class="page-subtitle" style="margin:10px auto 0;">${escapeHtml(description)}</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;">
+          <a href="/decks" class="btn btn-primary">${escapeHtml(ja ? "みんなの単語帳へ" : "Browse Decks")}</a>
+          <a href="/${uiLocale}/" class="btn btn-secondary">${escapeHtml(ja ? "LEXAトップへ" : "Home")}</a>
+        </div>
+      </section>
+    </div>
+  `;
+  return renderPageShell({
+    uiLocale,
+    title,
+    description,
+    canonicalUrl: `${siteUrl.replace(/\/+$/, "")}/decks`,
+    robots: "noindex, nofollow",
+    bodyHtml,
+  });
+}
+
+/**
+ * The answer for a deck URL while the deck service is failing: a retryable
+ * 503 that is never cached, so crawlers keep the URL instead of dropping it.
+ */
+export function deckTemporarilyUnavailableResponse(uiLocale: "ja" | "en", siteUrl = SITE_URL): Response {
+  return new Response(renderDeckTemporarilyUnavailable(uiLocale, siteUrl), {
+    status: 503,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Robots-Tag": "noindex",
+      "Cache-Control": "no-store",
+      "Retry-After": "120",
+    },
+  });
+}
