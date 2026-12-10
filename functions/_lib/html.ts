@@ -28,6 +28,7 @@ export const ICON_COPY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="
 export const ICON_SHARE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`;
 export const ICON_PLUS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
 export const ICON_CLOSE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+export const ICON_PLAY = `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
 
 export interface PageShellOptions {
   uiLocale: "ja" | "en";
@@ -530,6 +531,61 @@ const SHARED_CSS = `
   }
   .footer-links a { text-decoration: none; }
   .footer-links a:hover { color: var(--text); }
+
+  /* Scenes (Video Phrase Guides) */
+  .scene-player-wrap {
+    background: #0B0B0D; border-radius: var(--radius-lg); overflow: hidden;
+    border: 1px solid var(--border); margin-bottom: 20px;
+  }
+  .scene-player-wrap.is-portrait {
+    max-width: 380px;
+  }
+  .scene-player {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+  }
+  .scene-player-wrap.is-portrait .scene-player {
+    aspect-ratio: 9 / 16;
+  }
+  .scene-player iframe {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  }
+  .scene-player-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--border);
+    font-size: 12.5px; color: var(--text-muted);
+  }
+  .scene-player-bar a { color: var(--text); font-weight: 600; text-decoration: none; }
+  .scene-player-bar a:hover { text-decoration: underline; }
+  .time-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    margin-top: 8px; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-soft);
+    font-size: 11.5px; font-weight: 700; color: var(--text-muted);
+    cursor: pointer; font-variant-numeric: tabular-nums;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .time-chip:hover, .time-chip.is-playing {
+    border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+  }
+  .register-tag {
+    display: inline-block; margin-left: 8px; padding: 2px 8px;
+    border-radius: 999px; background: var(--surface-soft);
+    font-size: 11px; font-weight: 700; color: var(--text-muted); vertical-align: middle;
+  }
+  .scene-nuance {
+    margin-top: 8px; padding: 8px 12px; border-radius: var(--radius-sm);
+    background: var(--surface-soft); font-size: 13px; color: var(--text);
+    line-height: 1.55;
+  }
+  .scene-quote {
+    margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--border);
+    font-size: 12.5px; color: var(--text-muted);
+  }
+  .scene-quote strong { display: block; color: var(--text); font-weight: 500; }
+  .scene-thumb {
+    width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+    border-radius: 14px; display: block; margin-bottom: 12px; background: var(--surface-soft);
+  }
 `;
 
 const THEME_BOOT_SCRIPT = `
@@ -592,6 +648,7 @@ export function renderPageShell(options: PageShellOptions): string {
 
   const homeHref = `/${options.uiLocale}/`;
   const decksLabel = ja ? "みんなの単語帳" : "Decks";
+  const scenesLabel = ja ? "動画フレーズ" : "Scenes";
   const homeLabel = ja ? "ホーム" : "Home";
   const appStoreLabel = ja ? "App Store" : "Get LEXA";
   const tagline = ja
@@ -640,6 +697,7 @@ export function renderPageShell(options: PageShellOptions): string {
       <nav class="header-nav" aria-label="Primary">
         <a href="${homeHref}" class="hide-xs">${homeLabel}</a>
         <a href="/decks">${decksLabel}</a>
+        <a href="/scenes">${scenesLabel}</a>
         <a href="/${options.uiLocale}/support/" class="hide-xs">${supportLabel}</a>
       </nav>
       <div class="header-actions">
@@ -665,6 +723,7 @@ export function renderPageShell(options: PageShellOptions): string {
       </div>
       <nav class="footer-links" aria-label="Footer">
         <a href="/decks">${decksLabel}</a>
+        <a href="/scenes">${scenesLabel}</a>
         <a href="/${options.uiLocale}/privacy/">${privacyLabel}</a>
         <a href="/${options.uiLocale}/terms/">${termsLabel}</a>
         <a href="/${options.uiLocale}/support/">${supportLabel}</a>
