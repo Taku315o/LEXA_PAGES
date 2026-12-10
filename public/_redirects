@@ -2,3 +2,9 @@
 # which the page reads to find the token. Public /d/* decks are served by Edge SSR
 # via functions/d/[[path]].ts.
 /s/*  /shared-deck/  200
+
+# Referral invitations from the LEXA app: /invite?code=<12 hex>. A rewrite, so the
+# address stays /invite: the app only treats that exact path as an invitation,
+# and the page reads the code from the query string.
+/invite   /referral-invite/  200
+/invite/  /referral-invite/  200

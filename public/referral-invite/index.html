@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Served at /invite?code=<12 hex> (see public/_redirects). The code is one
+     person's invitation, so the page is never indexed and the URL never leaves
+     through a referrer. No analytics run here. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>LEXA invitation</title>
+<link rel="icon" href="/assets/lexa-logo.png">
+<link rel="apple-touch-icon" href="/assets/lexa-logo.png">
+<style>
+  :root {
+    --bg: #F5F5F7; --surface: #FFFFFF; --border: rgba(17, 17, 19, 0.08);
+    --text: #111113; --text-muted: #6E6E73; --accent: #E62236; --on-accent: #FFFFFF; --code-bg: #EFEFF2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B0B0D; --surface: #16161A; --border: rgba(255, 255, 255, 0.1);
+      --text: #F5F5F7; --text-muted: #A1A1A6; --code-bg: #1E1E24;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "PingFang SC", "PingFang TC", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  main { max-width: 440px; margin: 0 auto; padding: max(32px, env(safe-area-inset-top)) 20px 40px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.02em; }
+  .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  h1 { font-size: 26px; line-height: 1.35; margin: 28px 0 20px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; }
+  .label { font-size: 13px; color: var(--text-muted); margin: 0 0 8px; }
+  #code {
+    display: block; background: var(--code-bg); border-radius: 12px; padding: 14px 12px; text-align: center;
+    font: 600 18px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em;
+    overflow-wrap: anywhere; user-select: all; -webkit-user-select: all;
+  }
+  ol { margin: 20px 0 0; padding-left: 22px; }
+  li { margin: 6px 0; }
+  button, a.action {
+    display: block; width: 100%; min-height: 54px; padding: 15px 18px; margin-top: 12px;
+    border: 0; border-radius: 27px; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.4; text-align: center; text-decoration: none; cursor: pointer;
+  }
+  .primary { background: var(--accent); color: var(--on-accent); margin-top: 24px; }
+  .secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .plain { background: none; color: var(--text-muted); font-weight: 500; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  #status { min-height: 24px; margin: 16px 0 0; text-align: center; font-weight: 600; }
+  #condition { display: block; margin-top: 20px; font-size: 13px; color: var(--text-muted); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="/assets/lexa-logo.png" alt=""><span>LEXA</span></div>
+  <h1 id="title"></h1>
+  <div class="card" id="card">
+    <p class="label" id="codeLabel"></p>
+    <code id="code"></code>
+    <ol id="steps"><li id="step1"></li><li id="step2"></li><li id="step3"></li></ol>
+  </div>
+  <button class="primary" id="store"></button>
+  <button class="secondary" id="copy"></button>
+  <a class="action secondary" id="open"></a>
+  <a class="action plain" id="fallback" hidden href="https://apps.apple.com/app/id6772115459"></a>
+  <p id="status" role="status"></p>
+  <small id="condition"></small>
+</main>
+<script>
+// The labels in quotation marks are the app's own: the link on its first
+// screen (onboarding.experience.welcome_invite). Keep them in step with it.
+const texts = {
+  ja: {
+    title: '友だちからLEXAの招待が届きました',
+    codeLabel: 'あなたの招待コード',
+    step1: '下のボタンでコードをコピーして、LEXAをインストールします。',
+    step2: 'LEXAを開き、最初の画面で「招待コードを入力」を押します。',
+    step3: 'コードを貼り付けて適用します。このページに戻る必要はありません。',
+    store: 'コードをコピーしてApp Storeへ',
+    copy: 'コードをもう一度コピー',
+    open: 'インストール済みの方：LEXAで開く',
+    fallback: 'コピーせずにApp Storeへ進む',
+    condition: 'LEXAを使い始めてから7日以内にコードを適用すると、あなたと友だちの両方にLEXA Proが付きます。購入ではないため、自動更新も請求もありません。サインインは不要です。',
+    copied: 'コピーしました',
+    failed: 'コピーできませんでした。上のコードを長押ししてコピーするか、アプリで入力してください。',
+    invalid: 'この招待リンクは無効です。送ってくれた友だちに確認してください。'
+  },
+  en: {
+    title: 'A friend invited you to LEXA',
+    codeLabel: 'Your invite code',
+    step1: 'Copy the code with the button below and install LEXA.',
+    step2: 'Open LEXA and tap “Enter invite code” on the first screen.',
+    step3: 'Paste the code and apply it. You don’t need to come back to this page.',
+    store: 'Copy code and go to the App Store',
+    copy: 'Copy code again',
+    open: 'Already installed? Open in LEXA',
+    fallback: 'Go to the App Store without copying',
+    condition: 'Apply the code within seven days of starting LEXA and both you and your friend get LEXA Pro. It is not a purchase: nothing renews and nothing is charged. No sign-in needed.',
+    copied: 'Copied',
+    failed: 'Couldn’t copy. Press and hold the code above to copy it, or type it in the app.',
+    invalid: 'This invitation link isn’t valid. Ask the friend who sent it.'
+  },
+  'zh-Hans': {
+    title: '朋友邀请你使用 LEXA',
+    codeLabel: '你的邀请码',
+    step1: '点击下方按钮复制邀请码，然后安装 LEXA。',
+    step2: '打开 LEXA，在第一个画面点击“输入邀请码”。',
+    step3: '粘贴邀请码并应用。无需返回此页面。',
+    store: '复制邀请码并前往 App Store',
+    copy: '再次复制邀请码',
+    open: '已安装：在 LEXA 中打开',
+    fallback: '不复制，直接前往 App Store',
+    condition: '在开始使用 LEXA 后 7 天内应用邀请码，你和朋友都会获得 LEXA Pro。这不是购买，不会自动续订，也不会扣费。无需登录。',
+    copied: '已复制',
+    failed: '复制失败。请长按上方的邀请码进行复制，或在 App 中手动输入。',
+    invalid: '此邀请链接无效。请向发送链接的朋友确认。'
+  },
+  'zh-Hant': {
+    title: '朋友邀請你使用 LEXA',
+    codeLabel: '你的邀請碼',
+    step1: '點一下下方按鈕拷貝邀請碼，然後安裝 LEXA。',
+    step2: '打開 LEXA，在第一個畫面點一下「輸入邀請碼」。',
+    step3: '貼上邀請碼並套用。無需返回此頁面。',
+    store: '拷貝邀請碼並前往 App Store',
+    copy: '再次拷貝邀請碼',
+    open: '已安裝：在 LEXA 中打開',
+    fallback: '不拷貝，直接前往 App Store',
+    condition: '在開始使用 LEXA 後 7 天內套用邀請碼，你和朋友都會獲得 LEXA Pro。這不是購買，不會自動續訂，也不會收費。無需登入。',
+    copied: '已拷貝',
+    failed: '拷貝失敗。請長按上方的邀請碼來拷貝，或在 App 中手動輸入。',
+    invalid: '此邀請連結無效。請向傳送連結的朋友確認。'
+  }
+};
+const language = (navigator.language || 'en').toLowerCase();
+const locale = language.startsWith('ja') ? 'ja'
+  : /^zh-(tw|hk|mo|hant)/.test(language) ? 'zh-Hant'
+  : language.startsWith('zh') ? 'zh-Hans' : 'en';
+const text = texts[locale];
+document.documentElement.lang = locale;
+for (const id of ['title', 'codeLabel', 'step1', 'step2', 'step3', 'store', 'copy', 'open', 'fallback', 'condition']) {
+  document.getElementById(id).textContent = text[id];
+}
+const code = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
+const storeURL = 'https://apps.apple.com/app/id6772115459';
+const status = document.getElementById('status');
+if (/^[0-9A-F]{12}$/.test(code)) {
+  // The app accepts the code with or without this prefix; the prefix lets it
+  // recognise an invitation on the pasteboard.
+  const copied = 'LEXA_REF_' + code;
+  document.getElementById('code').textContent = copied;
+  document.getElementById('open').href = 'lexa://invite?code=' + encodeURIComponent(code);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(copied);
+      status.textContent = text.copied;
+      return true;
+    } catch {
+      status.textContent = text.failed;
+      document.getElementById('fallback').hidden = false;
+      return false;
+    }
+  };
+  document.getElementById('copy').onclick = copy;
+  // Never leaves for the store with nothing copied: the code would be lost.
+  document.getElementById('store').onclick = async () => { if (await copy()) location.assign(storeURL); };
+} else {
+  status.textContent = text.invalid;
+  document.getElementById('copy').disabled = true;
+  document.getElementById('store').disabled = true;
+  document.getElementById('open').remove();
+  document.getElementById('card').hidden = true;
+}
+</script>
+</body>
+</html>
