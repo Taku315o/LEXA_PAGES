@@ -5,7 +5,8 @@
         "appIDs": ["Z9P8G2Y5YB.com.dateh.LEXA"],
         "components": [
           { "/": "/s/*", "comment": "Shared decks by link" },
-          { "/": "/d/*", "comment": "Decks in Everyone's Decks" }
+          { "/": "/d/*", "comment": "Decks in Everyone's Decks" },
+          { "/": "/invite", "comment": "Referral invitations (?code=)" }
         ]
       }
     ]
