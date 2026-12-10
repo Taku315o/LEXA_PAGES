@@ -7,6 +7,3 @@
 
 /s/*
   X-Robots-Tag: noindex, nofollow
-
-/d/*
-  X-Robots-Tag: noindex, nofollow

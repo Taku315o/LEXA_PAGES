@@ -1,0 +1,24 @@
+# LEXA
+
+> iPhone vocabulary learning app combining real video feeds, FSRS spaced repetition, and Apple Screen Time unlock quizzes.
+
+LEXA turns daily scrolling and distracting app impulses into sustainable vocabulary acquisition. Learners watch real videos with word-synced dual subtitles, tap any word to see nuance notes ("understand it, avoid saying it"), review with an on-device Rust FSRS engine, and configure Screen Time shields so opening apps like TikTok or Instagram triggers a quick 5-card review.
+
+## Key Capabilities
+- **Real Video Feed**: Word-by-word synced dual subtitles, furigana, and scene replay during review.
+- **On-device FSRS Engine**: Rust-based FSRS scheduling local-first without requiring an account.
+- **Screen Time Blocker**: Pair with Apple Family Controls to unlock selected apps after completing 5 cards.
+- **Everyone's Decks**: Browse, study online (red-sheet mode, flashcards, pronunciation), and import community vocabulary decks in one tap.
+- **Supported Languages**: Japanese, English, Korean, Spanish, German, and Russian.
+
+## Canonical Pages
+- [Home (Japanese)](https://lexa-learn.com/ja/)
+- [Home (English)](https://lexa-learn.com/en/)
+- [Everyone's Decks Catalog](https://lexa-learn.com/decks)
+- [English Decks for Japanese Learners](https://lexa-learn.com/decks/en-ja)
+- [Korean Decks for Japanese Learners](https://lexa-learn.com/decks/ko-ja)
+- [Japanese Decks for English Learners](https://lexa-learn.com/decks/ja-en)
+- [Featured Deck: Everyday English Phrases](https://lexa-learn.com/decks/en-ja/everyday-english-phrases)
+- [Support (Japanese)](https://lexa-learn.com/ja/support/)
+- [Privacy Policy (Japanese)](https://lexa-learn.com/ja/privacy/)
+- [Terms of Service (Japanese)](https://lexa-learn.com/ja/terms/)
