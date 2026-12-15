@@ -261,6 +261,11 @@ const SHARED_CSS = `
     border-top: 1px solid var(--border);
     transition: background-color 0.12s ease;
   }
+  .scene-play { display: block; cursor: pointer; font: inherit; font-size: 13px; color: inherit; padding: 8px 0; background: none; border: 0; text-decoration: underline; }
+  #scene-player { margin: auto; width: min(92vw, 720px); border: 0; border-radius: 16px; padding: 12px; }
+  #scene-player::backdrop { background: rgba(0,0,0,.65); }
+  #scene-player button { margin-left: auto; }
+  #scene-player iframe { display: block; border: 0; width: 100%; aspect-ratio: 16/9; }
   .word-row:first-child { border-top: 0; }
   .word-row:hover { background: var(--surface-soft); }
   @media (max-width: 640px) {
@@ -643,7 +648,7 @@ export function renderPageShell(options: PageShellOptions): string {
         <a href="/${options.uiLocale}/support/" class="hide-xs">${supportLabel}</a>
       </nav>
       <div class="header-actions">
-        <button type="button" id="lexa-locale-toggle" class="header-pill-btn" data-next-locale="${otherLocale}">${otherLocaleLabel}</button>
+        ${options.bodyClass === "learn" ? "" : `<button type="button" id="lexa-locale-toggle" class="header-pill-btn" data-next-locale="${otherLocale}">${otherLocaleLabel}</button>`}
         <button type="button" id="lexa-theme-toggle" class="header-pill-btn" aria-label="Toggle theme">Dark</button>
         <a href="${APP_STORE_URL}" class="header-cta">${appStoreLabel}</a>
       </div>
@@ -664,6 +669,7 @@ export function renderPageShell(options: PageShellOptions): string {
         <p style="margin:8px 0 0;font-size:13px;color:var(--text-muted);max-width:420px;">${escapeHtml(tagline)}</p>
       </div>
       <nav class="footer-links" aria-label="Footer">
+        ${ja ? '<a href="/learn">英会話レッスン</a>' : ""}
         <a href="/decks">${decksLabel}</a>
         <a href="/${options.uiLocale}/privacy/">${privacyLabel}</a>
         <a href="/${options.uiLocale}/terms/">${termsLabel}</a>
@@ -673,6 +679,7 @@ export function renderPageShell(options: PageShellOptions): string {
     </div>
   </footer>
 
+  <script src="/store-click.js" defer></script>
   <script>${HEADER_CONTROLS_SCRIPT}</script>
   ${options.scriptsHtml ?? ""}
 </body>

@@ -1,3 +1,4 @@
+import { catalogRobots } from "./catalog-policy.ts";
 import { canonicalDeckPath } from "./featured-decks.ts";
 import { escapeHtml, ICON_SEARCH, renderPageShell } from "./html.ts";
 import { type DeckSummary, languageLabel, SITE_URL } from "./shared-decks.ts";
@@ -42,12 +43,11 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
 
   const basePath = pairSlug ? `/decks/${pairSlug}` : "/decks";
   const canonicalUrl = `${siteUrl}${basePath}`;
-  const isSearch = Boolean(query && query.trim().length > 0);
-  const robots = isSearch ? "noindex, follow" : "index, follow";
+  const robots = catalogRobots(decks, query);
 
   const title = hasPair
     ? ja
-      ? `${learningName}の共有単語帳（${nativeName}解説）｜LEXA`
+      ? `${learningName}の単語・フレーズ集｜${nativeName}訳付きフラッシュカード｜LEXA`
       : `${learningName} Vocabulary Decks (${nativeName}) | LEXA`
     : ja
       ? "みんなの単語帳｜LEXA"

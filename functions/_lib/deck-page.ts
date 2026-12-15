@@ -1,3 +1,5 @@
+import { relatedDecksFor } from "./related.ts";
+import { sceneButton } from "./video.ts";
 import { canonicalDeckPath } from "./featured-decks.ts";
 import {
   escapeHtml,
@@ -55,7 +57,7 @@ function buildMetaDescription(
   const descPart = preview.description ? `${preview.description.replace(/\s+/g, " ").trim()} ` : "";
   const base =
     uiLocale === "ja"
-      ? `${learningName}×${nativeName}の共有単語帳「${preview.title}」（全${preview.card_count}語）。${descPart}収録例: ${samplePreview}`
+      ? `${descPart}${learningName}の語句${preview.card_count}件を${nativeName}訳付きのフラッシュカードで復習。収録例: ${samplePreview}`
       : `${learningName}–${nativeName} shared vocabulary deck "${preview.title}" (${preview.card_count} cards). ${descPart}Includes: ${samplePreview}`;
   return [...base].length > 160 ? `${[...base].slice(0, 157).join("")}…` : base;
 }
@@ -96,6 +98,7 @@ function renderCardRow(card: ManifestCard, uiLocale: "ja" | "en"): string {
     <div class="word-left">
       <div class="word-prompt">${escapeHtml(card.prompt)}</div>
       ${pronHtml}
+      ${sceneButton(card, ja)}
     </div>
     <div class="word-right">
       <div class="word-answer">${escapeHtml(card.answer)}</div>
@@ -151,9 +154,10 @@ export function renderDeckPage(
 
   const pageSuffix =
     totalPages > 1 ? ` (${currentPage}/${totalPages})` : "";
+  const hasVideo = pageCards.some(card => card.scenes?.length);
   const title = ja
-    ? `${preview.title}｜${learningName}の単語帳（${preview.card_count}語）${pageSuffix}｜LEXA`
-    : `${preview.title} — ${learningName} (${preview.card_count} cards)${pageSuffix} | LEXA`;
+    ? `${preview.title}｜${hasVideo ? "動画で学ぶ" : ""}${learningName}の単語帳${pageSuffix}｜LEXA`
+    : `${preview.title} — ${learningName} ${hasVideo ? "video " : ""}flashcards${pageSuffix} | LEXA`;
   const description = buildMetaDescription(payload, uiLocale, learningName, nativeName);
 
   const pairSlug = `${preview.languages.learning}-${preview.languages.native}`;
@@ -223,7 +227,7 @@ export function renderDeckPage(
     example: c.examples?.[0]?.text ?? "",
   }));
 
-  const relatedFiltered = relatedDecks.filter((d) => d.deck_id !== preview.deck_id).slice(0, 4);
+  const relatedFiltered = relatedDecksFor(preview, relatedDecks);
 
   const paginationHtml =
     totalPages > 1
@@ -443,6 +447,10 @@ export function renderDeckPage(
       </div>
     </div>
 
+    <dialog id="scene-player" aria-label="YouTube">
+      <form method="dialog"><button class="scene-play">${ja ? "閉じる" : "Close"} ×</button></form>
+      <div class="scene-frame"></div>
+    </dialog>
     <dialog id="lexa-add-modal" class="add-modal" aria-labelledby="lexa-add-title">
       <div class="add-modal-head">
         <span id="lexa-add-title" class="add-modal-kicker">${escapeHtml(t.modalKicker)}</span>
@@ -626,6 +634,19 @@ export function renderDeckPage(
         });
       }
 
+      const player = document.getElementById("scene-player");
+      document.querySelectorAll("[data-scene-src]").forEach(button => {
+        button.addEventListener("click", () => {
+          const frame = document.createElement("iframe");
+          frame.title = button.getAttribute("aria-label");
+          frame.allow = "autoplay; encrypted-media; fullscreen";
+          frame.src = button.dataset.sceneSrc;
+          player.querySelector(".scene-frame").replaceChildren(frame);
+          player.showModal();
+        });
+      });
+      player.addEventListener("close", () => player.querySelector(".scene-frame").replaceChildren());
+
       // Word list search & red sheet
       const listEl = document.getElementById("lexa-word-list");
       const rows = listEl ? Array.from(listEl.querySelectorAll(".word-row")) : [];
@@ -656,11 +677,11 @@ export function renderDeckPage(
       rows.forEach((row) => {
         row.addEventListener("click", (e) => {
           if (!redSheetOn) return;
-          if (e.target && e.target.closest && e.target.closest(".speak-btn, .add-btn")) return;
+          if (e.target && e.target.closest && e.target.closest(".speak-btn, .add-btn, .scene-play")) return;
           row.classList.toggle("is-revealed");
         });
         row.addEventListener("keydown", (e) => {
-          if (redSheetOn && (e.code === "Space" || e.key === "Enter")) {
+          if (e.target === row && redSheetOn && (e.code === "Space" || e.key === "Enter")) {
             e.preventDefault();
             row.classList.toggle("is-revealed");
           }

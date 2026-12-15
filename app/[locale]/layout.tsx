@@ -71,6 +71,7 @@ export default async function LocaleLayout({
             strategy="afterInteractive"
           />
         ) : null}
+        <Script src="/store-click.js" strategy="afterInteractive" />
       </body>
     </html>
   );

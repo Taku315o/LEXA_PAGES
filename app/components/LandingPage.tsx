@@ -263,6 +263,12 @@ export function LandingPage({ locale }: { locale: Locale }) {
               <p className="mt-4 max-w-lg text-base leading-7 text-[#6E6E73] dark:text-[#9A9AA3]">
                 {t.languagesSection.body}
               </p>
+              {locale === "ja" && (
+                <div className="mt-5 flex flex-wrap gap-4 text-sm font-bold">
+                  <a className="hover:underline" href="/learn">場面で学ぶ英会話 60レッスン →</a>
+                  <a className="hover:underline" href="/learn/test">無料の英会話クイズ →</a>
+                </div>
+              )}
               <a
                 href="/decks"
                 className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#E62236] transition hover:underline"
