@@ -1,3 +1,4 @@
+import { catalogRobots, catalogUnavailable } from "../_lib/catalog-policy.ts";
 import { renderCatalogPage } from "../_lib/catalog-page.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "../_lib/cf.ts";
 import { renderDeckNotFound } from "../_lib/deck-page.ts";
@@ -37,13 +38,13 @@ export const onRequestGet: PagesFunction<{ pair: string }> = async (context) => 
     parseCookieLocale(context.request.headers.get("cookie")) ?? (pair.native === "ja" ? "ja" : "en");
 
   const cache = !query && !cursor ? edgeCache() : null;
-  const cacheKey = cacheRequestKey(url, `v2-${uiLocale}`);
+  const cacheKey = cacheRequestKey(url, `v3-${uiLocale}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
   }
 
-  const { decks, next_cursor } = await fetchPublicDecks(
+  const { decks, next_cursor, unavailable } = await fetchPublicDecks(
     {
       learning: pair.learning,
       native: pair.native,
@@ -54,6 +55,7 @@ export const onRequestGet: PagesFunction<{ pair: string }> = async (context) => 
     context.env,
   );
 
+  if (unavailable) return catalogUnavailable();
   const html = renderCatalogPage({
     decks,
     nextCursor: next_cursor,
@@ -68,7 +70,7 @@ export const onRequestGet: PagesFunction<{ pair: string }> = async (context) => 
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "X-Robots-Tag": query ? "noindex, follow" : "index, follow",
+      "X-Robots-Tag": catalogRobots(decks, query),
       "Vary": "Cookie",
       "Cache-Control": query
         ? "public, max-age=30"

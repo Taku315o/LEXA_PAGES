@@ -1,3 +1,4 @@
+import { catalogRobots, catalogUnavailable } from "../_lib/catalog-policy.ts";
 import { renderCatalogPage } from "../_lib/catalog-page.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "../_lib/cf.ts";
 import {
@@ -22,17 +23,18 @@ export const onRequestGet: PagesFunction = async (context) => {
 
   const uiLocale = resolveCatalogLocale(context.request, native);
   const cache = !query && !cursor ? edgeCache() : null;
-  const cacheKey = cacheRequestKey(url, `v2-${uiLocale}`);
+  const cacheKey = cacheRequestKey(url, `v3-${uiLocale}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
   }
 
-  const { decks, next_cursor } = await fetchPublicDecks(
+  const { decks, next_cursor, unavailable } = await fetchPublicDecks(
     { learning, native, query, cursor, pageSize: 24 },
     context.env,
   );
 
+  if (unavailable) return catalogUnavailable();
   const html = renderCatalogPage({
     decks,
     nextCursor: next_cursor,
@@ -43,7 +45,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     siteUrl: siteOrigin(context.env),
   });
 
-  const robotsHeader = query ? "noindex, follow" : "index, follow";
+  const robotsHeader = catalogRobots(decks, query);
   const response = new Response(html, {
     status: 200,
     headers: {

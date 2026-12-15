@@ -56,6 +56,7 @@ export type ManifestCard = {
   pronunciation?: string;
   note?: string;
   examples?: Example[];
+  scenes?: Array<{ source: string; video_id: string; start_ms: number; end_ms: number }>;
 };
 
 export type Manifest = {
@@ -282,7 +283,7 @@ export async function fetchPublicDecks(
   },
   env?: CFEnv,
   fetchFn: typeof fetch = fetch,
-): Promise<{ decks: DeckSummary[]; next_cursor: string | null }> {
+): Promise<{ decks: DeckSummary[]; next_cursor: string | null; unavailable?: boolean }> {
   const { url, key } = supabaseEndpoint(env);
   const body: Record<string, unknown> = {
     action: "list_public",
@@ -304,16 +305,17 @@ export async function fetchPublicDecks(
     });
 
     if (!response.ok) {
-      return { decks: [], next_cursor: null };
+      return { decks: [], next_cursor: null, unavailable: true };
     }
 
     const data = (await response.json()) as { decks?: DeckSummary[]; next_cursor?: string | null };
+    if (!Array.isArray(data.decks)) return { decks: [], next_cursor: null, unavailable: true };
     return {
-      decks: Array.isArray(data.decks) ? data.decks : [],
+      decks: data.decks,
       next_cursor: typeof data.next_cursor === "string" ? data.next_cursor : null,
     };
   } catch {
-    return { decks: [], next_cursor: null };
+    return { decks: [], next_cursor: null, unavailable: true };
   }
 }
 
@@ -327,6 +329,7 @@ export async function fetchAllPublicDecks(
 
   for (let i = 0; i < maxPages; i++) {
     const page = await fetchPublicDecks({ cursor, pageSize: 50 }, env, fetchFn);
+    if (page.unavailable) throw new DeckServiceUnavailableError(null);
     all.push(...page.decks);
     if (!page.next_cursor || page.decks.length === 0) break;
     cursor = page.next_cursor;

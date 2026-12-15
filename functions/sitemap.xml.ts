@@ -1,4 +1,6 @@
+import { catalogUnavailable } from "./_lib/catalog-policy.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "./_lib/cf.ts";
+import { lessons } from "./_lib/lessons.ts";
 import { canonicalDeckPath } from "./_lib/featured-decks.ts";
 import { escapeHtml } from "./_lib/html.ts";
 import {
@@ -17,6 +19,10 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
     { loc: `${origin}/decks`, changefreq: "daily", priority: "0.9" },
   ];
 
+  for (const path of ["/learn", "/learn/test", ...lessons.map(l => "/learn/" + l.slug)]) {
+    entries.push({ loc: origin + path, changefreq: "monthly", priority: "0.7" });
+  }
+
   for (const locale of ["ja", "en"]) {
     entries.push({ loc: `${origin}/${locale}/`, changefreq: "monthly", priority: "0.9" });
     for (const route of ["terms", "privacy", "support"]) {
@@ -25,6 +31,8 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
   }
 
   for (const pair of POPULAR_LANGUAGE_PAIRS) {
+    if (!decks.some(deck => deck.languages.learning === pair.learning &&
+      deck.languages.native === pair.native && isIndexableDeck(deck.card_count))) continue;
     entries.push({
       loc: `${origin}/decks/${pair.learning}-${pair.native}`,
       changefreq: "daily",
@@ -55,13 +63,14 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
 export const onRequestGet: PagesFunction = async (context) => {
   const url = new URL(context.request.url);
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, "v1");
+  const cacheKey = cacheRequestKey(url, "v2");
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
   }
 
-  const decks = await fetchAllPublicDecks(context.env);
+  const decks = await fetchAllPublicDecks(context.env).catch(() => null);
+  if (!decks) return catalogUnavailable();
   const xml = buildSitemapXml(decks, siteOrigin(context.env));
 
   const response = new Response(xml, {
