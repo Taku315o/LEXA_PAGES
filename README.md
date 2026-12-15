@@ -44,7 +44,7 @@ The first 50 matching deck summaries supply related links.
 ## App Store click measurement
 
 Filter Pages Functions logs for `app_store_click` and group by source
-(`ja`, `en`, `catalog`, `deck`). Check log retention and sampling before
+(`ja`, `en`, `catalog`, `deck`, `learn`). Check log retention and sampling before
 using totals. These events measure outbound click attempts, not unique
 people or installs. The script omits cookies, referrer and query data.
 The App Store destination works independently of event delivery.

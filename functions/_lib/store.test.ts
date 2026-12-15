@@ -16,3 +16,15 @@ test("only App Store clicks send a coarse source without query or deck IDs", () 
   }
   assert.deepEqual(calls, ["/events/store/deck"]);
 });
+
+test("learning pages have a separate source from the English landing page", () => {
+  const calls: string[] = [];
+  runInNewContext(readFileSync(new URL("../../public/store-click.js", import.meta.url), "utf8"), {
+    document: { addEventListener(_: string, handler: (event: unknown) => void) {
+      handler({target:{closest: () => ({hostname:"apps.apple.com"})}});
+    } },
+    location: { pathname: "/learn/test" },
+    fetch: async (url: string) => calls.push(url),
+  });
+  assert.deepEqual(calls, ["/events/store/learn"]);
+});

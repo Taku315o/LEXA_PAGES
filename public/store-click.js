@@ -5,6 +5,7 @@ document.addEventListener("click", (event) => {
   const path = location.pathname;
   const source = /^\/d\/|^\/decks\/[^/]+\/[^/]+/.test(path) ? "deck"
     : path.startsWith("/decks") ? "catalog"
+    : path === "/learn" || path.startsWith("/learn/") ? "learn"
     : path.startsWith("/ja/") ? "ja" : "en";
   fetch("/events/store/" + source, {
     method: "POST",
