@@ -12,10 +12,10 @@ export default function HomePage() {
           height={64}
           className="mx-auto mb-6 h-16 w-16 rounded-[18px]"
         />
-        <h1 className="text-3xl font-bold tracking-normal sm:text-4xl">Learn languages with LEXA</h1>
+        <h1 className="text-3xl font-bold tracking-normal sm:text-4xl">LEXA</h1>
         <p className="mx-auto mt-4 max-w-md text-base leading-7 text-lexa-muted dark:text-white/70">
-          LEXA is a language learning app for iPhone. Learn words in context with short
-          videos, save useful phrases, and practice them with spaced repetition.
+          <span lang="ja">語学学習アプリLEXAの公式サイトです。<br />表示言語を選んでください。</span>
+          <br />Choose your website language.
         </p>
         <nav aria-label="Website language" className="mx-auto mt-8 grid max-w-xs grid-cols-2 gap-3">
           <Link

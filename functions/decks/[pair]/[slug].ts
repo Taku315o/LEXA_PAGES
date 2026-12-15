@@ -46,7 +46,7 @@ export const onRequestGet: PagesFunction<{ pair: string; slug: string }> = async
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
 
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, `v3-${cookieLocale ?? "auto"}`);
+  const cacheKey = cacheRequestKey(url, `v4-${cookieLocale ?? "auto"}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
@@ -78,7 +78,7 @@ export const onRequestGet: PagesFunction<{ pair: string; slug: string }> = async
     {
       learning: payload.preview.languages.learning,
       native: payload.preview.languages.native,
-      pageSize: 5,
+      pageSize: 50,
     },
     context.env,
   );

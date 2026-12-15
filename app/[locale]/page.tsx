@@ -81,12 +81,7 @@ export default async function LocaleHomePage({
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "LEXA",
-      url: site.domain,
-      potentialAction: {
-        "@type": "SearchAction",
-        target: `${site.domain}/decks?q={search_term_string}`,
-        "query-input": "required name=search_term_string"
-      }
+      url: site.domain
     },
     {
       "@context": "https://schema.org",

@@ -446,3 +446,55 @@ test("deck handlers answer a service outage with an uncached 503, and a missing 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("empty language catalogs stay navigable but out of search", () => {
+  assert.ok(!buildSitemapXml([]).includes("/decks/ko-ja"));
+  assert.ok(!buildSitemapXml([makeSummary("a", 9)]).includes("/decks/en-ja"));
+  const html = renderCatalogPage({ decks: [], nextCursor: null, learning: "ko", native: "ja", query: null, uiLocale: "ja" });
+  assert.ok(html.includes('content="noindex, follow"'));
+});
+
+test("related decks prefer the same topic over the first four results", () => {
+  const payload = makePayload(20);
+  payload.preview.title = "英語面接で話す";
+  const candidates = ["a","b","c","d","e"].map(id => makeSummary(id, 20));
+  candidates[4].title = "面接の表現";
+  assert.ok(renderDeckPage(payload, candidates).includes("面接の表現"));
+});
+
+test("video embeds require interaction and a valid interval and ID", () => {
+  const payload = makePayload(10);
+  const scene = {source:"youtube", video_id:"-2UHU93KF9k", start_ms:522839, end_ms:527659};
+  payload.cards[0].scenes = [scene];
+  payload.cards[1].scenes = [{...scene, video_id:'bad"'}];
+  payload.cards[2].scenes = [{...scene, end_ms:1}];
+  const html = renderDeckPage(payload, []);
+  assert.equal(html.match(/data-scene-src=/g)?.length, 1);
+  assert.ok(html.includes("youtube-nocookie.com/embed/-2UHU93KF9k?start=522&amp;end=528"));
+  assert.ok(!html.includes("<iframe"));
+});
+
+test("catalog and sitemap outages are not cached empty listings", async () => {
+  const {onRequestGet} = await import("../sitemap.xml.ts");
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = upstream(503);
+    for (const handler of [onRequestGet, onDecksGet]) {
+      const res = await handler({ request: new Request("https://lexa-learn.com/decks"), params:{}, env:{}, waitUntil(){}, async next(){return new Response()} });
+      assert.equal(res.status,503);
+    }
+  } finally { globalThis.fetch = original; }
+});
+
+test("related links reach every deck in the language pair", async () => {
+  const { relatedDecksFor } = await import("./related.ts");
+  const decks = Array.from({ length: 18 }, (_, i) => makeSummary(String(i), 20));
+  const links = decks.flatMap(deck => {
+    const preview = {...makePayload(20).preview, ...deck};
+    const related = relatedDecksFor(preview, decks);
+    assert.equal(new Set(related).size, 4);
+    assert.ok(!related.includes(deck));
+    return related;
+  });
+  assert.equal(new Set(links).size, decks.length);
+});

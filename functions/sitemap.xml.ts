@@ -1,3 +1,4 @@
+import { catalogUnavailable } from "./_lib/catalog-policy.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "./_lib/cf.ts";
 import { canonicalDeckPath } from "./_lib/featured-decks.ts";
 import { escapeHtml } from "./_lib/html.ts";
@@ -25,6 +26,8 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
   }
 
   for (const pair of POPULAR_LANGUAGE_PAIRS) {
+    if (!decks.some(deck => deck.languages.learning === pair.learning &&
+      deck.languages.native === pair.native && isIndexableDeck(deck.card_count))) continue;
     entries.push({
       loc: `${origin}/decks/${pair.learning}-${pair.native}`,
       changefreq: "daily",
@@ -55,13 +58,14 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
 export const onRequestGet: PagesFunction = async (context) => {
   const url = new URL(context.request.url);
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, "v1");
+  const cacheKey = cacheRequestKey(url, "v2");
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
   }
 
-  const decks = await fetchAllPublicDecks(context.env);
+  const decks = await fetchAllPublicDecks(context.env).catch(() => null);
+  if (!decks) return catalogUnavailable();
   const xml = buildSitemapXml(decks, siteOrigin(context.env));
 
   const response = new Response(xml, {
