@@ -1,4 +1,5 @@
 import { cacheRequestKey, edgeCache, type PagesFunction } from "./_lib/cf.ts";
+import { lessons } from "./_lib/lessons.ts";
 import { canonicalDeckPath } from "./_lib/featured-decks.ts";
 import { escapeHtml } from "./_lib/html.ts";
 import {
@@ -16,6 +17,10 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
     { loc: `${origin}/`, changefreq: "monthly", priority: "1.0" },
     { loc: `${origin}/decks`, changefreq: "daily", priority: "0.9" },
   ];
+
+  for (const path of ["/learn", "/learn/test", ...lessons.map(l => "/learn/" + l.slug)]) {
+    entries.push({ loc: origin + path, changefreq: "monthly", priority: "0.7" });
+  }
 
   for (const locale of ["ja", "en"]) {
     entries.push({ loc: `${origin}/${locale}/`, changefreq: "monthly", priority: "0.9" });

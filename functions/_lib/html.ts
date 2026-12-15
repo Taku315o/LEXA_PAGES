@@ -643,7 +643,7 @@ export function renderPageShell(options: PageShellOptions): string {
         <a href="/${options.uiLocale}/support/" class="hide-xs">${supportLabel}</a>
       </nav>
       <div class="header-actions">
-        <button type="button" id="lexa-locale-toggle" class="header-pill-btn" data-next-locale="${otherLocale}">${otherLocaleLabel}</button>
+        ${options.bodyClass === "learn" ? "" : `<button type="button" id="lexa-locale-toggle" class="header-pill-btn" data-next-locale="${otherLocale}">${otherLocaleLabel}</button>`}
         <button type="button" id="lexa-theme-toggle" class="header-pill-btn" aria-label="Toggle theme">Dark</button>
         <a href="${APP_STORE_URL}" class="header-cta">${appStoreLabel}</a>
       </div>
@@ -664,6 +664,7 @@ export function renderPageShell(options: PageShellOptions): string {
         <p style="margin:8px 0 0;font-size:13px;color:var(--text-muted);max-width:420px;">${escapeHtml(tagline)}</p>
       </div>
       <nav class="footer-links" aria-label="Footer">
+        ${ja ? '<a href="/learn">英会話レッスン</a>' : ""}
         <a href="/decks">${decksLabel}</a>
         <a href="/${options.uiLocale}/privacy/">${privacyLabel}</a>
         <a href="/${options.uiLocale}/terms/">${termsLabel}</a>
