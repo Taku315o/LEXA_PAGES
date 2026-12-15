@@ -48,3 +48,17 @@ Filter Pages Functions logs for `app_store_click` and group by source
 using totals. These events measure outbound click attempts, not unique
 people or installs. The script omits cookies, referrer and query data.
 The App Store destination works independently of event delivery.
+
+## English lesson practice
+
+The /learn hub stores up to six recent lesson slugs and user bookmarks in
+local storage. Quiz answers stay in the page. CSV downloads contain the
+current phrase or missed items, ready for manual import into an English
+deck with Japanese answers. The deck CTA opens a related public deck.
+
+Pages Functions log allowlisted events and public lesson slugs under
+/events/learn. Use lesson_viewed and practice_answered to compare engagement
+by lesson, and quiz_started and quiz_completed to compare attempt counts
+for the same time window. Click and request events do not establish actual
+playback, downloads, imports, app launches or installs. No user identifier
+is added, and client event calls skip browsers signaling DNT or GPC.

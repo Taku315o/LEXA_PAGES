@@ -1,3 +1,4 @@
+import { extraExamples } from "../_lib/lesson-examples.ts";
 import type { PagesFunction } from "../_lib/cf.ts";
 import { escapeHtml as h, renderPageShell, safeJsonLd } from "../_lib/html.ts";
 import { lessons, groups, type Lesson } from "../_lib/lessons.ts";
@@ -9,15 +10,19 @@ const quiz = "英会話フレーズ診断｜無料の15問";
 const quizLink = '<a class="action" href="/learn/test">15問の無料診断に挑戦 →</a>';
 
 function links(items: Lesson[]) {
-  return `<div class="tiles">${items.map(l => `<a href="/learn/${l.slug}">
-    <small>${labels[l.kind]}</small><strong>${h(l.title)}</strong>
+  return `<div class="tiles">${items.map(l => `<a data-lesson="${l.slug}" href="/learn/${l.slug}">
+    <small>${labels[l.kind]}　·　${l.level}</small><strong>${h(l.title)}</strong>
     ${l.kind==="phrase" ? h(l.meaning) : ""}</a>`).join("")}</div>`;
 }
 
 function hub() {
   return `<section class="intro"><small>LEXA　 /　 ENGLISH</small><h1>${home}</h1>
+    <p>難易度はLEXA独自の目安です。</p>
     <p>会話で迷ったひとことを、例文と動画から。5つのテーマから選べる60レッスン。</p>
     ${quizLink}</section>
+    <section hidden id="library"><h2>このブラウザでの学習</h2>
+      <div id="saved"></div><div id="recent"></div>
+      <button class="text-btn" id="clear-recent">履歴を消す</button></section>
     <nav class="jump">${groups.map(([name],i)=>`<a href="#group-${i}">${name}</a>`).join("")}</nav>
     ${groups.map(([name],i)=>`<section id="group-${i}"><h2>0${i+1}　${name}</h2>
       ${links(lessons.filter(l=>l.group===i))}</section>`).join("")}`;
@@ -32,33 +37,66 @@ for (const [id, slugs] of [
   for (const slug of slugs.split(" ")) deckOverrides[slug] = id;
 }
 
+function handoff(deck?:string) {
+  return `<aside class="handoff">
+    <img width="104" height="104" src="/learn-store.svg" alt="iPhone版LEXAのApp Store QRコード">
+    <div><strong>動画で出会った英語を、忘れる前に復習。</strong>
+    <p>iPhoneのカメラで読み取るとApp Storeが開きます。</p></div>
+    <div class="app-actions">
+    ${deck?`<a data-deck href="lexa://d/${deck}">アプリで単語帳を開く</a>`:""}
+    <a class="action" href="${APP_STORE_URL}">App Storeで入手</a></div>
+  </aside>`;
+}
+
+function practice(l:Lesson) {
+  const [question,answer,...wrong] = l.check ?? [l.en+" の中での「"+l.title+"」の意味は？",l.meaning,...l.wrong!];
+  return `<section id="check" class="example" hidden>
+    <small>確認クイズ　/　1問</small><h2>${h(question)}</h2>
+    <div id="options"></div><p id="feedback" role="status"></p>
+    <script type="application/json" id="practice-data">${safeJsonLd({answer,wrong,note:l.note})}</script>
+  </section>`;
+}
+
 function article(l: Lesson) {
   const [group,defaultDeck] = groups[l.group];
   const deck = deckOverrides[l.slug] ?? defaultDeck;
   const others = lessons.filter(item=>item.group===l.group && item!==l);
   const video = l.video ? `<div class="watch">
-    <button class="action" data-src="https://www.youtube-nocookie.com/embed/${l.video}?start=${l.start}&amp;end=${l.end}&amp;autoplay=1">▶　動画で聞く（${l.end!-l.start!}秒）</button>
+    <button class="poster" data-src="https://www.youtube-nocookie.com/embed/${l.video}?start=${l.start}&amp;end=${l.end}&amp;autoplay=1"><span>▶　動画で聞く（${l.end!-l.start!}秒）</span></button>
+    <button class="text-btn" data-thumbnail="${l.video}" type="button">YouTubeのサムネイルを表示</button>
     <a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${l.video}&amp;t=${l.start}s">YouTubeで開く ↗</a>
     </div><details><summary>聞き取りのヒントと答え</summary><p>${h(l.note)}</p></details>` : "";
-  return `<article><a href="/learn#group-${l.group}">← ${group}</a>
-    <section class="intro"><small>${labels[l.kind]}</small><h1>${h(l.title)}</h1>
+  return `<article><div class="lesson-head"><a href="/learn#group-${l.group}">← ${group}</a>
+    <button hidden class="text-btn" id="bookmark" aria-pressed="false">☆ あとで復習</button></div>
+    <section class="intro"><small>${labels[l.kind]}　·　${l.level}${l.register?"　·　"+l.register:""}</small><h1>${h(l.title)}</h1>
     <p>${h(l.meaning)}</p>${video}</section>
     <section class="example"><small>${video?"練習用の例文":"例文"}</small>
-    <p lang="en">${h(l.en)}</p><details><summary>日本語訳を確認</summary><p>${h(l.ja)}</p></details></section>
+    <p lang="en" id="sentence">${h(l.en)}</p>
+    <button hidden class="text-btn" data-say>▶ 例文の発音を聞く</button>
+    <details id="translation"><summary>日本語訳を確認</summary><p>${h(l.ja)}</p></details></section>
     ${video?"":`<h2>${l.kind==="phrase"?"使い方のポイント":"声に出して練習"}</h2><p>${h(l.note)}</p>`}
-    <nav class="jump">${quizLink}<a href="/d/${deck}">関連する単語帳を見る →</a></nav>
+    ${extraExamples[l.slug]?.map(([label,en,ja])=>`<section class="example">
+      <small>${h(label)}</small><p lang="en">${h(en)}</p>
+      <button hidden class="text-btn" data-say>▶ 例文の発音を聞く</button>
+      <details><summary>日本語訳を確認</summary><p>${h(ja)}</p></details></section>`).join("") ?? ""}
+    ${practice(l)}
+    ${l.kind==="phrase"?`<section class="transfer"><button hidden class="text-btn" id="export">この表現をCSVで保存 ↓</button>
+    <script type="application/json" id="phrase">${safeJsonLd([l.title,l.meaning,l.en,l.ja])}</script>
+    <p>例文と訳を含む1枚分。LEXAの自作単語帳にCSVで取り込めます。</p></section>`:""}
+    ${handoff(deck)}
+    <nav class="jump">${quizLink}<a data-deck href="/d/${deck}">関連する単語帳を見る →</a></nav>
     </article><h2>${group}のほかのレッスン</h2>${links(others)}`;
 }
 
 function diagnostic() {
-  const cards = lessons.filter(l=>l.kind==="phrase").map(({slug,title,en,meaning,wrong,note,group})=>
-    ({slug,title,en,meaning,wrong,note,group}));
+  const cards = lessons.filter(l=>l.kind==="phrase").map(({slug,title,en,ja,meaning,wrong,note,group})=>
+    ({slug,title,en,ja,meaning,wrong,note,group}));
   return `<article><h1>${quiz}</h1>
     <p>例文の中での意味を選びます。5テーマから各3問。結果は今回の正答率で、回答はブラウザ内だけで処理します。</p>
     <section class="example" id="exercise" aria-live="polite"><button class="action" id="start">診断を始める →</button>
     <noscript>診断にはJavaScriptが必要です。<a href="/learn">例文集を開く</a></noscript></section>
     <script id="cards" type="application/json">${safeJsonLd(cards)}</script>
-    <a href="${APP_STORE_URL}">iPhone版LEXAで復習する ↗</a></article>`;
+    ${handoff()}</article>`;
 }
 
 export const onRequestGet: PagesFunction = ({request,env})=>{
@@ -80,7 +118,7 @@ export const onRequestGet: PagesFunction = ({request,env})=>{
     title:title+"｜LEXA",description,canonicalUrl,uiLocale:"ja",bodyClass:"learn",robots:"index, follow",
     jsonLd:[{"@context":"https://schema.org","@type":lesson?"LearningResource":test?"Quiz":"CollectionPage",
       name:title,description,url:canonicalUrl,inLanguage:"ja"}],
-    bodyHtml:`<link rel="stylesheet" href="/learn.css"><div class="container">
+    bodyHtml:`<link rel="stylesheet" href="/learn.css"><div class="container" data-page="${lesson?.slug ?? (test?"test":"hub")}">
       ${test||lesson?`<nav><a href="/learn">${home}</a>　/　${test?"診断":labels[lesson!.kind]}</nav>`:""}
       ${lesson?article(lesson):test?diagnostic():hub()}</div>`,
     scriptsHtml:'<script defer src="/learn.js"></script>',

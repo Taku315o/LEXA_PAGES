@@ -20,3 +20,29 @@
 .learn .choice:disabled { opacity:.65; cursor:default }
 .learn iframe { width:100%; aspect-ratio:16/9; border:none; border-radius:14px }
 .learn progress { width:100%; accent-color:var(--accent) }
+.learn .lesson-head,.learn .handoff,.learn .app-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.learn .text-btn,.learn #library a { display:inline-flex; align-items:center; min-height:44px; border:1px solid var(--border-strong); background:var(--surface); font-weight:600; border-radius:16px; padding:6px 14px; cursor:pointer; font-size:14px; margin:4px 4px 4px 0; text-decoration:none }
+.learn [hidden] { display:none!important }
+.learn .text-btn[aria-pressed=true],.learn .text-btn:hover,.learn #library a:hover { background:var(--accent-soft) }
+.learn .choice.correct:disabled { opacity:1; border-color:#219465; background:#21946518 }
+.learn #library,.learn .handoff { background:var(--surface); border-radius:20px; padding:20px; margin:24px 0 }
+.learn #library h2,.learn #check h2 { margin-top:4px }
+.learn .handoff div:first-of-type { flex:1; min-width:200px }
+.learn .handoff p,.learn .transfer p { font-size:14px; margin:6px 0 }
+.learn .app-actions { font-size:14px; justify-content:center; flex-direction:column }
+.learn .poster { width:100%; padding:48px 12px; border:0; border-radius:16px; cursor:pointer; background:radial-gradient(ellipse at 70% 130%,#c61b48,transparent 65%),linear-gradient(115deg,#181329,#502150); color:white }
+.learn .poster span { display:inline-block; padding:10px 20px; border-radius:32px; background:#0006; border:1px solid #ffffff60 }
+.learn .poster:hover span { background:#0009 }
+.learn .example summary { padding:8px 0 }
+.learn .example p[lang] { margin:14px 0 }
+@media(max-width:760px) {
+  .learn .handoff img,.learn .handoff>div:first-of-type { display:none }
+  .learn .handoff { margin:0; padding:0 }
+  .learn .app-actions { position:fixed; inset:auto 0 0; z-index:60; flex-direction:row; flex-wrap:nowrap; padding:10px 8px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--border); background:var(--surface); font-size:12px }
+  .learn .app-actions .action { font-size:13px; padding:10px 14px }
+  .learn .site-footer { padding-bottom:calc(100px + env(safe-area-inset-bottom)) }
+  .learn button,.learn a { scroll-margin-bottom:88px }
+}
+.learn .poster { position:relative; overflow:hidden }
+.learn .poster img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.learn .poster span { position:relative; background:#000b }

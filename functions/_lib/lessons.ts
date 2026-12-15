@@ -1,4 +1,7 @@
 export interface Lesson {
+  level: string;
+  register?: string;
+  check?: [string,string,string];
   slug: string;
   title: string;
   meaning: string;
@@ -34,7 +37,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "知っているはずだ",
       "教えてくれる？"
-    ]
+    ],
+    "register": "会話",
+    "level": "標準"
   },
   {
     "slug": "i-mean",
@@ -48,7 +53,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "金曜のつもりだ",
       "念のため"
-    ]
+    ],
+    "register": "日常",
+    "level": "標準"
   },
   {
     "slug": "long-story-short",
@@ -62,7 +69,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "昔々",
       "話を戻すと"
-    ]
+    ],
+    "register": "会話",
+    "level": "標準"
   },
   {
     "slug": "to-be-honest",
@@ -76,7 +85,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "確かに",
       "たとえば"
-    ]
+    ],
+    "register": "日常",
+    "level": "標準"
   },
   {
     "slug": "on-top-of-that",
@@ -90,7 +101,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "その代わり",
       "それにもかかわらず"
-    ]
+    ],
+    "register": "日常",
+    "level": "標準"
   },
   {
     "slug": "i-guess",
@@ -104,7 +117,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "絶対にそうしよう",
       "断固反対だ"
-    ]
+    ],
+    "register": "会話",
+    "level": "標準"
   },
   {
     "slug": "guess-think",
@@ -114,7 +129,13 @@ export const lessons: Lesson[] = [
     "ja": "「出ようと思う」と「そろそろ出たほうがいいかな」。",
     "note": "終電の時刻を見て自分から提案する場合と、相手に促されてしぶしぶ応じる場合を声に出して比べましょう。",
     "group": 0,
-    "kind": "compare"
+    "kind": "compare",
+    "check": [
+      "控えめに同意したいときは？",
+      "I guess.",
+      "Absolutely!"
+    ],
+    "level": "標準"
   },
   {
     "slug": "mean-know",
@@ -124,7 +145,13 @@ export const lessons: Lesson[] = [
     "ja": "つまり危険なんだ。／危ないでしょ？",
     "note": "同じ risky でも、前の発言を説明し直す場面と相手に同意を求める場面では語尾の上がり方を変えてみましょう。",
     "group": 0,
-    "kind": "compare"
+    "kind": "compare",
+    "check": [
+      "直前の言葉を訂正するなら？",
+      "I mean …",
+      "You know?"
+    ],
+    "level": "標準"
   },
   {
     "slug": "extra-detail",
@@ -137,7 +164,13 @@ export const lessons: Lesson[] = [
     "kind": "video",
     "video": "-FVQeh20TI0",
     "start": 811,
-    "end": 817
+    "end": 817,
+    "check": [
+      "情報をさらに重ねる表現は？",
+      "On top of that",
+      "Instead"
+    ],
+    "level": "標準"
   },
   {
     "slug": "quote-reaction",
@@ -150,7 +183,13 @@ export const lessons: Lesson[] = [
     "kind": "video",
     "video": "-FVQeh20TI0",
     "start": 1080,
-    "end": 1085
+    "end": 1085,
+    "check": [
+      "自分の反応を再現する導入は？",
+      "I was like …",
+      "I like …"
+    ],
+    "level": "応用"
   },
   {
     "slug": "conversation",
@@ -160,7 +199,13 @@ export const lessons: Lesson[] = [
     "ja": "バスに乗り遅れたんだ。というか、最終バスにね。",
     "note": "会話を続けて「しかも雨が降ってきた」と付け足してください。On top of that, it started raining. と続けられます。",
     "group": 0,
-    "kind": "topic"
+    "kind": "topic",
+    "check": [
+      "話を短くまとめる合図は？",
+      "Long story short",
+      "Once upon a time"
+    ],
+    "level": "標準"
   },
   {
     "slug": "shadowing",
@@ -170,7 +215,13 @@ export const lessons: Lesson[] = [
     "ja": "つまり、やってみてもいいよね。",
     "note": "三周目は半拍遅れて声を重ねます。最後に try を wait に変え、音をまねた表現を自分の提案に変えます。",
     "group": 0,
-    "kind": "guide"
+    "kind": "guide",
+    "check": [
+      "音をまねた後、自分の提案に変えるなら？",
+      "動詞を変えて言い直す",
+      "訳を見ながら聞くだけ"
+    ],
+    "level": "標準"
   },
   {
     "slug": "adapt-to",
@@ -184,7 +235,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "〜を断る",
       "〜を提案する"
-    ]
+    ],
+    "register": "中立",
+    "level": "標準"
   },
   {
     "slug": "work-well-with",
@@ -198,7 +251,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "〜を雇う",
       "〜を指導する"
-    ]
+    ],
+    "register": "仕事",
+    "level": "基礎"
   },
   {
     "slug": "contribute-to",
@@ -212,7 +267,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "〜を延期する",
       "〜を予測する"
-    ]
+    ],
+    "register": "仕事",
+    "level": "標準"
   },
   {
     "slug": "apply-for",
@@ -226,7 +283,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "〜を辞める",
       "〜を紹介する"
-    ]
+    ],
+    "register": "中立",
+    "level": "標準"
   },
   {
     "slug": "deal-with",
@@ -240,7 +299,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "〜を引き起こす",
       "〜を防止する"
-    ]
+    ],
+    "register": "中立",
+    "level": "標準"
   },
   {
     "slug": "tell-me-about-yourself",
@@ -254,7 +315,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "志望動機は何ですか",
       "質問はありますか"
-    ]
+    ],
+    "register": "面接",
+    "level": "標準"
   },
   {
     "slug": "work-for-with",
@@ -264,7 +327,13 @@ export const lessons: Lesson[] = [
     "ja": "A社に勤めています。／A社と仕事をしています。",
     "note": "取引先の社員と誤解されたくないなら、所属を for で先に示し、協業先を with で続けます。",
     "group": 1,
-    "kind": "compare"
+    "kind": "compare",
+    "check": [
+      "協力相手を表すのは？",
+      "work with",
+      "work for"
+    ],
+    "level": "基礎"
   },
   {
     "slug": "apply-to-for",
@@ -274,7 +343,13 @@ export const lessons: Lesson[] = [
     "ja": "ホテルのフロント職に応募しました。",
     "note": "ホテルを大学に、職を奨学金に変えてみましょう。I applied to a university for a scholarship. になります。",
     "group": 1,
-    "kind": "compare"
+    "kind": "compare",
+    "check": [
+      "応募する職種の前に置くのは？",
+      "apply for",
+      "apply to"
+    ],
+    "level": "標準"
   },
   {
     "slug": "colleagues",
@@ -287,7 +362,13 @@ export const lessons: Lesson[] = [
     "kind": "video",
     "video": "-2UHU93KF9k",
     "start": 522,
-    "end": 528
+    "end": 528,
+    "check": [
+      "adapt to の後に動作を置くなら？",
+      "working nights",
+      "work nights"
+    ],
+    "level": "標準"
   },
   {
     "slug": "teamwork",
@@ -300,7 +381,13 @@ export const lessons: Lesson[] = [
     "kind": "video",
     "video": "-AOQl94ZYn8",
     "start": 472,
-    "end": 477
+    "end": 477,
+    "check": [
+      "協調性を強みにする返答は？",
+      "I work well with others.",
+      "I don't work well with others."
+    ],
+    "level": "標準"
   },
   {
     "slug": "job-interview",
@@ -310,7 +397,13 @@ export const lessons: Lesson[] = [
     "ja": "カフェを運営し、6人を育てました。御社の新チームを率いたいです。",
     "note": "未経験なら学校やボランティアで担った役割に置き換えます。数字は自分で説明できる事実だけを使いましょう。",
     "group": 1,
-    "kind": "topic"
+    "kind": "topic",
+    "check": [
+      "自己紹介で具体的な実績を示す文は？",
+      "I trained six staff members.",
+      "I'd like to lead a team."
+    ],
+    "level": "標準"
   },
   {
     "slug": "interview-practice",
@@ -320,7 +413,13 @@ export const lessons: Lesson[] = [
     "ja": "人手が足りず、シフトを変更して時間どおり開店しました。",
     "note": "二回目は結果から話してください。順番を変えても意味を保てれば、想定外の聞き方にも対応しやすくなります。",
     "group": 1,
-    "kind": "guide"
+    "kind": "guide",
+    "check": [
+      "面接で答えの順番を変える練習の狙いは？",
+      "別の聞き方にも対応する",
+      "いつも同じ順序で暗唱する"
+    ],
+    "level": "応用"
   },
   {
     "slug": "wake-up",
@@ -334,7 +433,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "寝坊する",
       "寝つく"
-    ]
+    ],
+    "register": "日常",
+    "level": "基礎"
   },
   {
     "slug": "get-up",
@@ -348,7 +449,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "眠り直す",
       "横になる"
-    ]
+    ],
+    "register": "日常",
+    "level": "基礎"
   },
   {
     "slug": "take-a-nap",
@@ -362,7 +465,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "夜更かしする",
       "散歩する"
-    ]
+    ],
+    "register": "日常",
+    "level": "基礎"
   },
   {
     "slug": "do-laundry",
@@ -376,7 +481,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "掃除機をかける",
       "食器を洗う"
-    ]
+    ],
+    "register": "日常",
+    "level": "標準"
   },
   {
     "slug": "get-home",
@@ -390,7 +497,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "家を出る",
       "家を探す"
-    ]
+    ],
+    "register": "日常",
+    "level": "基礎"
   },
   {
     "slug": "end-up",
@@ -404,7 +513,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "注文を取り消す",
       "〜するつもりだ"
-    ]
+    ],
+    "register": "日常",
+    "level": "標準"
   },
   {
     "slug": "wake-up-vs-get-up",
@@ -414,7 +525,13 @@ export const lessons: Lesson[] = [
     "ja": "7時に目を覚ましたけれど8時に起き上がった。",
     "note": "目は覚めていても布団の中にいた1時間がポイント。過去形は woke と got です。",
     "group": 2,
-    "kind": "compare"
+    "kind": "compare",
+    "check": [
+      "目が覚めた瞬間の表現は？",
+      "I woke up.",
+      "I got up."
+    ],
+    "level": "標準"
   },
   {
     "slug": "sleep-again",
@@ -424,7 +541,13 @@ export const lessons: Lesson[] = [
     "ja": "二度寝して寝坊した。",
     "note": "二度寝しても時間に間に合えば前半だけで十分です。休みの日にゆっくり寝るなら sleep in が使えます。",
     "group": 2,
-    "kind": "compare"
+    "kind": "compare",
+    "check": [
+      "二度寝しても遅刻しなかった場合に合うのは？",
+      "I went back to sleep.",
+      "I overslept."
+    ],
+    "level": "標準"
   },
   {
     "slug": "morning-order",
@@ -437,7 +560,13 @@ export const lessons: Lesson[] = [
     "kind": "video",
     "video": "ecF1y2bI2T4",
     "start": 67,
-    "end": 72
+    "end": 72,
+    "check": [
+      "二番目の習慣を紹介するなら？",
+      "The second thing I do …",
+      "The last thing I did …"
+    ],
+    "level": "基礎"
   },
   {
     "slug": "morning-time",
@@ -450,7 +579,13 @@ export const lessons: Lesson[] = [
     "kind": "video",
     "video": "VsqkTzOVP9U",
     "start": 0,
-    "end": 5
+    "end": 5,
+    "check": [
+      "six fifty-nine は何時？",
+      "6時59分",
+      "6時15分"
+    ],
+    "level": "基礎"
   },
   {
     "slug": "roommates",
@@ -460,7 +595,13 @@ export const lessons: Lesson[] = [
     "ja": "今夜洗濯機使う？ 明日まで待てるよ。",
     "note": "今すぐ使いたい場合は Could I do one load first? と、一回分だけ先に使っていいか聞いてみましょう。",
     "group": 2,
-    "kind": "topic"
+    "kind": "topic",
+    "check": [
+      "洗濯機一回分を表すのは？",
+      "one load",
+      "one washer"
+    ],
+    "level": "標準"
   },
   {
     "slug": "recall",
@@ -470,7 +611,13 @@ export const lessons: Lesson[] = [
     "ja": "帰宅して洗濯した。",
     "note": "翌日は動作の順番を変えて再テスト。詰まった表現は短い文ごと保存し、LEXAの復習で再び答えてみましょう。",
     "group": 2,
-    "kind": "guide"
+    "kind": "guide",
+    "check": [
+      "思い出す練習で最初にすることは？",
+      "訳を隠して答える",
+      "正解を見ながら書き写す"
+    ],
+    "level": "標準"
   },
   {
     "slug": "split-the-bill",
@@ -484,7 +631,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "伝票をもらう",
       "全部おごる"
-    ]
+    ],
+    "register": "日常",
+    "level": "標準"
   },
   {
     "slug": "price-range",
@@ -498,7 +647,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "希望のサイズ",
       "値引き額"
-    ]
+    ],
+    "register": "中立",
+    "level": "標準"
   },
   {
     "slug": "live-up-to-the-hype",
@@ -512,7 +663,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "話題を作る",
       "値上がりする"
-    ]
+    ],
+    "register": "会話",
+    "level": "応用"
   },
   {
     "slug": "bucket-list",
@@ -526,7 +679,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "持ち物リスト",
       "旅行の予定表"
-    ]
+    ],
+    "register": "日常",
+    "level": "標準"
   },
   {
     "slug": "add-in",
@@ -540,7 +695,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "材料を取り除く",
       "細かく切る"
-    ]
+    ],
+    "register": "料理",
+    "level": "標準"
   },
   {
     "slug": "squeeze-out",
@@ -554,7 +711,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "水を加える",
       "皮をむく"
-    ]
+    ],
+    "register": "料理",
+    "level": "標準"
   },
   {
     "slug": "separate-checks",
@@ -564,7 +723,13 @@ export const lessons: Lesson[] = [
     "ja": "別々の伝票にしていただけますか。",
     "note": "米国の飲食店で使える頼み方です。注文時に確認すると、お店が別会計に対応しているか早めに分かります。",
     "group": 3,
-    "kind": "compare"
+    "kind": "compare",
+    "check": [
+      "注文ごとに別伝票を頼むには？",
+      "Separate checks, please.",
+      "Let's split it equally."
+    ],
+    "level": "標準"
   },
   {
     "slug": "cut-chop-dice",
@@ -574,7 +739,13 @@ export const lessons: Lesson[] = [
     "ja": "ハーブを刻み、じゃがいもをさいの目に切る。",
     "note": "形のそろった小さな立方体が必要なら dice。大きさも指定したい場合は finely chop のように副詞を加えます。",
     "group": 3,
-    "kind": "compare"
+    "kind": "compare",
+    "check": [
+      "さいの目に切る動詞は？",
+      "dice",
+      "peel"
+    ],
+    "level": "標準"
   },
   {
     "slug": "garlic",
@@ -587,7 +758,13 @@ export const lessons: Lesson[] = [
     "kind": "video",
     "video": "I3LZtgZCU0I",
     "start": 869,
-    "end": 874
+    "end": 874,
+    "check": [
+      "量の多さを強調するのは？",
+      "lots and lots of",
+      "a bit of"
+    ],
+    "level": "標準"
   },
   {
     "slug": "hot-dog",
@@ -600,7 +777,13 @@ export const lessons: Lesson[] = [
     "kind": "video",
     "video": "5pkGA_OrTwQ",
     "start": 476,
-    "end": 480
+    "end": 480,
+    "check": [
+      "期待に応えた感想は？",
+      "It lived up to the hype.",
+      "It fell short."
+    ],
+    "level": "標準"
   },
   {
     "slug": "restaurant",
@@ -610,7 +793,13 @@ export const lessons: Lesson[] = [
     "ja": "おすすめは何ですか。それをお願いします。割り勘にできますか。",
     "note": "that を the pasta に変えれば注文が明確になります。均等に割るなら最後に equally を添えてください。",
     "group": 3,
-    "kind": "topic"
+    "kind": "topic",
+    "check": [
+      "おすすめの料理を尋ねるなら？",
+      "What do you recommend?",
+      "What do I owe you?"
+    ],
+    "level": "基礎"
   },
   {
     "slug": "vlog-study",
@@ -620,7 +809,13 @@ export const lessons: Lesson[] = [
     "ja": "待ったかいがあった。",
     "note": "行列の映像から感想を予想したら、実際の評価と比べます。次は wait を trip に変えて自分の旅行を説明します。",
     "group": 3,
-    "kind": "guide"
+    "kind": "guide",
+    "check": [
+      "待ったかいがあったと伝えるなら？",
+      "It was worth the wait.",
+      "I couldn't wait."
+    ],
+    "level": "標準"
   },
   {
     "slug": "come-on",
@@ -634,7 +829,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "よくやった",
       "お先にどうぞ"
-    ]
+    ],
+    "register": "親しい相手",
+    "level": "標準"
   },
   {
     "slug": "make-it-up-to",
@@ -648,7 +845,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "〜と仲直りする",
       "〜に任せる"
-    ]
+    ],
+    "register": "日常",
+    "level": "応用"
   },
   {
     "slug": "what-the-hell",
@@ -662,7 +861,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "どういたしまして",
       "何でもいいよ"
-    ]
+    ],
+    "register": "強い表現",
+    "level": "標準"
   },
   {
     "slug": "quick-question",
@@ -676,7 +877,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "急いで答えて",
       "質問は終わりです"
-    ]
+    ],
+    "register": "会話",
+    "level": "基礎"
   },
   {
     "slug": "thats-right",
@@ -690,7 +893,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "右に曲がって",
       "それで大丈夫だよ"
-    ]
+    ],
+    "register": "日常",
+    "level": "基礎"
   },
   {
     "slug": "go-ahead",
@@ -704,7 +909,9 @@ export const lessons: Lesson[] = [
     "wrong": [
       "そのまま待って",
       "もう終わったよ"
-    ]
+    ],
+    "register": "日常",
+    "level": "基礎"
   },
   {
     "slug": "make-up-difference",
@@ -714,7 +921,13 @@ export const lessons: Lesson[] = [
     "ja": "仲直りした。／埋め合わせするよ。",
     "note": "仲直りは二人を主語にできます。埋め合わせでは it を残して、相手を to の後に置きます。",
     "group": 4,
-    "kind": "compare"
+    "kind": "compare",
+    "check": [
+      "迷惑をかけた友人に埋め合わせを約束するなら？",
+      "I'll make it up to you.",
+      "We made up."
+    ],
+    "level": "応用"
   },
   {
     "slug": "come-on-vs-hurry-up",
@@ -724,7 +937,13 @@ export const lessons: Lesson[] = [
     "ja": "頑張れ、勝てるよ！／急いで、ドアが閉まるよ！",
     "note": "急かすと強く響く相手には、Could we leave soon? と一緒に行動する提案に変えられます。",
     "group": 4,
-    "kind": "compare"
+    "kind": "compare",
+    "check": [
+      "試合中の応援には？",
+      "Come on, you can do it!",
+      "Hurry up, we're late!"
+    ],
+    "level": "標準"
   },
   {
     "slug": "quick-opening",
@@ -737,7 +956,13 @@ export const lessons: Lesson[] = [
     "kind": "video",
     "video": "D2R8nZn5ZAM",
     "start": 261,
-    "end": 266
+    "end": 266,
+    "check": [
+      "短い質問を切り出すなら？",
+      "Quick question.",
+      "One last answer."
+    ],
+    "level": "標準"
   },
   {
     "slug": "agreement",
@@ -750,7 +975,13 @@ export const lessons: Lesson[] = [
     "kind": "video",
     "video": "7i-6Y_1ByW0",
     "start": 623,
-    "end": 628
+    "end": 628,
+    "check": [
+      "相手の確認を肯定するのは？",
+      "That's right.",
+      "Not quite."
+    ],
+    "level": "標準"
   },
   {
     "slug": "apology",
@@ -760,7 +991,13 @@ export const lessons: Lesson[] = [
     "ja": "遅れてごめん。待ってくれてありがとう。コーヒーはおごるよ。",
     "note": "まだ到着していないなら、先に I'm ten minutes away. と到着の目安を伝えます。",
     "group": 4,
-    "kind": "topic"
+    "kind": "topic",
+    "check": [
+      "コーヒーをおごると伝えるなら？",
+      "Coffee's on me.",
+      "Let's go Dutch."
+    ],
+    "level": "標準"
   },
   {
     "slug": "tone",
@@ -770,6 +1007,12 @@ export const lessons: Lesson[] = [
     "ja": "一体何があったんだ？ → ここで何があったんですか。",
     "note": "強調語を外しても用件は残ります。相手を責めたくないなら Is everything okay? から入る方法もあります。",
     "group": 4,
-    "kind": "guide"
+    "kind": "guide",
+    "check": [
+      "相手を気遣って尋ねるなら？",
+      "Is everything okay?",
+      "What the hell happened?"
+    ],
+    "level": "応用"
   }
 ];

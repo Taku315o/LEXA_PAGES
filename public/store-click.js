@@ -1,5 +1,6 @@
 // Keep direct App Store links intact, including when analytics is blocked.
 document.addEventListener("click", (event) => {
+  if (globalThis.navigator?.globalPrivacyControl || globalThis.navigator?.doNotTrack === "1") return;
   const link = event.target.closest("a[href]");
   if (link?.hostname !== "apps.apple.com") return;
   const path = location.pathname;
