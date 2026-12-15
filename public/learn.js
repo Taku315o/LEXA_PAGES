@@ -216,3 +216,34 @@ document.querySelector("[data-thumbnail]")?.addEventListener("click", event=>{
   image.onerror=()=>{button.textContent="画像を再読み込み";};
   image.src="https://i.ytimg.com/vi/"+button.dataset.thumbnail+"/mqdefault.jpg";
 });
+
+const finder=document.querySelector(".finder");
+if(finder){
+  const search=document.getElementById("lesson-search");
+  const video=document.getElementById("only-video");
+  const tiles=[...document.querySelectorAll("[data-keywords]")];
+  const normalize=value=>value.normalize("NFKC").toLowerCase().replaceAll("’","'");
+  function filter(){
+    const words=normalize(search.value).trim().split(/\s+/);
+    let count=0;
+    for(const tile of tiles){
+      const text=normalize(tile.textContent+" "+tile.dataset.keywords);
+      tile.hidden=(video.checked && tile.dataset.kind!=="video") || !words.every(word=>text.includes(word));
+      if(!tile.hidden)count++;
+    }
+    document.querySelectorAll("#lesson-groups a").forEach(link=>{
+      const section=document.getElementById(link.hash.slice(1));
+      link.hidden=section.hidden=!section.querySelector("[data-keywords]:not([hidden])");
+    });
+    document.getElementById("matches").textContent=count?count+"件":"見つかりません。検索条件を変えてください。";
+  }
+  search.oninput=video.onchange=filter;
+  document.getElementById("reset-search").onclick=()=>{
+    search.value="";
+    video.checked=false;
+    filter();
+    search.focus();
+  };
+  finder.hidden=false;
+  window.addEventListener("pageshow",filter);
+}
