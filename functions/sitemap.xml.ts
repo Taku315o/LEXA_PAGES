@@ -3,6 +3,7 @@ import { cacheRequestKey, edgeCache, type PagesFunction } from "./_lib/cf.ts";
 import { lessons } from "./_lib/lessons.ts";
 import { canonicalDeckPath } from "./_lib/featured-decks.ts";
 import { escapeHtml } from "./_lib/html.ts";
+import { SCENE_GUIDES } from "./_lib/scenes-data.ts";
 import {
   type DeckSummary,
   fetchAllPublicDecks,
@@ -17,6 +18,7 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
   const entries: { loc: string; lastmod?: string; changefreq: string; priority: string }[] = [
     { loc: `${origin}/`, changefreq: "monthly", priority: "1.0" },
     { loc: `${origin}/decks`, changefreq: "daily", priority: "0.9" },
+    { loc: `${origin}/scenes`, changefreq: "weekly", priority: "0.9" },
   ];
 
   for (const path of ["/learn", "/learn/test", ...lessons.map(l => "/learn/" + l.slug)]) {
@@ -36,6 +38,15 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
     entries.push({
       loc: `${origin}/decks/${pair.learning}-${pair.native}`,
       changefreq: "daily",
+      priority: "0.8",
+    });
+  }
+
+  for (const scene of SCENE_GUIDES) {
+    entries.push({
+      loc: `${origin}/scenes/${scene.slug}`,
+      lastmod: scene.publishedDate,
+      changefreq: "monthly",
       priority: "0.8",
     });
   }
