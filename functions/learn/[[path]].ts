@@ -9,8 +9,8 @@ const home = "場面で学ぶ英会話";
 const quiz = "英会話フレーズ診断｜無料の15問";
 const quizLink = '<a class="action" href="/learn/test">15問の無料診断に挑戦 →</a>';
 
-function links(items: Lesson[]) {
-  return `<div class="tiles">${items.map(l => `<a data-lesson="${l.slug}" href="/learn/${l.slug}">
+function links(items: Lesson[], searchable=false) {
+  return `<div class="tiles">${items.map(l => `<a ${searchable?`data-keywords="${h(l.meaning+" "+l.en+" "+l.ja)}" data-kind="${l.kind}"`:""} data-lesson="${l.slug}" href="/learn/${l.slug}">
     <small>${labels[l.kind]}　·　${l.level}</small><strong>${h(l.title)}</strong>
     ${l.kind==="phrase" ? h(l.meaning) : ""}</a>`).join("")}</div>`;
 }
@@ -18,14 +18,21 @@ function links(items: Lesson[]) {
 function hub() {
   return `<section class="intro"><small>LEXA　 /　 ENGLISH</small><h1>${home}</h1>
     <p>難易度はLEXA独自の目安です。</p>
-    <p>会話で迷ったひとことを、例文と動画から。5つのテーマから選べる60レッスン。</p>
+    <p>会話で迷ったひとことを、例文と動画から。5つのテーマから選べる${lessons.length}レッスン。</p>
     ${quizLink}</section>
+    <details class="feature-list"><summary>LEXAの使い方を探す</summary>${links(lessons.filter(l=>l.steps))}</details>
     <section hidden id="library"><h2>このブラウザでの学習</h2>
       <div id="saved"></div><div id="recent"></div>
       <button class="text-btn" id="clear-recent">履歴を消す</button></section>
-    <nav class="jump">${groups.map(([name],i)=>`<a href="#group-${i}">${name}</a>`).join("")}</nav>
+    <div class="finder" hidden>
+      <input id="lesson-search" type="search" placeholder="英語や日本語で検索" aria-label="英語や日本語で検索">
+      <label><input type="checkbox" id="only-video"> 動画付き</label>
+      <button class="text-btn" id="reset-search">クリア</button>
+      <output id="matches" aria-live="polite"></output>
+    </div>
+    <nav class="jump" id="lesson-groups">${groups.map(([name],i)=>`<a href="#group-${i}">${name}</a>`).join("")}</nav>
     ${groups.map(([name],i)=>`<section id="group-${i}"><h2>0${i+1}　${name}</h2>
-      ${links(lessons.filter(l=>l.group===i))}</section>`).join("")}`;
+      ${links(lessons.filter(l=>l.group===i),true)}</section>`).join("")}`;
 }
 
 const deckOverrides: Record<string,string> = {};
@@ -59,7 +66,7 @@ function practice(l:Lesson) {
 
 function article(l: Lesson) {
   const [group,defaultDeck] = groups[l.group];
-  const deck = deckOverrides[l.slug] ?? defaultDeck;
+  const deck = l.deck ?? deckOverrides[l.slug] ?? defaultDeck;
   const others = lessons.filter(item=>item.group===l.group && item!==l);
   const video = l.video ? `<div class="watch">
     <button class="poster" data-src="https://www.youtube-nocookie.com/embed/${l.video}?start=${l.start}&amp;end=${l.end}&amp;autoplay=1"><span>▶　動画で聞く（${l.end!-l.start!}秒）</span></button>
@@ -70,15 +77,17 @@ function article(l: Lesson) {
     <button hidden class="text-btn" id="bookmark" aria-pressed="false">☆ あとで復習</button></div>
     <section class="intro"><small>${labels[l.kind]}　·　${l.level}${l.register?"　·　"+l.register:""}</small><h1>${h(l.title)}</h1>
     <p>${h(l.meaning)}</p>${video}</section>
+    ${l.steps ? `<section class="instructions"><h2>LEXAで試す手順</h2><ol>${l.steps.map(step=>`<li>${h(step)}</li>`).join("")}</ol></section>` : ""}
     <section class="example"><small>${video?"練習用の例文":"例文"}</small>
     <p lang="en" id="sentence">${h(l.en)}</p>
     <button hidden class="text-btn" data-say>▶ 例文の発音を聞く</button>
     <details id="translation"><summary>日本語訳を確認</summary><p>${h(l.ja)}</p></details></section>
-    ${video?"":`<h2>${l.kind==="phrase"?"使い方のポイント":"声に出して練習"}</h2><p>${h(l.note)}</p>`}
+    ${video?"":`<h2>${l.steps?"試すときのポイント":l.kind==="phrase"?"使い方のポイント":"声に出して練習"}</h2><p>${h(l.note)}</p>`}
     ${extraExamples[l.slug]?.map(([label,en,ja])=>`<section class="example">
       <small>${h(label)}</small><p lang="en">${h(en)}</p>
       <button hidden class="text-btn" data-say>▶ 例文の発音を聞く</button>
       <details><summary>日本語訳を確認</summary><p>${h(ja)}</p></details></section>`).join("") ?? ""}
+    ${l.slug==="csv-flashcards-iphone"?'<a class="text-btn" download href="/lexa-example.csv">例文付きCSVを試す（1枚） ↓</a>':""}
     ${practice(l)}
     ${l.kind==="phrase"?`<section class="transfer"><button hidden class="text-btn" id="export">この表現をCSVで保存 ↓</button>
     <script type="application/json" id="phrase">${safeJsonLd([l.title,l.meaning,l.en,l.ja])}</script>

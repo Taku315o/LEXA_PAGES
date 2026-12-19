@@ -1,0 +1,302 @@
+[
+  {
+    "term": "pretty much",
+    "group": 0,
+    "video": "TFx9KF2WChY",
+    "en": "That's pretty much it.",
+    "ja": "だいたいそんなところです。",
+    "note": "説明を締めるときの決まり文句です。pretty の直後が much なら、見た目の話とは切り離して一息で聞き取ります。",
+    "wrong": "まだ半分しか終わっていない",
+    "source": [
+      "437bc73c-ff7b-4795-a1ac-39ee3b90cfe4",
+      291,
+      294,
+      "要するに、基本的には"
+    ]
+  },
+  {
+    "term": "kind of",
+    "group": 0,
+    "video": "nvAzEndSNxQ",
+    "en": "It's kind of hard to explain.",
+    "ja": "ちょっと説明しにくいんだ。",
+    "note": "後ろが形容詞なら断定を弱める働きです。a kind of tea のように名詞が続く「種類」と比べましょう。",
+    "wrong": "まったく説明できない",
+    "source": [
+      "437bc73c-ff7b-4795-a1ac-39ee3b90cfe4",
+      632,
+      638,
+      "なんというか、ちょっと"
+    ]
+  },
+  {
+    "term": "i would say",
+    "group": 0,
+    "video": "kQJfFzhv6wk",
+    "en": "I would say it takes an hour.",
+    "ja": "私の見立てでは1時間くらいです。",
+    "note": "確定した予定を告げる場面より、意見や見積もりを求められたときに合います。短く言うと I'd say です。",
+    "wrong": "1時間かかると約束した",
+    "source": [
+      "437bc73c-ff7b-4795-a1ac-39ee3b90cfe4",
+      330,
+      334,
+      "言うならば、思うに"
+    ]
+  },
+  {
+    "term": "not necessarily",
+    "group": 0,
+    "video": "EhPZJOlzucA",
+    "en": "Is the fastest route the best? Not necessarily.",
+    "ja": "一番速い道が一番いい？ そうとも限らないよ。",
+    "note": "相手の考えを全面的には否定せず、例外を示します。続けて It costs twice as much. と理由を付けられます。",
+    "wrong": "絶対に違う",
+    "source": [
+      "3af326e0-0e98-4698-a4fd-4f6f3c9702c1",
+      430,
+      435,
+      "必ずしも~ない"
+    ]
+  },
+  {
+    "term": "good fit",
+    "group": 1,
+    "video": "6RzCSzY4JVE",
+    "en": "Why are you a good fit for this role?",
+    "ja": "あなたがこの職務に適しているのはなぜですか。",
+    "note": "fit は相性です。for の後に役割やチームを置き、経験と仕事の接点を一つ答えましょう。",
+    "wrong": "この仕事を選んだ時期",
+    "source": [
+      "90269b5b-9135-4235-abc6-9a569b07efa1",
+      275,
+      280,
+      "ぴったりの人材、適任"
+    ]
+  },
+  {
+    "term": "handle stress",
+    "group": 1,
+    "video": "cEcsWzWQoEc",
+    "en": "How do you handle stress at work?",
+    "ja": "仕事のストレスにどう対処していますか。",
+    "note": "方法を聞く how に対して、I break tasks into smaller steps. のように具体的な行動を答えます。",
+    "wrong": "ストレスを感じた時期を聞いている",
+    "source": [
+      "298668f5-7cac-4e43-bbb4-51f508394e52",
+      516,
+      522,
+      "ストレスに対処する"
+    ]
+  },
+  {
+    "term": "align with",
+    "group": 1,
+    "video": "vu3xcQm7cEo",
+    "en": "Your goals align with mine.",
+    "ja": "あなたと私の目標は一致しています。",
+    "note": "mine が my goals を受けます。複数の目標が主語なら align、単数の目標なら aligns です。",
+    "wrong": "目標を取り消す",
+    "source": [
+      "298668f5-7cac-4e43-bbb4-51f508394e52",
+      77,
+      81,
+      "〜と一致する、〜に合致する"
+    ]
+  },
+  {
+    "term": "on time",
+    "group": 1,
+    "video": "CJaMEfU-Jwg",
+    "en": "The train left on time.",
+    "ja": "電車は定刻に出た。",
+    "note": "予定の時刻どおりなら on time。発車に間に合った人の話なら I got there in time. と言えます。",
+    "wrong": "予定より早く",
+    "source": [
+      "7d0e0c36-84a8-45a1-b60b-4db47f87724d",
+      716,
+      722,
+      "時間通りに"
+    ]
+  },
+  {
+    "term": "rinse off",
+    "group": 2,
+    "video": "-30KAXlQ33o",
+    "en": "Rinse off the soap.",
+    "ja": "せっけんを洗い流して。",
+    "note": "表面についたものを水ですすぐ動きです。代名詞なら Rinse it off. と間に入れます。",
+    "wrong": "せっけんを泡立てる",
+    "source": [
+      "90269b5b-9135-4235-abc6-9a569b07efa1",
+      138,
+      141,
+      "洗い流す"
+    ]
+  },
+  {
+    "term": "get ready for",
+    "group": 2,
+    "video": "qnY7lx25nCY",
+    "en": "I'm getting ready for work.",
+    "ja": "出勤の準備をしているところです。",
+    "note": "for の後は名詞。動作を続けて「出かける準備をする」と言うなら get ready to leave です。",
+    "wrong": "仕事から戻ったところ",
+    "source": [
+      "f742da73-a78b-49d0-ab80-deeda22844ba",
+      624,
+      627,
+      "〜の準備をする"
+    ]
+  },
+  {
+    "term": "a load of laundry",
+    "group": 2,
+    "video": "vHpcTzbBLnY",
+    "en": "I have one more load of laundry.",
+    "ja": "あと一回分の洗濯物があります。",
+    "note": "load は洗濯機に一度に入れる量です。二回分なら two loads of laundry と load だけを複数形にします。",
+    "wrong": "洗濯物一枚",
+    "source": [
+      "cb24fbdd-d8be-4173-8665-a8b858ff2de2",
+      134,
+      139,
+      "洗濯1回分"
+    ]
+  },
+  {
+    "term": "pretty sure",
+    "group": 2,
+    "video": "CWt8epqbhkI",
+    "en": "I'm pretty sure I locked the door.",
+    "ja": "鍵はかけたはずだよ。",
+    "note": "記憶にかなり自信がありつつも、完全な断言を避けたいときに使います。確信が弱ければ I think … に変えます。",
+    "wrong": "鍵をかけた覚えがまったくない",
+    "source": [
+      "cb24fbdd-d8be-4173-8665-a8b858ff2de2",
+      546,
+      551,
+      "たぶん間違いない、ほぼ確信して"
+    ]
+  },
+  {
+    "term": "in a row",
+    "group": 3,
+    "video": "x0kRwgik1cU",
+    "en": "It rained three days in a row.",
+    "ja": "3日連続で雨が降った。",
+    "note": "数と期間の後ろに置き、間に晴れの日が入らなかったことを示します。three times in a row なら3回連続です。",
+    "wrong": "3日おきに",
+    "source": [
+      "bf3844de-9bf6-4e26-8597-dfc895ca886f",
+      72,
+      77,
+      "連続で、立て続けに"
+    ]
+  },
+  {
+    "term": "out of breath",
+    "group": 3,
+    "video": "2RAKziVbpa8",
+    "en": "I'm out of breath after those stairs.",
+    "ja": "あの階段で息が切れた。",
+    "note": "息が上がっている状態を be 動詞で表します。少し待ってほしいなら Give me a second. を添えます。",
+    "wrong": "眠くなった",
+    "source": [
+      "bf3844de-9bf6-4e26-8597-dfc895ca886f",
+      923,
+      927,
+      "息切れして、息が切れて"
+    ]
+  },
+  {
+    "term": "heat up",
+    "group": 3,
+    "video": "1m9ReeKwJ4I",
+    "en": "Let the pan heat up first.",
+    "ja": "先にフライパンが温まるのを待って。",
+    "note": "ここではフライパン自体が温まります。自分でスープを温めるなら heat up the soup と目的語を置けます。",
+    "wrong": "冷める",
+    "source": [
+      "0f485b0a-0bb7-4ea2-b11e-84ee1d609080",
+      465,
+      467,
+      "温まる"
+    ]
+  },
+  {
+    "term": "taste like",
+    "group": 3,
+    "video": "qZzoeIr-31g",
+    "en": "It tastes like ginger.",
+    "ja": "しょうがのような味がする。",
+    "note": "like の後に味の似た食材を置きます。甘い、と形容詞で言うなら It tastes sweet. で like は要りません。",
+    "wrong": "しょうがが好きだ",
+    "source": [
+      "0f485b0a-0bb7-4ea2-b11e-84ee1d609080",
+      213,
+      217,
+      "〜のような味がする"
+    ]
+  },
+  {
+    "term": "are you kidding me",
+    "group": 4,
+    "video": "nWZHqRaoz5E",
+    "en": "Are you kidding me? We won?",
+    "ja": "うそでしょ？ 私たち勝ったの？",
+    "note": "喜びの驚きにも抗議にもなる表現。相手を疑っているように響かせたくない場合は Really? が無難です。",
+    "wrong": "勝敗を知っていた",
+    "source": [
+      "51ba8c71-7052-44f8-a168-7ca3cd3a3037",
+      1,
+      6,
+      "冗談でしょ"
+    ]
+  },
+  {
+    "term": "cover for",
+    "group": 4,
+    "video": "QNm4hEhQjb0",
+    "en": "Can you cover for me during lunch?",
+    "ja": "昼休みの間、代わってもらえる？",
+    "note": "勤務の話では代役を頼む意味。失敗を隠そうとする文脈では「かばう」にもなるため、後ろの時間表現に注目します。",
+    "wrong": "昼食代を払ってほしい",
+    "source": [
+      "51ba8c71-7052-44f8-a168-7ca3cd3a3037",
+      181,
+      185,
+      "〜をかばう、代わりを務める"
+    ]
+  },
+  {
+    "term": "if i were you",
+    "group": 4,
+    "video": "i6sdF0XMpIA",
+    "en": "If I were you, I'd call first.",
+    "ja": "私なら先に電話するよ。",
+    "note": "相手の立場を仮定して助言します。I'd は I would の短縮形。相手が助言を望んでいるときに使うと自然です。",
+    "wrong": "先に電話した経験を話している",
+    "source": [
+      "51ba8c71-7052-44f8-a168-7ca3cd3a3037",
+      448,
+      453,
+      "私が君なら"
+    ]
+  },
+  {
+    "term": "make sense",
+    "group": 4,
+    "video": "ld1Uro6Y0n8",
+    "en": "That makes sense now.",
+    "ja": "これで納得できた。",
+    "note": "説明を聞いてつじつまが合ったときの返答です。相手に確認する Does that make sense? は理解できたかを尋ねます。",
+    "wrong": "意味が分からなくなった",
+    "source": [
+      "51ba8c71-7052-44f8-a168-7ca3cd3a3037",
+      391,
+      394,
+      "意味が通る、納得がいく"
+    ]
+  }
+]

@@ -46,3 +46,10 @@
 .learn .poster { position:relative; overflow:hidden }
 .learn .poster img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
 .learn .poster span { position:relative; background:#000b }
+.learn .instructions ol { padding-left:1.6em }
+.learn .instructions li { padding:0 0 16px 6px }
+.learn .instructions li::marker { font-weight:700; color:var(--accent) }
+.learn .feature-list summary { padding:12px 0; font-weight:700 }
+.learn .finder { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:20px }
+.learn .finder input[type=search] { flex:1 1 290px; min-width:0; max-width:100%; background:var(--surface); border:1px solid var(--border-strong); padding:14px 18px; border-radius:18px; font:inherit; font-size:16px; color:inherit }
+.learn .finder input[type=checkbox] { accent-color:var(--accent) }

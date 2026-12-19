@@ -1,5 +1,9 @@
+import { featureGuides } from "./feature-guides.ts";
+import { generated } from "./generated.ts";
 export interface Lesson {
   level: string;
+  deck?: string;
+  steps?: string[];
   register?: string;
   check?: [string,string,string];
   slug: string;
@@ -24,7 +28,7 @@ export const groups = [
   ["ドラマのひとこと", "51ba8c71-7052-44f8-a168-7ca3cd3a3037"],
 ];
 
-export const lessons: Lesson[] = [
+export const baseLessons: Lesson[] = [
   {
     "slug": "you-know",
     "title": "you know",
@@ -1016,3 +1020,4 @@ export const lessons: Lesson[] = [
     "level": "応用"
   }
 ];
+export const lessons: Lesson[] = [...baseLessons, ...featureGuides, ...generated];

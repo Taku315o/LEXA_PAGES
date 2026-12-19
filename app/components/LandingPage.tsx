@@ -265,7 +265,9 @@ export function LandingPage({ locale }: { locale: Locale }) {
               </p>
               {locale === "ja" && (
                 <div className="mt-5 flex flex-wrap gap-4 text-sm font-bold">
-                  <a className="hover:underline" href="/learn">場面で学ぶ英会話 60レッスン →</a>
+                  <a className="hover:underline" href="/learn">場面で学ぶ英会話 →</a>
+                  <a className="hover:underline" href="/learn/youtube-captions-iphone">YouTube字幕の保存方法 →</a>
+                  <a className="hover:underline" href="/learn/study-before-social-media">SNSを開く前の復習 →</a>
                   <a className="hover:underline" href="/learn/test">無料の英会話クイズ →</a>
                 </div>
               )}
