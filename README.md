@@ -62,3 +62,18 @@ by lesson, and quiz_started and quiz_completed to compare attempt counts
 for the same time window. Click and request events do not establish actual
 playback, downloads, imports, app launches or installs. No user identifier
 is added, and client event calls skip browsers signaling DNT or GPC.
+
+## Refreshing English video lessons
+
+Use Node 22.18+ from the site root. Run `node scripts/catalog.mjs` to
+inspect a candidate list from official public decks. The list contains
+references and vocabulary, excluding full captions and download URLs.
+Keep working copies outside the web root. Review the clip, usage, example,
+translation and question before adding a record to `scripts/reviewed.json`.
+Pin the public deck ID, start and end seconds, and meaning in the source
+tuple. Run `node scripts/compile.mjs` and review the generated diff.
+Missing decks, changed references and incomplete downloads stop generation.
+If a clip is withdrawn, remove its reviewed entry and regenerate.
+Builds use the committed snapshot. They do not publish new candidates.
+Run `pnpm build`, `pnpm exec tsc -p functions` and
+`node --test scripts/catalog.test.mjs functions/_lib/*.test.ts` before release.

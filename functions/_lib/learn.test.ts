@@ -11,7 +11,7 @@ test("the hub links every unique lesson and diagnostic with a canonical sitemap 
   const hub = await (await page("/learn")).text();
   const xml = buildSitemapXml([]);
   const paths = [...lessons.map(l => "/learn/"+l.slug), "/learn/test"];
-  assert.equal(new Set(paths).size,61);
+  assert.equal(new Set(paths).size,lessons.length+1);
   for(const path of paths){
     assert.ok(hub.includes('href="'+path+'"'),path);
     assert.ok(xml.includes("<loc>https://lexa-learn.com"+path+"</loc>"));
@@ -27,8 +27,8 @@ test("the hub links every unique lesson and diagnostic with a canonical sitemap 
 });
 test("five complete study paths",()=>{
   for(let i=0;i<5;i++) {
-    const group=lessons.filter(l=>l.group===i);
-    assert.deepEqual(["phrase","compare","video","topic","guide"].map(k=>group.filter(l=>l.kind===k).length),[6,2,2,1,1]);
+    const group=lessons.filter(l=>l.group===i && !l.deck);
+    assert.deepEqual(["phrase","compare","video","topic","guide"].map(k=>group.filter(l=>l.kind===k).length),[6,2,2,1,2]);
     for(const l of group){
       if(l.kind==="video") assert.match(l.video!,/^[\w-]{11}$/);
       if(l.kind==="phrase") assert.equal(new Set([l.meaning,...l.wrong!]).size,3);
@@ -54,4 +54,21 @@ test("lesson events reject unknown paths, events and third-party requests", asyn
     const request = new Request("https://lexa-learn.com/events/learn/"+event+"/"+slug,{method:"POST",headers:{origin}});
     assert.equal((await onRequestPost({request,params:{event,slug},env:{},waitUntil(){},async next(){throw Error()}})).status,status);
   }
+});
+
+test("five practical guides and twenty reviewed scene drills",async()=>{
+  assert.equal(lessons.filter(l=>l.steps).length,5);
+  assert.ok(lessons.filter(l=>l.deck && l.video).length>=20);
+  for(const lesson of lessons.filter(l=>l.steps || l.deck)){
+    const html=await (await page("/learn/"+lesson.slug)).text();
+    if(lesson.steps) assert.ok(html.includes("<ol>"));
+    if(lesson.deck) assert.ok(html.includes("lexa://d/"+lesson.deck));
+  }
+});
+
+test("search covers every lesson and the CSV guide includes an example file",async()=>{
+  const html=await (await page("/learn")).text();
+  assert.ok(html.includes('id="lesson-search"'));
+  assert.equal(html.match(/data-keywords=/g)?.length,lessons.length);
+  assert.ok((await (await page("/learn/csv-flashcards-iphone")).text()).includes("lexa-example.csv"));
 });
