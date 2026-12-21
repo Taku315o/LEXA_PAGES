@@ -1,8 +1,9 @@
 import { catalogUnavailable } from "./_lib/catalog-policy.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "./_lib/cf.ts";
-import { lessons } from "./_lib/lessons.ts";
+import { WEB_CORPUS_EN_JA } from "./_lib/corpus-generated.ts";
 import { canonicalDeckPath } from "./_lib/featured-decks.ts";
 import { escapeHtml } from "./_lib/html.ts";
+import { lessons } from "./_lib/lessons.ts";
 import {
   type DeckSummary,
   fetchAllPublicDecks,
@@ -12,42 +13,78 @@ import {
   siteOrigin,
 } from "./_lib/shared-decks.ts";
 
+const GUIDE_SLUGS = lessons.filter((l) => l.kind === "guide").map((l) => l.slug);
+
 export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): string {
   const origin = baseUrl.replace(/\/+$/, "");
-  const entries: { loc: string; lastmod?: string; changefreq: string; priority: string }[] = [
-    { loc: `${origin}/`, changefreq: "monthly", priority: "1.0" },
-    { loc: `${origin}/decks`, changefreq: "daily", priority: "0.9" },
-  ];
+  const seen = new Set<string>();
+  const entries: { loc: string; lastmod?: string; changefreq: string; priority: string }[] = [];
 
-  for (const path of ["/learn", "/learn/test", ...lessons.map(l => "/learn/" + l.slug)]) {
-    entries.push({ loc: origin + path, changefreq: "monthly", priority: "0.7" });
-  }
+  const push = (loc: string, changefreq: string, priority: string, lastmod?: string) => {
+    if (seen.has(loc)) return;
+    seen.add(loc);
+    entries.push({ loc, changefreq, priority, lastmod });
+  };
+
+  push(`${origin}/`, "monthly", "1.0");
+  push(`${origin}/decks`, "daily", "0.9");
+  push(`${origin}/phrases`, "weekly", "0.8");
+  push(`${origin}/phrases/en-ja`, "weekly", "0.9");
+  push(`${origin}/phrases/en-ja/quiz`, "monthly", "0.8");
+  push(`${origin}/scenes/en-ja`, "weekly", "0.8");
 
   for (const locale of ["ja", "en"]) {
-    entries.push({ loc: `${origin}/${locale}/`, changefreq: "monthly", priority: "0.9" });
+    push(`${origin}/${locale}/`, "monthly", "0.9");
+    push(`${origin}/${locale}/try/`, "monthly", "0.8");
+    push(`${origin}/${locale}/guides/`, "monthly", "0.8");
+    for (const slug of GUIDE_SLUGS) {
+      push(`${origin}/${locale}/guides/${slug}/`, "monthly", "0.7");
+    }
     for (const route of ["terms", "privacy", "support"]) {
-      entries.push({ loc: `${origin}/${locale}/${route}/`, changefreq: "yearly", priority: "0.5" });
+      push(`${origin}/${locale}/${route}/`, "yearly", "0.5");
     }
   }
 
+  for (const t of WEB_CORPUS_EN_JA.topics) {
+    push(`${origin}/phrases/en-ja/topic/${t.slug}`, "weekly", "0.8");
+  }
+  for (const c of WEB_CORPUS_EN_JA.compares) {
+    push(`${origin}/phrases/en-ja/compare/${c.slug}`, "monthly", "0.8");
+  }
+  for (const p of WEB_CORPUS_EN_JA.phrases) {
+    push(
+      `${origin}/phrases/en-ja/${p.slug}`,
+      "monthly",
+      p.clips.length >= 2 ? "0.8" : "0.7",
+      WEB_CORPUS_EN_JA.generatedAt,
+    );
+  }
+  for (const s of WEB_CORPUS_EN_JA.scenes) {
+    push(`${origin}/scenes/en-ja/${s.slug}`, "monthly", "0.7", WEB_CORPUS_EN_JA.generatedAt);
+  }
+
   for (const pair of POPULAR_LANGUAGE_PAIRS) {
-    if (!decks.some(deck => deck.languages.learning === pair.learning &&
-      deck.languages.native === pair.native && isIndexableDeck(deck.card_count))) continue;
-    entries.push({
-      loc: `${origin}/decks/${pair.learning}-${pair.native}`,
-      changefreq: "daily",
-      priority: "0.8",
-    });
+    if (
+      !decks.some(
+        (deck) =>
+          deck.languages.learning === pair.learning &&
+          deck.languages.native === pair.native &&
+          isIndexableDeck(deck.card_count),
+      )
+    ) {
+      continue;
+    }
+    push(`${origin}/decks/${pair.learning}-${pair.native}`, "daily", "0.8");
   }
 
   for (const deck of decks) {
     if (!isIndexableDeck(deck.card_count)) continue;
-    entries.push({
-      loc: `${origin}${canonicalDeckPath(deck.deck_id)}`,
-      lastmod: deck.updated_at ? new Date(deck.updated_at).toISOString().slice(0, 10) : undefined,
-      changefreq: "weekly",
-      priority: "0.8",
-    });
+    push(
+      `${origin}${canonicalDeckPath(deck.deck_id)}`,
+      "weekly",
+      "0.8",
+      deck.updated_at ? new Date(deck.updated_at).toISOString().slice(0, 10) : undefined,
+    );
   }
 
   const body = entries
@@ -63,7 +100,7 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
 export const onRequestGet: PagesFunction = async (context) => {
   const url = new URL(context.request.url);
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, "v2");
+  const cacheKey = cacheRequestKey(url, "v3");
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;

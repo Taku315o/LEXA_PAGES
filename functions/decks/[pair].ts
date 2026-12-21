@@ -3,6 +3,7 @@ import { renderCatalogPage } from "../_lib/catalog-page.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "../_lib/cf.ts";
 import { renderDeckNotFound } from "../_lib/deck-page.ts";
 import {
+  ascProviderToken,
   fetchPublicDecks,
   parseCookieLocale,
   parseLanguagePair,
@@ -64,6 +65,7 @@ export const onRequestGet: PagesFunction<{ pair: string }> = async (context) => 
     query,
     uiLocale,
     siteUrl: siteOrigin(context.env),
+    providerToken: ascProviderToken(context.env),
   });
 
   const response = new Response(html, {

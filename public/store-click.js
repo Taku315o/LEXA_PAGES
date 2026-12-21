@@ -7,7 +7,13 @@ document.addEventListener("click", (event) => {
   const source = /^\/d\/|^\/decks\/[^/]+\/[^/]+/.test(path) ? "deck"
     : path.startsWith("/decks") ? "catalog"
     : path === "/learn" || path.startsWith("/learn/") ? "learn"
-    : path.startsWith("/ja/") ? "ja" : "en";
+    : path === "/phrases" || path.startsWith("/phrases/") ? "phrases"
+    : path === "/scenes" || path.startsWith("/scenes/") ? "scenes"
+    : /^\/(ja|en)\/try(\/|$)/.test(path) ? "try"
+    : /^\/(ja|en)\/guides(\/|$)/.test(path) ? "guides"
+    : path.startsWith("/ja/") ? "ja"
+    : path.startsWith("/en/") ? "en"
+    : "root";
   fetch("/events/store/" + source, {
     method: "POST",
     credentials: "omit",

@@ -1,4 +1,4 @@
-import { APP_STORE_URL, SITE_URL } from "./shared-decks.ts";
+import { APP_STORE_URL, appStoreCampaignUrl, SITE_URL } from "./shared-decks.ts";
 
 export function escapeHtml(value: string): string {
   return value
@@ -44,6 +44,7 @@ export interface PageShellOptions {
   bodyHtml: string;
   bodyClass?: string;
   scriptsHtml?: string;
+  providerToken?: string;
 }
 
 const SHARED_CSS = `
@@ -535,6 +536,301 @@ const SHARED_CSS = `
   }
   .footer-links a { text-decoration: none; }
   .footer-links a:hover { color: var(--text); }
+
+  /* Scene dialog loop header */
+  .scene-dialog-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .scene-dialog-ctrls { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ── LEXA Interactive Phrase & Scene Player ── */
+  .lexa-player {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 28px; overflow: hidden; margin: 20px 0 28px;
+  }
+  .lexa-scene-tabs {
+    display: flex; gap: 6px; padding: 14px 16px 0; flex-wrap: wrap;
+  }
+  .lexa-scene-tab {
+    border: 1px solid var(--border); background: var(--surface-soft);
+    color: var(--text-muted); border-radius: 999px; padding: 7px 14px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .lexa-scene-tab.is-active {
+    background: var(--text); color: var(--bg); border-color: var(--text);
+  }
+  .lexa-stage {
+    position: relative; width: 100%; background: #0B0B0D;
+    aspect-ratio: 16 / 9; overflow: hidden; margin-top: 12px;
+  }
+  .lexa-stage[data-orientation="portrait"] {
+    max-width: 360px; aspect-ratio: 9 / 16; margin: 12px auto 0; border-radius: 20px;
+  }
+  .lexa-yt-mount, .lexa-yt-mount iframe {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  }
+  .lexa-facade {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    border: 0; padding: 0; background: #111113; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .lexa-facade img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0.72; transition: opacity 0.2s ease, transform 0.25s ease;
+  }
+  .lexa-facade:hover img { opacity: 0.86; transform: scale(1.02); }
+  .lexa-facade-pill {
+    position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 24px; border-radius: 999px; background: #E62236; color: #FFFFFF;
+    font-size: 15px; font-weight: 800; box-shadow: 0 12px 32px rgba(230,34,54,0.42);
+  }
+  .lexa-replay-overlay {
+    position: absolute; inset: 0; z-index: 5; border: 0;
+    background: rgba(11,11,13,0.72); color: #FFFFFF; cursor: pointer;
+    font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .lexa-player-fallback {
+    position: absolute; inset: 0; z-index: 6; background: #16161A; color: #F5F5F7;
+    padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; text-align: center;
+  }
+  .lexa-player-fallback p { margin: 0; font-size: 14px; color: #D1D1D6; max-width: 360px; }
+  .lexa-fallback-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  .lexa-sub-wrap {
+    padding: 20px 20px 14px; border-top: 1px solid var(--border);
+  }
+  .lexa-sub-en {
+    font-size: clamp(19px, 3vw, 24px); font-weight: 700; line-height: 1.55;
+    color: var(--text); margin: 0; overflow-wrap: anywhere;
+  }
+  .lexa-sub-ja {
+    margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--text-muted);
+  }
+  .lexa-sub-wrap.is-en-only .lexa-sub-ja { display: none; }
+  .lexa-sub-wrap.is-hidden-subs .lexa-sub-en,
+  .lexa-sub-wrap.is-hidden-subs .lexa-sub-ja { filter: blur(9px); user-select: none; }
+  .lexa-tok {
+    display: inline; border: 0; background: transparent; padding: 2px 3px; margin: 0 -1px;
+    border-radius: 7px; font: inherit; color: inherit; cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+  .lexa-tok:hover { background: var(--surface-soft); }
+  .lexa-tok.is-target { text-decoration: underline; text-decoration-color: rgba(230,34,54,0.45); text-underline-offset: 4px; }
+  .lexa-tok.is-spoken { background: rgba(230,34,54,0.16); color: var(--accent); }
+  .lexa-sub-hint { margin: 10px 0 0; font-size: 12px; color: var(--text-soft); }
+
+  .lexa-ctrl-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 0 20px 16px;
+  }
+  .lexa-ctrl-pill {
+    min-height: 40px; padding: 6px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-soft);
+    color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .lexa-ctrl-pill.is-active {
+    background: var(--accent-soft); color: var(--accent); border-color: rgba(230,34,54,0.35);
+  }
+  .lexa-source-line {
+    padding: 12px 20px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--text-soft);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .lexa-source-line a { color: var(--text-muted); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .lexa-full-scene-link {
+    display: inline-flex; align-items: center; gap: 6px; padding: 12px 20px 16px;
+    font-size: 13.5px; font-weight: 700; color: var(--accent); text-decoration: none;
+  }
+  .lexa-full-scene-link:hover { text-decoration: underline; }
+
+  /* ── Phrase / Scene Content Blocks ── */
+  .lexa-article { max-width: 780px; margin: 0 auto; }
+  .lexa-hero-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 28px; padding: clamp(22px, 4vw, 36px); margin-bottom: 16px;
+  }
+  .lexa-kicker { font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 8px; }
+  .lexa-h1 {
+    margin: 0; font-size: clamp(30px, 5vw, 46px); font-weight: 900;
+    line-height: 1.15; letter-spacing: -0.03em; overflow-wrap: anywhere;
+  }
+  .lexa-meaning { margin: 10px 0 0; font-size: clamp(19px, 2.8vw, 24px); font-weight: 700; color: var(--text); }
+  .lexa-summary { margin: 10px 0 0; font-size: 15px; line-height: 1.7; color: var(--text-muted); }
+  .lexa-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .lexa-save-btn.is-saved {
+    background: #111113; color: #FFFFFF; border-color: #111113;
+  }
+  :root.dark .lexa-save-btn.is-saved { background: #F5F5F7; color: #111113; border-color: #F5F5F7; }
+
+  .lexa-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: clamp(20px, 3.5vw, 30px); margin: 18px 0;
+  }
+  .lexa-panel h2 { margin: 0 0 12px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .lexa-panel p { margin: 0; font-size: 15.5px; line-height: 1.8; color: var(--text-muted); }
+  .lexa-example-box {
+    border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px;
+  }
+  .lexa-example-box:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .lexa-example-en { font-size: 18px; font-weight: 700; color: var(--text); margin: 4px 0; }
+  .lexa-choice {
+    display: block; width: 100%; text-align: left; margin: 8px 0;
+    padding: 13px 16px; border-radius: 16px; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--surface);
+    font-size: 15px; font-weight: 600; transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .lexa-choice:hover:enabled { border-color: var(--accent); }
+  .lexa-choice:disabled { cursor: default; opacity: 0.72; }
+  .lexa-choice.is-correct:disabled { opacity: 1; border-color: #16a34a; background: rgba(22,163,74,0.12); color: var(--text); }
+  .lexa-choice.is-wrong:disabled { opacity: 1; border-color: #E62236; background: rgba(230,34,54,0.1); }
+  .lexa-quiz-result { display: block; margin-top: 14px; font-size: 16px; }
+  .lexa-quiz-meta { font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--text-muted); }
+  .lexa-quiz-example { font-size: 19px; font-weight: 600; color: var(--text); margin: 8px 0 14px; }
+  .lexa-quiz-missed { display: grid; gap: 8px; margin: 16px 0; }
+  .lexa-quiz-missed a {
+    display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px;
+    border-radius: 14px; border: 1px solid var(--border); background: var(--surface-soft);
+    text-decoration: none; font-size: 14.5px;
+  }
+  .lexa-quiz-missed a:hover { border-color: var(--accent); }
+  progress { width: 100%; height: 6px; margin: 8px 0 14px; accent-color: var(--accent); }
+
+  /* ── Transcript rows on /scenes/* ── */
+  .lexa-transcript { display: grid; gap: 8px; margin-top: 14px; }
+  .lexa-transcript-row {
+    display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px;
+    padding: 14px 16px; border-radius: 18px; background: var(--surface);
+    border: 1px solid var(--border); cursor: pointer; transition: border-color 0.15s ease;
+  }
+  .lexa-transcript-row:hover { border-color: var(--border-strong); }
+  .lexa-transcript-row.is-playing { border-color: var(--accent); background: var(--accent-soft); }
+  .lexa-transcript-time { font-size: 12.5px; font-weight: 700; color: var(--accent); padding-top: 3px; }
+  .lexa-transcript-en { font-size: 16px; font-weight: 700; line-height: 1.5; }
+  .lexa-transcript-ja { font-size: 13.5px; color: var(--text-muted); margin-top: 3px; }
+
+  /* ── Hub Grid & Filter Bar ── */
+  .lexa-finder {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 22px; padding: 14px 16px; margin: 20px 0;
+  }
+  .lexa-finder input[type="search"] {
+    flex: 1 1 220px; min-width: 0; border: 1px solid var(--border);
+    background: var(--surface-soft); color: var(--text); border-radius: 999px;
+    padding: 10px 16px; font-size: 15px; outline: none;
+  }
+  .lexa-finder select {
+    border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+    border-radius: 999px; padding: 9px 14px; font-size: 13.5px; font-weight: 600;
+  }
+  .lexa-finder label { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--text-muted); }
+  .lexa-chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .lexa-chip-link {
+    display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px;
+    border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+    font-size: 13px; font-weight: 700; text-decoration: none;
+  }
+  .lexa-chip-link:hover { border-color: var(--accent); color: var(--accent); }
+  .lexa-card-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px;
+  }
+  .lexa-phrase-card {
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 18px 20px; border-radius: 22px; background: var(--surface);
+    border: 1px solid var(--border); text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .lexa-phrase-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .lexa-phrase-card small { font-size: 11.5px; font-weight: 700; color: var(--text-soft); }
+  .lexa-phrase-card strong { display: block; margin-top: 6px; font-size: 18px; font-weight: 800; line-height: 1.3; }
+  .lexa-phrase-card span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--text-muted); }
+
+  /* ── Handoff Card ── */
+  .lexa-handoff {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 18px;
+    background: #111113; color: #FFFFFF; border-radius: 28px;
+    padding: clamp(20px, 4vw, 30px); margin: 28px 0;
+  }
+  :root.dark .lexa-handoff { background: #16161A; border: 1px solid rgba(255,255,255,0.1); }
+  .lexa-handoff img { border-radius: 12px; background: #FFFFFF; padding: 6px; flex-shrink: 0; }
+  .lexa-handoff-copy { flex: 1 1 220px; }
+  .lexa-handoff-copy strong { display: block; font-size: 18px; font-weight: 800; }
+  .lexa-handoff-copy p { margin: 6px 0 0; font-size: 13.5px; color: rgba(255,255,255,0.72); line-height: 1.6; }
+  .lexa-handoff-actions { display: flex; flex-direction: column; gap: 8px; min-width: 210px; }
+  @media (max-width: 640px) {
+    .lexa-handoff img { display: none; }
+    .lexa-handoff-actions { width: 100%; }
+  }
+
+  /* ── Word Bottom Sheet Dialog ── */
+  .lexa-word-sheet {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 26px; padding: 22px; width: min(440px, calc(100vw - 24px));
+    margin: auto auto 20px;
+  }
+  .lexa-word-sheet::backdrop { background: rgba(11,11,13,0.48); backdrop-filter: blur(5px); }
+  .lexa-ws-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .lexa-ws-title-group strong { display: block; font-size: 24px; font-weight: 900; line-height: 1.2; }
+  .lexa-ws-meta { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+  .lexa-ws-gloss { margin: 14px 0 18px; font-size: 16px; font-weight: 600; line-height: 1.6; }
+  .lexa-ws-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lexa-ws-link {
+    display: block; margin-top: 14px; text-align: center; font-size: 13.5px;
+    font-weight: 700; color: var(--accent); text-decoration: none;
+  }
+  .lexa-icon-close {
+    width: 34px; height: 34px; border-radius: 999px; border: 0;
+    background: var(--surface-soft); color: var(--text-muted); font-size: 18px;
+    font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+
+  /* ── Persistent Floating Saved Review Tray ── */
+  .lexa-tray {
+    position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 60; max-width: 560px; margin: 0 auto;
+    border-radius: 24px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(17,17,19,0.92); color: #FFFFFF;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.34);
+  }
+  .lexa-tray-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px 8px 14px;
+  }
+  .lexa-tray-toggle {
+    display: flex; align-items: center; gap: 8px; border: 0; background: transparent;
+    color: inherit; cursor: pointer; text-align: left; flex: 1; min-width: 0;
+  }
+  .lexa-tray-dot { width: 8px; height: 8px; border-radius: 999px; background: #E62236; flex-shrink: 0; }
+  .lexa-tray-toggle strong { font-size: 13.5px; white-space: nowrap; }
+  .lexa-tray-hint { font-size: 12px; color: rgba(255,255,255,0.68); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lexa-tray-cta {
+    padding: 8px 14px; border-radius: 999px; background: #E62236; color: #FFFFFF;
+    font-size: 12.5px; font-weight: 800; text-decoration: none; white-space: nowrap;
+  }
+  .lexa-tray-drawer {
+    padding: 14px 16px 16px; border-top: 1px solid rgba(255,255,255,0.12);
+    max-height: 60vh; overflow-y: auto;
+  }
+  .lexa-tray-drawer-head { display: flex; justify-content: space-between; gap: 10px; }
+  .lexa-tray-drawer-head strong { font-size: 15px; }
+  .lexa-tray-drawer-head p { margin: 4px 0 0; font-size: 12.5px; color: rgba(255,255,255,0.7); }
+  .lexa-tray-items { display: grid; gap: 6px; margin: 12px 0; }
+  .lexa-tray-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.08);
+  }
+  .lexa-tray-item a, .lexa-tray-item strong { font-size: 13.5px; font-weight: 700; color: #FFFFFF; text-decoration: none; }
+  .lexa-tray-item span { display: block; font-size: 12px; color: rgba(255,255,255,0.72); }
+  .lexa-tray-rm { border: 0; background: transparent; color: rgba(255,255,255,0.6); font-size: 16px; cursor: pointer; padding: 4px 8px; }
+  .lexa-tray-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lexa-tray-actions .btn-secondary { background: rgba(255,255,255,0.12); color: #FFFFFF; }
+  @media (max-width: 520px) { .lexa-tray-hint { display: none; } .lexa-tray-actions { grid-template-columns: 1fr; } }
 `;
 
 const THEME_BOOT_SCRIPT = `
@@ -596,9 +892,16 @@ export function renderPageShell(options: PageShellOptions): string {
   const nextLink = options.nextUrl ? `<link rel="next" href="${escapeHtml(options.nextUrl)}">` : "";
 
   const homeHref = `/${options.uiLocale}/`;
+  const phrasesLabel = ja ? "フレーズ辞書" : "Phrases";
+  const tryLabel = ja ? "30秒体験" : "Try";
   const decksLabel = ja ? "みんなの単語帳" : "Decks";
-  const homeLabel = ja ? "ホーム" : "Home";
+  const guidesLabel = ja ? "ガイド" : "Guides";
   const appStoreLabel = ja ? "App Store" : "Get LEXA";
+  const headerCtaUrl = appStoreCampaignUrl(
+    `web_header_${options.uiLocale}`,
+    APP_STORE_URL,
+    options.providerToken,
+  );
   const tagline = ja
     ? "必要なのは、スクロールだけ。動画×記憶アルゴリズムのiPhone語学アプリ。"
     : "All you need is scrolling. Video-powered FSRS vocabulary on iPhone.";
@@ -643,14 +946,15 @@ export function renderPageShell(options: PageShellOptions): string {
         <span>LEXA</span>
       </a>
       <nav class="header-nav" aria-label="Primary">
-        <a href="${homeHref}" class="hide-xs">${homeLabel}</a>
+        <a href="/phrases/en-ja">${phrasesLabel}</a>
+        <a href="/${options.uiLocale}/try/" class="hide-xs">${tryLabel}</a>
         <a href="/decks">${decksLabel}</a>
-        <a href="/${options.uiLocale}/support/" class="hide-xs">${supportLabel}</a>
+        <a href="/${options.uiLocale}/guides/" class="hide-xs">${guidesLabel}</a>
       </nav>
       <div class="header-actions">
         ${options.bodyClass === "learn" ? "" : `<button type="button" id="lexa-locale-toggle" class="header-pill-btn" data-next-locale="${otherLocale}">${otherLocaleLabel}</button>`}
         <button type="button" id="lexa-theme-toggle" class="header-pill-btn" aria-label="Toggle theme">Dark</button>
-        <a href="${APP_STORE_URL}" class="header-cta">${appStoreLabel}</a>
+        <a href="${escapeHtml(headerCtaUrl)}" class="header-cta">${appStoreLabel}</a>
       </div>
     </div>
   </header>
@@ -669,8 +973,11 @@ export function renderPageShell(options: PageShellOptions): string {
         <p style="margin:8px 0 0;font-size:13px;color:var(--text-muted);max-width:420px;">${escapeHtml(tagline)}</p>
       </div>
       <nav class="footer-links" aria-label="Footer">
-        ${ja ? '<a href="/learn">英会話レッスン</a>' : ""}
+        <a href="/phrases/en-ja">${phrasesLabel}</a>
+        <a href="/scenes/en-ja">${ja ? "動画シーン" : "Scenes"}</a>
+        <a href="/${options.uiLocale}/try/">${tryLabel}</a>
         <a href="/decks">${decksLabel}</a>
+        <a href="/${options.uiLocale}/guides/">${guidesLabel}</a>
         <a href="/${options.uiLocale}/privacy/">${privacyLabel}</a>
         <a href="/${options.uiLocale}/terms/">${termsLabel}</a>
         <a href="/${options.uiLocale}/support/">${supportLabel}</a>

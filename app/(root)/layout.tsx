@@ -52,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             strategy="afterInteractive"
           />
         ) : null}
+        <Script src="/store-click.js" strategy="afterInteractive" />
       </body>
     </html>
   );

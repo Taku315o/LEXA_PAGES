@@ -1,0 +1,1121 @@
+(() => {
+  "use strict";
+
+  const STORAGE_SAVED = "lexa.web.saved.v1";
+  const STORAGE_RECENT = "lexa.web.recent.v1";
+  const STORAGE_SUB_MODE = "lexa.web.submode.v1";
+  const detectedPt = (() => {
+    try {
+      const href = document
+        .querySelector('.header-cta[href*="apps.apple.com"]')
+        ?.getAttribute("href");
+      return (href && new URL(href).searchParams.get("pt")) || "128819273";
+    } catch {
+      return "128819273";
+    }
+  })();
+  const DEFAULT_APP_STORE = `https://apps.apple.com/app/id6772115459?pt=${encodeURIComponent(detectedPt)}&ct=web_saved_tray&mt=8`;
+
+  const pageEl = document.querySelector("[data-lexa-page]");
+  const pageSlug = pageEl?.dataset.lexaPage || "";
+  const uiLocale = document.documentElement.lang?.toLowerCase().startsWith("en") ? "en" : "ja";
+  const ja = uiLocale === "ja";
+
+  function track(eventName, slugOverride) {
+    if (navigator.globalPrivacyControl || navigator.doNotTrack === "1") return;
+    const slug = slugOverride || pageSlug || "hub";
+    fetch(`/events/learn/${encodeURIComponent(eventName)}/${encodeURIComponent(slug)}`, {
+      method: "POST",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      keepalive: true,
+    }).catch(() => {});
+  }
+
+  // ── Web Speech API helper ──────────────────────────────────────────────
+  function speak(text, lang = "en-US", rate = 0.92) {
+    if (!text || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+      return false;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text).replace(/[→/]/g, ". "));
+      u.lang = lang;
+      u.rate = rate;
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // ── Local Storage Review Tray ──────────────────────────────────────────
+  function readList(key) {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeList(key, items) {
+    try {
+      localStorage.setItem(key, JSON.stringify(items));
+    } catch {
+      // Storage may be unavailable in private browsing modes.
+    }
+  }
+
+  function getSaved() {
+    return readList(STORAGE_SAVED).filter((x) => x && typeof x.term === "string");
+  }
+
+  function isSaved(term) {
+    const key = String(term || "").trim().toLowerCase();
+    return getSaved().some((x) => String(x.term || "").trim().toLowerCase() === key);
+  }
+
+  function toggleSavedItem(item) {
+    const term = String(item?.term || "").trim();
+    if (!term) return false;
+    const key = term.toLowerCase();
+    const list = getSaved();
+    const exists = list.some((x) => String(x.term || "").trim().toLowerCase() === key);
+    const next = exists
+      ? list.filter((x) => String(x.term || "").trim().toLowerCase() !== key)
+      : [
+          {
+            slug: item.slug || "",
+            term,
+            meaning: item.meaning || "",
+            en: item.en || "",
+            ja: item.ja || "",
+            deckId: item.deckId || "",
+          },
+          ...list,
+        ].slice(0, 60);
+    writeList(STORAGE_SAVED, next);
+    if (!exists) track("bookmark_added");
+    syncSaveButtons();
+    renderReviewTray();
+    return !exists;
+  }
+
+  function addSavedItem(item) {
+    if (!isSaved(item.term)) toggleSavedItem(item);
+  }
+
+  function exportCsv(rows, filename) {
+    const lines = rows.map((row) =>
+      row.map((val) => `"${String(val ?? "").replaceAll('"', '""')}"`).join(","),
+    );
+    const csv = "\uFEFFterm,meaning,example,example_translation\r\n" + lines.join("\r\n") + "\r\n";
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    link.download = filename || `LEXA-${pageSlug || "saved"}.csv`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    track("csv_requested");
+  }
+
+  function syncSaveButtons() {
+    document.querySelectorAll("[data-save-term]").forEach((btn) => {
+      const saved = isSaved(btn.dataset.saveTerm);
+      btn.setAttribute("aria-pressed", String(saved));
+      btn.classList.toggle("is-saved", saved);
+      const label = btn.querySelector("[data-save-label]") || btn;
+      if (btn.dataset.saveShort === "1") {
+        label.textContent = saved ? (ja ? "★ 保存済" : "★ Saved") : ja ? "＋ 保存" : "+ Save";
+      } else {
+        label.textContent = saved
+          ? ja
+            ? "★ 復習トレイに保存済"
+            : "★ Saved to tray"
+          : ja
+            ? "＋ 復習トレイに保存"
+            : "+ Save to review tray";
+      }
+    });
+  }
+
+  function ensureTrayDom() {
+    let tray = document.getElementById("lexa-review-tray");
+    if (tray) return tray;
+    tray = document.createElement("div");
+    tray.id = "lexa-review-tray";
+    tray.className = "lexa-tray";
+    tray.hidden = true;
+    tray.innerHTML = `
+      <div class="lexa-tray-bar">
+        <button type="button" class="lexa-tray-toggle" id="lexa-tray-toggle" aria-expanded="false">
+          <span class="lexa-tray-dot" aria-hidden="true"></span>
+          <strong id="lexa-tray-count"></strong>
+          <span class="lexa-tray-hint">${ja ? "忘れる前にiPhoneで復習" : "Review in LEXA on iPhone"}</span>
+        </button>
+        <a class="lexa-tray-cta" id="lexa-tray-cta" href="${DEFAULT_APP_STORE}">${ja ? "アプリで続ける →" : "Open app →"}</a>
+      </div>
+      <div class="lexa-tray-drawer" id="lexa-tray-drawer" hidden>
+        <div class="lexa-tray-drawer-head">
+          <div>
+            <strong>${ja ? "保存した表現トレイ" : "Your saved review tray"}</strong>
+            <p>${ja ? "出会った動画シーンごと、iPhone版LEXAのFSRSとSNSロック解除クイズで復習できます。" : "Bring these expressions into LEXA on iPhone to review with FSRS and Screen Time unlock quizzes."}</p>
+          </div>
+          <button type="button" class="lexa-icon-close" id="lexa-tray-close" aria-label="${ja ? "閉じる" : "Close"}">×</button>
+        </div>
+        <div class="lexa-tray-items" id="lexa-tray-items"></div>
+        <div class="lexa-tray-actions">
+          <a class="btn btn-primary" id="lexa-tray-open-deck" href="${DEFAULT_APP_STORE}">${ja ? "App StoreでLEXAを入手（無料）" : "Get LEXA on App Store (Free)"}</a>
+          <a class="btn btn-secondary" id="lexa-tray-deep" href="" hidden>${ja ? "関連デッキをアプリで開く" : "Open deck in LEXA"}</a>
+          <button type="button" class="btn btn-secondary" id="lexa-tray-csv">${ja ? "CSVで保存" : "Export CSV"}</button>
+          <button type="button" class="btn btn-secondary" id="lexa-tray-copy">${ja ? "一覧をコピー" : "Copy list"}</button>
+        </div>
+      </div>
+    `;
+    document.body.append(tray);
+
+    const drawer = tray.querySelector("#lexa-tray-drawer");
+    const toggleBtn = tray.querySelector("#lexa-tray-toggle");
+    const closeBtn = tray.querySelector("#lexa-tray-close");
+    toggleBtn?.addEventListener("click", () => {
+      const opening = drawer.hidden;
+      drawer.hidden = !opening;
+      toggleBtn.setAttribute("aria-expanded", String(opening));
+      if (opening) track("handoff_opened");
+    });
+    closeBtn?.addEventListener("click", () => {
+      drawer.hidden = true;
+      toggleBtn?.setAttribute("aria-expanded", "false");
+    });
+    tray.querySelector("#lexa-tray-csv")?.addEventListener("click", () => {
+      const items = getSaved();
+      if (!items.length) return;
+      exportCsv(
+        items.map((x) => [x.term, x.meaning, x.en, x.ja]),
+        "LEXA-saved-phrases.csv",
+      );
+    });
+    tray.querySelector("#lexa-tray-copy")?.addEventListener("click", async (e) => {
+      const items = getSaved();
+      if (!items.length) return;
+      const text = items.map((x) => `${x.term} — ${x.meaning}`).join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        e.currentTarget.textContent = ja ? "コピーしました" : "Copied";
+        setTimeout(() => {
+          e.currentTarget.textContent = ja ? "一覧をコピー" : "Copy list";
+        }, 2000);
+      } catch {
+        // Ignore clipboard errors.
+      }
+    });
+    return tray;
+  }
+
+  function renderReviewTray() {
+    const items = getSaved();
+    const tray = ensureTrayDom();
+    if (!items.length) {
+      tray.hidden = true;
+      return;
+    }
+    tray.hidden = false;
+    tray.querySelector("#lexa-tray-count").textContent = ja
+      ? `保存中 ${items.length}語`
+      : `${items.length} saved`;
+
+    const firstDeck = items.find((x) => x.deckId)?.deckId || "";
+    const deepLink = tray.querySelector("#lexa-tray-deep");
+    if (firstDeck) {
+      deepLink.href = `lexa://d/${firstDeck}`;
+      deepLink.hidden = false;
+    } else {
+      deepLink.hidden = true;
+    }
+
+    const listEl = tray.querySelector("#lexa-tray-items");
+    listEl.replaceChildren();
+    for (const item of items.slice(0, 12)) {
+      const row = document.createElement("div");
+      row.className = "lexa-tray-item";
+      const main = document.createElement("div");
+      const title = item.slug
+        ? Object.assign(document.createElement("a"), {
+            href: `/phrases/en-ja/${item.slug}`,
+            textContent: item.term,
+          })
+        : Object.assign(document.createElement("strong"), { textContent: item.term });
+      const mean = document.createElement("span");
+      mean.textContent = item.meaning;
+      main.append(title, mean);
+
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "lexa-tray-rm";
+      rm.textContent = "×";
+      rm.setAttribute("aria-label", ja ? `${item.term} を削除` : `Remove ${item.term}`);
+      rm.addEventListener("click", () => toggleSavedItem(item));
+
+      row.append(main, rm);
+      listEl.append(row);
+    }
+  }
+
+  // ── Word Dictionary Bottom Sheet ───────────────────────────────────────
+  let wordSheetEl = null;
+  let activePlayerPauseFn = null;
+
+  function ensureWordSheet() {
+    if (wordSheetEl) return wordSheetEl;
+    const dlg = document.createElement("dialog");
+    dlg.id = "lexa-word-sheet";
+    dlg.className = "lexa-word-sheet";
+    dlg.innerHTML = `
+      <div class="lexa-ws-head">
+        <div class="lexa-ws-title-group">
+          <strong id="lexa-ws-term"></strong>
+          <span id="lexa-ws-meta" class="lexa-ws-meta"></span>
+        </div>
+        <button type="button" class="lexa-icon-close" id="lexa-ws-close" aria-label="${ja ? "閉じる" : "Close"}">×</button>
+      </div>
+      <p id="lexa-ws-gloss" class="lexa-ws-gloss"></p>
+      <div class="lexa-ws-actions">
+        <button type="button" class="btn btn-secondary" id="lexa-ws-speak">🔊 ${ja ? "発音を聞く" : "Pronounce"}</button>
+        <button type="button" class="btn btn-primary" id="lexa-ws-save">＋ ${ja ? "復習トレイに保存" : "Save"}</button>
+      </div>
+      <a id="lexa-ws-link" class="lexa-ws-link" hidden>${ja ? "詳しいニュアンス解説と別シーンを見る →" : "See full nuance & scenes →"}</a>
+    `;
+    document.body.append(dlg);
+    dlg.querySelector("#lexa-ws-close")?.addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+    wordSheetEl = dlg;
+    return dlg;
+  }
+
+  function openWordSheet(info) {
+    if (typeof activePlayerPauseFn === "function") activePlayerPauseFn();
+    track("word_tapped");
+    const dlg = ensureWordSheet();
+    dlg.querySelector("#lexa-ws-term").textContent = info.surface;
+    const metaParts = [];
+    if (info.headword && info.headword.toLowerCase() !== info.surface.toLowerCase()) {
+      metaParts.push(info.headword);
+    }
+    if (info.pos) metaParts.push(info.pos.toUpperCase());
+    const metaEl = dlg.querySelector("#lexa-ws-meta");
+    metaEl.textContent = metaParts.join(" · ");
+    metaEl.hidden = metaParts.length === 0;
+    dlg.querySelector("#lexa-ws-gloss").textContent =
+      info.gloss || (ja ? "文脈の意味は字幕全体の訳をご確認ください。" : "Check the line translation for context.");
+
+    const speakBtn = dlg.querySelector("#lexa-ws-speak");
+    speakBtn.onclick = () => {
+      speak(info.headword || info.surface, "en-US", 0.9);
+      track("audio_requested");
+    };
+
+    const saveBtn = dlg.querySelector("#lexa-ws-save");
+    const syncSheetSave = () => {
+      const saved = isSaved(info.headword || info.surface);
+      saveBtn.textContent = saved
+        ? ja
+          ? "★ 保存済み"
+          : "★ Saved"
+        : ja
+          ? "＋ 復習トレイに保存"
+          : "+ Save";
+    };
+    syncSheetSave();
+    saveBtn.onclick = () => {
+      toggleSavedItem({
+        slug: info.phraseSlug || "",
+        term: info.headword || info.surface,
+        meaning: info.gloss || "",
+        en: info.en || "",
+        ja: info.ja || "",
+        deckId: info.deckId || "",
+      });
+      syncSheetSave();
+    };
+
+    const linkEl = dlg.querySelector("#lexa-ws-link");
+    if (info.phraseHref) {
+      linkEl.href = info.phraseHref;
+      linkEl.hidden = false;
+    } else {
+      linkEl.hidden = true;
+    }
+
+    if (typeof dlg.showModal === "function") dlg.showModal();
+  }
+
+  // ── YouTube IFrame JS API loader ───────────────────────────────────────
+  let ytApiPromise = null;
+  function loadYouTubeApi() {
+    if (window.YT && typeof window.YT.Player === "function") {
+      return Promise.resolve(window.YT);
+    }
+    if (ytApiPromise) return ytApiPromise;
+    ytApiPromise = new Promise((resolve, reject) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        if (typeof prev === "function") prev();
+        resolve(window.YT);
+      };
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      tag.async = true;
+      tag.onerror = () => reject(new Error("YouTube API failed"));
+      document.head.append(tag);
+    });
+    return ytApiPromise;
+  }
+
+  // ── Subtitle Token Renderer ────────────────────────────────────────────
+  function renderTokenSpans(container, tokens, fallbackText, ctx) {
+    container.replaceChildren();
+    if (!Array.isArray(tokens) || tokens.length === 0) {
+      container.textContent = fallbackText || "";
+      return [];
+    }
+    const spans = [];
+    const targetNorm = (ctx.targetTerm || "").trim().toLowerCase();
+    tokens.forEach((tok, idx) => {
+      const [surface, s, e, gloss, rawHeadword, pos, pre, post] = tok;
+      const headword = rawHeadword || surface;
+      if (pre) container.append(document.createTextNode(pre));
+      else if (idx > 0) container.append(document.createTextNode(" "));
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lexa-tok";
+      if (targetNorm && targetNorm.split(/\s+/).includes(surface.toLowerCase())) {
+        btn.classList.add("is-target");
+      }
+      btn.textContent = surface;
+      btn.dataset.s = String(s);
+      btn.dataset.e = String(e);
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openWordSheet({
+          surface,
+          headword,
+          pos,
+          gloss,
+          en: ctx.en,
+          ja: ctx.ja,
+          deckId: ctx.deckId,
+          phraseSlug: ctx.phraseSlug,
+          phraseHref: ctx.phraseHref,
+        });
+      });
+      container.append(btn);
+      spans.push({ el: btn, s: Number(s), e: Number(e) });
+      if (post) container.append(document.createTextNode(post));
+    });
+    return spans;
+  }
+
+  // ── Main Phrase / Scene Loop Player ────────────────────────────────────
+  function initPlayerRoot(root) {
+    if (root.dataset.lexaInit === "1") return;
+    root.dataset.lexaInit = "1";
+
+    const dataScript = root.querySelector("script.lexa-player-data");
+    if (!dataScript) return;
+    let payload;
+    try {
+      payload = JSON.parse(dataScript.textContent || "{}");
+    } catch {
+      return;
+    }
+    const scenes = Array.isArray(payload.scenes) ? payload.scenes : [];
+    if (!scenes.length) return;
+
+    let activeIdx = 0;
+    let loopOn = true;
+    let slowOn = false;
+    let subMode = "both";
+    try {
+      const savedMode = localStorage.getItem(STORAGE_SUB_MODE);
+      if (savedMode === "both" || savedMode === "en" || savedMode === "off") subMode = savedMode;
+    } catch {}
+
+    let ytPlayer = null;
+    let pollTimer = null;
+    let loopCount = 0;
+    let reportedLoop = false;
+    let tokenEls = [];
+    let currentLineStart = scenes[0].lineStart;
+    let currentLineEnd = scenes[0].lineEnd;
+    let fullSceneMode = false;
+
+    const stage = root.querySelector(".lexa-stage");
+    const facade = root.querySelector(".lexa-facade");
+    const mount = root.querySelector(".lexa-yt-mount");
+    const subWrap = root.querySelector(".lexa-sub-wrap");
+    const enEl = root.querySelector(".lexa-sub-en");
+    const jaEl = root.querySelector(".lexa-sub-ja");
+    const sourceEl = root.querySelector(".lexa-source-line");
+    const replayBadge = root.querySelector(".lexa-replay-overlay");
+    const fallbackEl = root.querySelector(".lexa-player-fallback");
+
+    const loopBtn = root.querySelector("[data-ctrl-loop]");
+    const replayBtn = root.querySelector("[data-ctrl-replay]");
+    const speedBtn = root.querySelector("[data-ctrl-speed]");
+    const subBtn = root.querySelector("[data-ctrl-sub]");
+    const fullBtn = root.querySelector("[data-ctrl-full]");
+    const sceneTabs = Array.from(root.querySelectorAll("[data-scene-idx]"));
+    const lineRows = Array.from(document.querySelectorAll(`[data-player-id="${root.id}"] [data-line-idx], .lexa-transcript-row[data-line-idx]`));
+
+    function applySubMode() {
+      if (!subWrap) return;
+      subWrap.classList.toggle("is-en-only", subMode === "en");
+      subWrap.classList.toggle("is-hidden-subs", subMode === "off");
+      if (subBtn) {
+        subBtn.textContent =
+          subMode === "both"
+            ? ja
+              ? "字幕: 日英"
+              : "Subs: Both"
+            : subMode === "en"
+              ? ja
+                ? "字幕: 英語のみ"
+                : "Subs: EN"
+              : ja
+                ? "字幕: OFF"
+                : "Subs: Off";
+      }
+    }
+
+    function updateSceneUI(scene, overrideLine) {
+      const line = overrideLine || scene;
+      currentLineStart = Number(line.lineStart ?? line.s ?? scene.lineStart);
+      currentLineEnd = Number(line.lineEnd ?? line.e ?? scene.lineEnd);
+      tokenEls = renderTokenSpans(enEl, line.tokens || [], line.en || "", {
+        targetTerm: payload.targetTerm || "",
+        en: line.en || "",
+        ja: line.ja || "",
+        deckId: payload.deckId || "",
+        phraseSlug: payload.phraseSlug || "",
+        phraseHref: payload.phraseHref || "",
+      });
+      if (jaEl) jaEl.textContent = line.ja || "";
+      if (sourceEl) {
+        const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(scene.videoId)}&t=${Math.floor(currentLineStart)}s`;
+        const channel = scene.channel || "YouTube";
+        sourceEl.replaceChildren();
+        const span = document.createElement("span");
+        span.textContent = `${ja ? "出典" : "Source"}: ${channel}`;
+        const link = document.createElement("a");
+        link.href = watchUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = ja ? "YouTubeで元動画を見る ↗" : "Watch on YouTube ↗";
+        sourceEl.append(span, document.createTextNode(" · "), link);
+      }
+      if (scene.sceneSlug) {
+        const linkWrap = root.querySelector(".lexa-full-scene-link");
+        if (linkWrap) {
+          linkWrap.href = `/scenes/en-ja/${scene.sceneSlug}`;
+          linkWrap.hidden = false;
+        }
+      }
+      sceneTabs.forEach((t, i) => {
+        const active = i === activeIdx;
+        t.classList.toggle("is-active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      if (stage) {
+        stage.dataset.orientation = scene.orientation || "landscape";
+      }
+      if (facade) {
+        const img = facade.querySelector("img");
+        if (img) img.src = `https://i.ytimg.com/vi/${encodeURIComponent(scene.videoId)}/hqdefault.jpg`;
+      }
+      loopCount = 0;
+    }
+
+    function stopPoll() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function startPoll() {
+      stopPoll();
+      pollTimer = setInterval(() => {
+        if (!ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+        let t = 0;
+        try {
+          t = ytPlayer.getCurrentTime();
+        } catch {
+          return;
+        }
+
+        // Word-level active highlight.
+        for (const item of tokenEls) {
+          const active = t >= item.s - 0.04 && t <= item.e + 0.07;
+          item.el.classList.toggle("is-spoken", active);
+        }
+
+        // Full scene mode syncs active transcript line.
+        if (fullSceneMode && Array.isArray(scenes[activeIdx].lines)) {
+          const lines = scenes[activeIdx].lines;
+          const curIdx = lines.findIndex((ln) => t >= ln.s - 0.15 && t <= ln.e + 0.2);
+          if (curIdx >= 0) {
+            const ln = lines[curIdx];
+            lineRows.forEach((r, i) => r.classList.toggle("is-playing", i === curIdx));
+            if (enEl && enEl.dataset.activeLine !== String(curIdx)) {
+              enEl.dataset.activeLine = String(curIdx);
+              tokenEls = renderTokenSpans(enEl, ln.tokens || [], ln.en || "", {
+                en: ln.en,
+                ja: ln.ja,
+                deckId: payload.deckId || "",
+              });
+              if (jaEl) jaEl.textContent = ln.ja || "";
+            }
+          }
+        }
+
+        // Seek 120ms before segment end so YouTube never shows related-video overlays.
+        const endBound = fullSceneMode ? Number(scenes[activeIdx].clipEnd) : currentLineEnd;
+        const startBound = fullSceneMode ? Number(scenes[activeIdx].clipStart) : currentLineStart;
+        if (endBound > startBound && t >= endBound - 0.12) {
+          if (loopOn) {
+            ytPlayer.seekTo(startBound, true);
+            loopCount++;
+            if (loopCount >= 2 && !reportedLoop) {
+              reportedLoop = true;
+              track("clip_looped");
+            }
+          } else {
+            ytPlayer.pauseVideo();
+            if (replayBadge) replayBadge.hidden = false;
+            stopPoll();
+          }
+        }
+      }, 45);
+    }
+
+    function showFallback(scene) {
+      stopPoll();
+      if (fallbackEl) {
+        fallbackEl.hidden = false;
+        const watch = fallbackEl.querySelector("[data-fallback-watch]");
+        if (watch) watch.href = `https://www.youtube.com/watch?v=${encodeURIComponent(scene.videoId)}&t=${Math.floor(currentLineStart)}s`;
+        const tts = fallbackEl.querySelector("[data-fallback-tts]");
+        if (tts) tts.onclick = () => speak(enEl?.textContent || scene.en, "en-US", slowOn ? 0.72 : 0.92);
+      }
+      if (facade) facade.hidden = true;
+    }
+
+    async function bootAndPlay(seekToStart = true) {
+      const scene = scenes[activeIdx];
+      if (!scene) return;
+      if (replayBadge) replayBadge.hidden = true;
+      if (fallbackEl) fallbackEl.hidden = true;
+      if (facade) facade.hidden = true;
+      track("scene_requested");
+
+      activePlayerPauseFn = () => {
+        try {
+          ytPlayer?.pauseVideo?.();
+        } catch {}
+      };
+
+      const startSec = fullSceneMode ? Number(scene.clipStart) : currentLineStart;
+      if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+        if (ytPlayer.getVideoData?.()?.video_id === scene.videoId) {
+          if (seekToStart) ytPlayer.seekTo(startSec, true);
+          ytPlayer.playVideo();
+        } else {
+          ytPlayer.loadVideoById({ videoId: scene.videoId, startSeconds: startSec });
+        }
+        try {
+          ytPlayer.setPlaybackRate(slowOn ? 0.75 : 1);
+        } catch {}
+        startPoll();
+        return;
+      }
+
+      try {
+        const YT = await loadYouTubeApi();
+        ytPlayer = new YT.Player(mount, {
+          host: "https://www.youtube-nocookie.com",
+          videoId: scene.videoId,
+          playerVars: {
+            autoplay: 1,
+            controls: 1,
+            rel: 0,
+            modestbranding: 1,
+            playsinline: 1,
+            iv_load_policy: 3,
+            start: Math.floor(startSec),
+          },
+          events: {
+            onReady(ev) {
+              try {
+                ev.target.setPlaybackRate(slowOn ? 0.75 : 1);
+                ev.target.seekTo(startSec, true);
+                ev.target.playVideo();
+              } catch {}
+              startPoll();
+            },
+            onStateChange(ev) {
+              if (ev.data === YT.PlayerState.PLAYING) {
+                if (replayBadge) replayBadge.hidden = true;
+                startPoll();
+              } else if (ev.data === YT.PlayerState.ENDED) {
+                if (loopOn) {
+                  ev.target.seekTo(startSec, true);
+                  ev.target.playVideo();
+                } else {
+                  stopPoll();
+                  if (replayBadge) replayBadge.hidden = false;
+                }
+              } else {
+                stopPoll();
+              }
+            },
+            onError() {
+              showFallback(scene);
+            },
+          },
+        });
+      } catch {
+        showFallback(scene);
+      }
+    }
+
+    // Bind controls
+    facade?.addEventListener("click", () => bootAndPlay(true));
+    replayBadge?.addEventListener("click", () => bootAndPlay(true));
+    replayBtn?.addEventListener("click", () => bootAndPlay(true));
+
+    loopBtn?.addEventListener("click", () => {
+      loopOn = !loopOn;
+      loopBtn.setAttribute("aria-pressed", String(loopOn));
+      loopBtn.classList.toggle("is-active", loopOn);
+      loopBtn.textContent = loopOn
+        ? ja
+          ? "🔁 ループ ON"
+          : "🔁 Loop ON"
+        : ja
+          ? "🔁 ループ OFF"
+          : "🔁 Loop OFF";
+    });
+
+    speedBtn?.addEventListener("click", () => {
+      slowOn = !slowOn;
+      speedBtn.setAttribute("aria-pressed", String(slowOn));
+      speedBtn.classList.toggle("is-active", slowOn);
+      speedBtn.textContent = slowOn ? "🐢 0.75x" : "1.0x";
+      try {
+        ytPlayer?.setPlaybackRate?.(slowOn ? 0.75 : 1);
+      } catch {}
+      track("speed_toggled");
+    });
+
+    subBtn?.addEventListener("click", () => {
+      subMode = subMode === "both" ? "en" : subMode === "en" ? "off" : "both";
+      try {
+        localStorage.setItem(STORAGE_SUB_MODE, subMode);
+      } catch {}
+      applySubMode();
+    });
+
+    fullBtn?.addEventListener("click", () => {
+      fullSceneMode = !fullSceneMode;
+      fullBtn.setAttribute("aria-pressed", String(fullSceneMode));
+      fullBtn.classList.toggle("is-active", fullSceneMode);
+      if (enEl) delete enEl.dataset.activeLine;
+      bootAndPlay(true);
+    });
+
+    sceneTabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => {
+        activeIdx = idx;
+        fullSceneMode = false;
+        updateSceneUI(scenes[idx]);
+        if (ytPlayer) bootAndPlay(true);
+      });
+    });
+
+    lineRows.forEach((row) => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest?.("a, .lexa-tok")) return;
+        const idx = Number(row.dataset.lineIdx);
+        const lines = scenes[activeIdx].lines || [];
+        const line = lines[idx];
+        if (!line) return;
+        fullSceneMode = false;
+        if (fullBtn) {
+          fullBtn.setAttribute("aria-pressed", "false");
+          fullBtn.classList.remove("is-active");
+        }
+        lineRows.forEach((r, i) => r.classList.toggle("is-playing", i === idx));
+        updateSceneUI(scenes[activeIdx], {
+          lineStart: Math.max(scenes[activeIdx].clipStart, line.s - 0.12),
+          lineEnd: Math.min(scenes[activeIdx].clipEnd, line.e + 0.22),
+          en: line.en,
+          ja: line.ja,
+          tokens: line.tokens,
+        });
+        bootAndPlay(true);
+      });
+    });
+
+    updateSceneUI(scenes[0]);
+    applySubMode();
+  }
+
+  // ── Inline 1-Question Practice Check ───────────────────────────────────
+  function initPractice() {
+    const panel = document.getElementById("check");
+    const dataEl = document.getElementById("practice-data");
+    if (!panel || !dataEl) return;
+    const optsWrap = document.getElementById("options");
+    const feedback = document.getElementById("feedback");
+    if (!optsWrap || !feedback) return;
+
+    const { answer, wrong, note, saveItem } = JSON.parse(dataEl.textContent || "{}");
+    const all = [answer, ...(Array.isArray(wrong) ? wrong : [])].filter(Boolean);
+    // Fisher-Yates shuffle
+    for (let i = all.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [all[i], all[j]] = [all[j], all[i]];
+    }
+    optsWrap.replaceChildren();
+    all.forEach((val) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "lexa-choice";
+      btn.textContent = val;
+      btn.addEventListener("click", () => {
+        optsWrap.querySelectorAll("button").forEach((b) => {
+          b.disabled = true;
+          if (b.textContent === answer) b.classList.add("is-correct");
+        });
+        const ok = val === answer;
+        btn.classList.toggle("is-wrong", !ok);
+        feedback.textContent = (ok ? (ja ? "正解！ " : "Correct! ") : ja ? `正解は「${answer}」。 ` : `Answer: ${answer}. `) + (note || "");
+        if (saveItem && !ok) {
+          addSavedItem(saveItem);
+        }
+        track("practice_answered");
+      });
+      optsWrap.append(btn);
+    });
+    panel.hidden = false;
+  }
+
+  // ── 15-Question Phrase Diagnostic Quiz ─────────────────────────────────
+  function initDiagnosticQuiz() {
+    const startBtn = document.getElementById("start-quiz");
+    const dataEl = document.getElementById("quiz-cards-data");
+    const box = document.getElementById("quiz-stage");
+    if (!startBtn || !dataEl || !box) return;
+
+    const cards = JSON.parse(dataEl.textContent || "[]");
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function runQuiz() {
+      track("quiz_started");
+      const groups = [0, 1, 2, 3, 4];
+      const byGroup = groups.flatMap((g) => shuffle(cards.filter((c) => c.group === g)).slice(0, 3));
+      const questions = byGroup.length >= 10 ? shuffle(byGroup) : shuffle(cards).slice(0, 15);
+      const missed = [];
+      let index = 0;
+
+      function next() {
+        box.replaceChildren();
+        if (index === questions.length) {
+          track("quiz_completed");
+          const score = index - missed.length;
+          const pct = Math.round((score / index) * 100);
+          const h2 = document.createElement("h2");
+          h2.textContent = ja ? `正答率 ${pct}%（${score} / ${index}）` : `Score: ${pct}% (${score} / ${index})`;
+          const p = document.createElement("p");
+          p.textContent = missed.length
+            ? ja
+              ? "間違えた表現を動画でもう一度聞き直しましょう。"
+              : "Review the expressions you missed with video loops."
+            : ja
+              ? "全問正解です！別の組み合わせにも挑戦できます。"
+              : "Perfect score! Try another round.";
+          box.append(h2, p);
+
+          if (missed.length) {
+            const list = document.createElement("div");
+            list.className = "lexa-quiz-missed";
+            for (const item of missed) {
+              const a = document.createElement("a");
+              a.href = `/phrases/en-ja/${item.slug}`;
+              a.innerHTML = "";
+              const strong = document.createElement("strong");
+              strong.textContent = item.term;
+              const span = document.createElement("span");
+              span.textContent = item.meaning;
+              a.append(strong, span);
+              list.append(a);
+            }
+            box.append(list);
+
+            const saveAll = document.createElement("button");
+            saveAll.type = "button";
+            saveAll.className = "btn btn-secondary";
+            saveAll.textContent = ja ? "間違えた表現をすべて復習トレイへ保存" : "Save missed phrases to tray";
+            saveAll.onclick = () => {
+              missed.forEach((m) =>
+                addSavedItem({
+                  slug: m.slug,
+                  term: m.term,
+                  meaning: m.meaning,
+                  en: m.en,
+                  ja: m.ja,
+                  deckId: m.deckId,
+                }),
+              );
+              saveAll.textContent = ja ? "✓ 保存しました" : "✓ Saved";
+              saveAll.disabled = true;
+            };
+            box.append(saveAll);
+          }
+
+          const retry = document.createElement("button");
+          retry.type = "button";
+          retry.className = "btn btn-primary";
+          retry.textContent = ja ? "もう一度挑戦する" : "Try again";
+          retry.onclick = runQuiz;
+          box.append(retry);
+          return;
+        }
+
+        const card = questions[index++];
+        const meta = document.createElement("div");
+        meta.className = "lexa-quiz-meta";
+        meta.textContent = `QUESTION ${index} / ${questions.length}`;
+        const prog = document.createElement("progress");
+        prog.max = questions.length;
+        prog.value = index;
+        const term = document.createElement("h2");
+        term.lang = "en";
+        term.textContent = card.term;
+        const ex = document.createElement("p");
+        ex.lang = "en";
+        ex.className = "lexa-quiz-example";
+        ex.textContent = card.en;
+        const opts = document.createElement("div");
+        opts.className = "lexa-quiz-options";
+        box.append(meta, prog, term, ex, opts);
+
+        const choices = shuffle([card.meaning, ...(card.wrong || [])]);
+        const buttons = choices.map((ans) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "lexa-choice";
+          b.textContent = ans;
+          b.onclick = () => {
+            buttons.forEach((other) => {
+              other.disabled = true;
+              if (other.textContent === card.meaning) other.classList.add("is-correct");
+            });
+            const ok = ans === card.meaning;
+            if (!ok) missed.push(card);
+            b.classList.toggle("is-wrong", !ok);
+            const res = document.createElement("strong");
+            res.className = "lexa-quiz-result";
+            res.textContent = (ok ? (ja ? "正解！ " : "Correct! ") : ja ? "正解は: " : "Answer: ") + card.meaning;
+            const note = document.createElement("p");
+            note.textContent = card.note || "";
+            const nextBtn = document.createElement("button");
+            nextBtn.type = "button";
+            nextBtn.className = "btn btn-primary";
+            nextBtn.textContent = index === questions.length ? (ja ? "結果を見る" : "See results") : ja ? "次の問題 →" : "Next →";
+            nextBtn.onclick = next;
+            box.append(res, note, nextBtn);
+          };
+          opts.append(b);
+          return b;
+        });
+      }
+      next();
+    }
+
+    startBtn.addEventListener("click", runQuiz);
+  }
+
+  // ── Hub Search / Filter / Recent History ───────────────────────────────
+  function initHubFinder() {
+    const search = document.getElementById("phrase-search");
+    if (!search) return;
+    const genreSel = document.getElementById("phrase-genre");
+    const levelSel = document.getElementById("phrase-level");
+    const multiOnly = document.getElementById("phrase-multi");
+    const resetBtn = document.getElementById("phrase-reset");
+    const matchOut = document.getElementById("phrase-matches");
+    const cards = Array.from(document.querySelectorAll("[data-phrase-card]"));
+    const norm = (s) => String(s || "").normalize("NFKC").toLowerCase().replaceAll("’", "'");
+
+    function applyFilter() {
+      const q = norm(search.value).trim();
+      const tokens = q ? q.split(/\s+/) : [];
+      const genre = genreSel?.value || "";
+      const level = levelSel?.value || "";
+      const onlyMulti = Boolean(multiOnly?.checked);
+      let visible = 0;
+
+      for (const card of cards) {
+        const hay = norm(card.dataset.search || card.textContent);
+        const genres = (card.dataset.genres || "").split(",");
+        const cardLv = card.dataset.level || "";
+        const clips = Number(card.dataset.clips || "0");
+        const ok =
+          tokens.every((t) => hay.includes(t)) &&
+          (!genre || genres.includes(genre)) &&
+          (!level || cardLv === level) &&
+          (!onlyMulti || clips >= 2);
+        card.hidden = !ok;
+        if (ok) visible++;
+      }
+
+      if (matchOut) {
+        matchOut.textContent = visible
+          ? ja
+            ? `${visible}件表示中`
+            : `${visible} phrases`
+          : ja
+            ? "該当する表現が見つかりません。"
+            : "No matching phrases.";
+      }
+    }
+
+    search.addEventListener("input", applyFilter);
+    genreSel?.addEventListener("change", applyFilter);
+    levelSel?.addEventListener("change", applyFilter);
+    multiOnly?.addEventListener("change", applyFilter);
+    resetBtn?.addEventListener("click", () => {
+      search.value = "";
+      if (genreSel) genreSel.value = "";
+      if (levelSel) levelSel.value = "";
+      if (multiOnly) multiOnly.checked = false;
+      applyFilter();
+      search.focus();
+    });
+    applyFilter();
+  }
+
+  function recordRecent() {
+    if (!pageSlug || pageSlug === "hub" || pageSlug === "quiz" || pageSlug === "try") return;
+    const h1 = document.querySelector("h1")?.textContent?.trim() || pageSlug;
+    const recent = readList(STORAGE_RECENT).filter((x) => x && x.href !== location.pathname);
+    recent.unshift({ href: location.pathname, title: h1.slice(0, 60) });
+    writeList(STORAGE_RECENT, recent.slice(0, 6));
+  }
+
+  function renderRecentHub() {
+    const wrap = document.getElementById("lexa-recent-wrap");
+    const box = document.getElementById("lexa-recent-links");
+    if (!wrap || !box) return;
+    const recent = readList(STORAGE_RECENT);
+    if (!recent.length) {
+      wrap.hidden = true;
+      return;
+    }
+    box.replaceChildren();
+    for (const r of recent) {
+      const a = document.createElement("a");
+      a.href = r.href;
+      a.className = "lexa-chip-link";
+      a.textContent = r.title;
+      box.append(a);
+    }
+    wrap.hidden = false;
+  }
+
+  // ── Global Bindings & Boot ─────────────────────────────────────────────
+  function boot() {
+    document.querySelectorAll(".lexa-player").forEach(initPlayerRoot);
+    document.querySelectorAll("[data-say-text]").forEach((btn) => {
+      if (!("speechSynthesis" in window)) return;
+      btn.hidden = false;
+      btn.addEventListener("click", () => {
+        speak(btn.dataset.sayText || "", btn.dataset.sayLang || "en-US", 0.9);
+        track("audio_requested");
+      });
+    });
+    document.querySelectorAll("[data-save-term]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        toggleSavedItem({
+          slug: btn.dataset.saveSlug || "",
+          term: btn.dataset.saveTerm || "",
+          meaning: btn.dataset.saveMeaning || "",
+          en: btn.dataset.saveEn || "",
+          ja: btn.dataset.saveJa || "",
+          deckId: btn.dataset.saveDeck || "",
+        });
+      });
+    });
+    document.querySelectorAll("[data-export-single]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        try {
+          const row = JSON.parse(btn.dataset.exportSingle || "[]");
+          exportCsv([row], `LEXA-${pageSlug || "phrase"}.csv`);
+        } catch {}
+      });
+    });
+    document.querySelectorAll("[data-deck-link]").forEach((a) => {
+      a.addEventListener("click", () => track("deck_clicked"));
+    });
+    document.querySelectorAll("details[data-track-translation]").forEach((d) => {
+      d.addEventListener("toggle", () => {
+        if (d.open) track("translation_revealed");
+      });
+    });
+
+    initPractice();
+    initDiagnosticQuiz();
+    initHubFinder();
+    recordRecent();
+    renderRecentHub();
+    syncSaveButtons();
+    renderReviewTray();
+
+    if (pageSlug && pageSlug !== "hub" && pageSlug !== "quiz") {
+      track("lesson_viewed");
+    }
+  }
+
+  window.LEXAPlayer = {
+    boot,
+    initPlayerRoot,
+    loadYouTubeApi,
+    speak,
+    addSavedItem,
+    toggleSavedItem,
+    getSaved,
+    syncSaveButtons,
+    renderReviewTray,
+    openWordSheet,
+    track,
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+})();

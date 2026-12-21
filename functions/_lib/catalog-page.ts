@@ -11,6 +11,7 @@ export interface CatalogPageOptions {
   query: string | null;
   uiLocale: "ja" | "en";
   siteUrl?: string;
+  providerToken?: string;
 }
 
 const JA_TABS = [
@@ -199,5 +200,6 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
     robots,
     jsonLd,
     bodyHtml,
+    providerToken: options.providerToken,
   });
 }
