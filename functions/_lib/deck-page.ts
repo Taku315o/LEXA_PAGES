@@ -18,6 +18,7 @@ import {
 } from "./html.ts";
 import {
   APP_STORE_URL,
+  appStoreCampaignUrl,
   CARDS_PER_PAGE,
   type DeckSummary,
   isIndexableDeck,
@@ -120,6 +121,7 @@ export function renderDeckPage(
     siteUrl?: string;
     uiLocale?: "ja" | "en";
     canonicalPath?: string;
+    providerToken?: string;
   } = {},
 ): string {
   const { preview, cards, isFullManifest } = payload;
@@ -212,6 +214,11 @@ export function renderDeckPage(
   ];
 
   const deepLink = `lexa://d/${preview.deck_id}`;
+  const deckStoreUrl = appStoreCampaignUrl(
+    `web_deck_${pairSlug.replace("-", "_")}`,
+    APP_STORE_URL,
+    options.providerToken,
+  );
   // Keep /d/<uuid> for sharing and troubleshooting so Universal Links and in-app paste work.
   const shareUrl = `${siteUrl}/d/${preview.deck_id}`;
   const ogImage = `${siteUrl}/og/d/${preview.deck_id}.png?v=${preview.version}`;
@@ -431,7 +438,7 @@ export function renderDeckPage(
             <p class="sidebar-copy">${escapeHtml(t.sidebarCopy)}</p>
             <div class="sidebar-stack">
               <a href="${deepLink}" class="btn btn-primary btn-block">${escapeHtml(t.openLexa)}</a>
-              <a href="${APP_STORE_URL}" class="btn btn-secondary btn-block">${escapeHtml(t.getApp)}</a>
+              <a href="${escapeHtml(deckStoreUrl)}" class="btn btn-secondary btn-block">${escapeHtml(t.getApp)}</a>
             </div>
             <div class="sidebar-links">
               <button type="button" id="lexa-copy-link">${ICON_COPY}<span id="lexa-copy-label">${escapeHtml(t.copyLink)}</span></button>
@@ -448,7 +455,13 @@ export function renderDeckPage(
     </div>
 
     <dialog id="scene-player" aria-label="YouTube">
-      <form method="dialog"><button class="scene-play">${ja ? "閉じる" : "Close"} ×</button></form>
+      <div class="scene-dialog-head">
+        <div class="scene-dialog-ctrls">
+          <button type="button" class="lexa-ctrl-pill is-active" id="scene-loop-btn" aria-pressed="true">${ja ? "🔁 ループ ON" : "🔁 Loop ON"}</button>
+          <button type="button" class="lexa-ctrl-pill" id="scene-speed-btn" aria-pressed="false">1.0x</button>
+        </div>
+        <form method="dialog"><button class="scene-play">${ja ? "閉じる" : "Close"} ×</button></form>
+      </div>
       <div class="scene-frame"></div>
     </dialog>
     <dialog id="lexa-add-modal" class="add-modal" aria-labelledby="lexa-add-title">
@@ -464,7 +477,7 @@ export function renderDeckPage(
       <p class="add-modal-copy">${escapeHtml(t.modalCopy)}</p>
       <div class="add-modal-actions">
         <a href="${deepLink}" class="btn btn-primary btn-block">${escapeHtml(t.modalOpen)}</a>
-        <a href="${APP_STORE_URL}" class="btn btn-secondary btn-block">${escapeHtml(t.modalGetApp)}</a>
+        <a href="${escapeHtml(deckStoreUrl)}" class="btn btn-secondary btn-block">${escapeHtml(t.modalGetApp)}</a>
         <button type="button" id="lexa-add-copyword" class="add-modal-copyword">${escapeHtml(t.modalCopyWord)}</button>
       </div>
     </dialog>
@@ -472,7 +485,7 @@ export function renderDeckPage(
     <div class="mobile-sticky-cta">
       <div class="mobile-sticky-inner">
         <a href="${deepLink}" class="btn btn-primary">${escapeHtml(t.openLexa)}</a>
-        <a href="${APP_STORE_URL}" class="btn btn-secondary">${escapeHtml(t.getApp)}</a>
+        <a href="${escapeHtml(deckStoreUrl)}" class="btn btn-secondary">${escapeHtml(t.getApp)}</a>
       </div>
     </div>
   `;
@@ -635,17 +648,97 @@ export function renderDeckPage(
       }
 
       const player = document.getElementById("scene-player");
+      const loopBtn = document.getElementById("scene-loop-btn");
+      const speedBtn = document.getElementById("scene-speed-btn");
+      let sceneLoopOn = true;
+      let sceneSlowOn = false;
+      let sceneYt = null;
+      let sceneTimer = null;
+      let sceneStart = 0;
+      let sceneEnd = 0;
+
+      function stopSceneTimer() {
+        if (sceneTimer) { clearInterval(sceneTimer); sceneTimer = null; }
+      }
+
+      function destroySceneYt() {
+        stopSceneTimer();
+        try { sceneYt?.destroy?.(); } catch {}
+        sceneYt = null;
+      }
+
+      loopBtn?.addEventListener("click", () => {
+        sceneLoopOn = !sceneLoopOn;
+        loopBtn.classList.toggle("is-active", sceneLoopOn);
+        loopBtn.setAttribute("aria-pressed", String(sceneLoopOn));
+        loopBtn.textContent = sceneLoopOn
+          ? (document.documentElement.lang === "ja" ? "🔁 ループ ON" : "🔁 Loop ON")
+          : (document.documentElement.lang === "ja" ? "🔁 ループ OFF" : "🔁 Loop OFF");
+      });
+
+      speedBtn?.addEventListener("click", () => {
+        sceneSlowOn = !sceneSlowOn;
+        speedBtn.classList.toggle("is-active", sceneSlowOn);
+        speedBtn.setAttribute("aria-pressed", String(sceneSlowOn));
+        speedBtn.textContent = sceneSlowOn ? "🐢 0.75x" : "1.0x";
+        try { sceneYt?.setPlaybackRate?.(sceneSlowOn ? 0.75 : 1); } catch {}
+      });
+
       document.querySelectorAll("[data-scene-src]").forEach(button => {
-        button.addEventListener("click", () => {
+        button.addEventListener("click", async () => {
+          destroySceneYt();
+          const frameBox = player.querySelector(".scene-frame");
+          const videoId = button.dataset.videoId;
+          const startMs = Number(button.dataset.startMs);
+          const endMs = Number(button.dataset.endMs);
+
+          if (videoId && Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs && window.LEXAPlayer?.loadYouTubeApi) {
+            sceneStart = Math.max(0, startMs / 1000 - 0.12);
+            sceneEnd = endMs / 1000 + 0.2;
+            const mount = document.createElement("div");
+            frameBox.replaceChildren(mount);
+            player.showModal();
+            try {
+              const YT = await window.LEXAPlayer.loadYouTubeApi();
+              sceneYt = new YT.Player(mount, {
+                host: "https://www.youtube-nocookie.com",
+                videoId,
+                playerVars: { autoplay: 1, controls: 1, rel: 0, playsinline: 1, start: Math.floor(sceneStart) },
+                events: {
+                  onReady(ev) {
+                    try {
+                      ev.target.setPlaybackRate(sceneSlowOn ? 0.75 : 1);
+                      ev.target.seekTo(sceneStart, true);
+                      ev.target.playVideo();
+                    } catch {}
+                    sceneTimer = setInterval(() => {
+                      if (!sceneYt || typeof sceneYt.getCurrentTime !== "function") return;
+                      let t = 0;
+                      try { t = sceneYt.getCurrentTime(); } catch { return; }
+                      if (t >= sceneEnd - 0.12) {
+                        if (sceneLoopOn) sceneYt.seekTo(sceneStart, true);
+                        else sceneYt.pauseVideo();
+                      }
+                    }, 50);
+                  },
+                },
+              });
+              return;
+            } catch {}
+          }
+
           const frame = document.createElement("iframe");
           frame.title = button.getAttribute("aria-label");
           frame.allow = "autoplay; encrypted-media; fullscreen";
           frame.src = button.dataset.sceneSrc;
-          player.querySelector(".scene-frame").replaceChildren(frame);
+          frameBox.replaceChildren(frame);
           player.showModal();
         });
       });
-      player.addEventListener("close", () => player.querySelector(".scene-frame").replaceChildren());
+      player.addEventListener("close", () => {
+        destroySceneYt();
+        player.querySelector(".scene-frame").replaceChildren();
+      });
 
       // Word list search & red sheet
       const listEl = document.getElementById("lexa-word-list");
@@ -713,7 +806,8 @@ export function renderDeckPage(
     nextUrl,
     jsonLd,
     bodyHtml,
-    scriptsHtml: clientScript,
+    scriptsHtml: `<script defer src="/lexa-player.js"></script>${clientScript}`,
+    providerToken: options.providerToken,
   });
 }
 

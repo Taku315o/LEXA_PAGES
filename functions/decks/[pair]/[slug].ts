@@ -6,6 +6,7 @@ import {
 } from "../../_lib/deck-page.ts";
 import { canonicalDeckPath, findFeaturedByPairSlug } from "../../_lib/featured-decks.ts";
 import {
+  ascProviderToken,
   DeckServiceUnavailableError,
   fetchPublicDeck,
   fetchPublicDecks,
@@ -88,6 +89,7 @@ export const onRequestGet: PagesFunction<{ pair: string; slug: string }> = async
     siteUrl: siteOrigin(context.env),
     uiLocale: cookieLocale ?? undefined,
     canonicalPath,
+    providerToken: ascProviderToken(context.env),
   });
 
   const robotsHeader = isIndexableDeck(payload.preview.card_count)

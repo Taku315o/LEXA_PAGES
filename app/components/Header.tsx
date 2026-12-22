@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Locale } from "../lib/content";
-import { content, site } from "../lib/content";
+import { appStoreCampaignUrl, content } from "../lib/content";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -19,23 +19,20 @@ export function Header({ locale }: { locale: Locale }) {
         </Link>
 
         <nav className="hidden items-center gap-7 text-sm font-medium text-[#6E6E73] dark:text-[#9A9AA3] lg:flex">
-          <Link className="transition hover:text-[#111113] dark:hover:text-white" href={`/${locale}/#flow`}>
-            {t.nav.flow}
-          </Link>
-          <Link className="transition hover:text-[#111113] dark:hover:text-white" href={`/${locale}/#blocker`}>
-            {t.nav.blocker}
-          </Link>
-          <Link className="transition hover:text-[#111113] dark:hover:text-white" href={`/${locale}/#features`}>
-            {t.nav.features}
+          <a className="transition hover:text-[#111113] dark:hover:text-white" href="/phrases/en-ja">
+            {t.nav.phrases}
+          </a>
+          <Link className="transition hover:text-[#111113] dark:hover:text-white" href={`/${locale}/try/`}>
+            {t.nav.tryDemo}
           </Link>
           <a className="transition hover:text-[#111113] dark:hover:text-white" href="/decks">
             {t.nav.decks}
           </a>
+          <Link className="transition hover:text-[#111113] dark:hover:text-white" href={`/${locale}/guides/`}>
+            {t.nav.guides}
+          </Link>
           <Link className="transition hover:text-[#111113] dark:hover:text-white" href={`/${locale}/#faq`}>
             {t.nav.faq}
-          </Link>
-          <Link className="transition hover:text-[#111113] dark:hover:text-white" href={`/${locale}/support/`}>
-            {t.nav.support}
           </Link>
         </nav>
 
@@ -43,7 +40,7 @@ export function Header({ locale }: { locale: Locale }) {
           <ThemeToggle labels={t.theme} />
           <LanguageSwitcher locale={locale} />
           <a
-            href={site.appStoreUrl}
+            href={appStoreCampaignUrl(`web_header_${locale}`)}
             className="hidden rounded-full bg-[#111113] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#E62236] dark:bg-white dark:text-[#111113] dark:hover:bg-[#E62236] dark:hover:text-white sm:inline-flex"
           >
             {t.nav.appStore}

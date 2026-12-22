@@ -1,6 +1,6 @@
 # LEXA Pages
 
-Static landing pages and Cloudflare Pages Functions for LEXA's public deck catalog.
+Static landing pages, interactive Web trial, bilingual guides, and Cloudflare Pages Functions powering LEXA's video phrase dictionary, full scene transcripts, and public deck catalog.
 
 ## Development
 
@@ -16,64 +16,56 @@ pnpm dev
 
 Optional environment variables:
 
-- `NEXT_PUBLIC_APP_STORE_URL`
+- `NEXT_PUBLIC_SITE_URL` (default: `https://lexa-learn.com`)
+- `NEXT_PUBLIC_APP_STORE_URL` (default: `https://apps.apple.com/app/id6772115459`)
+- `NEXT_PUBLIC_ASC_PROVIDER_TOKEN` (defaults to `128819273`; used by both static Next.js exports and Cloudflare Pages Functions runtime `context.env`)
 - `NEXT_PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN`
 
-## Search indexing
+## Information Architecture
 
-The home pages at `/`, `/ja/`, and `/en/` each have a self-referencing canonical URL.
-The root is the `x-default` page and links to both language versions without an automatic redirect.
-Cloudflare Pages Functions serve `/sitemap.xml` and use the descriptive URL for featured decks.
-The app's `/d/<uuid>` share links remain available and declare the featured URL as canonical where applicable.
+- `/` — Static `x-default` language gateway (no automatic redirect) linking `/ja/`, `/en/`, `/phrases/en-ja`, `/en/try/`, and `/decks`.
+- `/{locale}/` (`ja`, `en`) — Official LEXA product landing page (Apple-minimal matte design).
+- `/{locale}/try/` — 30-second interactive browser trial (3 phrase-looping clips, tappable contextual subtitles, and a pre-scroll unlock quiz simulation).
+- `/{locale}/guides/` & `/{locale}/guides/{slug}/` — iPhone setup tutorials and video/FSRS study method guides (bilingual `ja`/`en`).
+- `/phrases` & `/phrases/en-ja` — Multi-scene video phrase dictionary hub with search, genre/level filters, and a saved review tray.
+- `/phrases/en-ja/{slug}` — Individual expression page featuring multi-scene YouTube IFrame API A-B looping (`0.75x`/`1.0x`, subtitle mode toggle, word-tap contextual meaning sheet), comprehension check, JSON-LD (`DefinedTerm`, `LearningResource`, `VideoObject`), and App Store campaign handoff.
+- `/phrases/en-ja/compare/{slug}` — Confusable expression comparisons with playable examples.
+- `/phrases/en-ja/topic/{slug}` — Situational and genre-based phrase hubs.
+- `/phrases/en-ja/quiz` — 15-question diagnostic quiz linking missed phrases back to video explanations.
+- `/scenes/en-ja` & `/scenes/en-ja/{clip-slug}` — Curated full video scenes with clickable line-by-line looping transcripts.
+- `/decks`, `/decks/{pair}`, `/decks/{pair}/{slug}` — Everyone's Decks catalog and SEO slugs for official featured decks (preserving `/d/<uuid>` for Universal Links and in-app paste).
+- `/s/*` & `/invite` — Non-indexed, `no-referrer` app handoff flows.
 
-Keep `NEXT_PUBLIC_SITE_URL` (the static build) and `SITE_URL` (the Pages Functions binding)
-on the same origin if overriding the default of `https://lexa-learn.com`.
+## Legacy `/learn` 301 Redirect Map
 
-Run the SEO checks against the default production origin with Node.js 22.18 or newer:
+All legacy `/learn*` routes permanently redirect (`301`):
+
+- `/learn` -> `/phrases/en-ja`
+- `/learn/test` -> `/phrases/en-ja/quiz`
+- `/learn/<guide-slug>` -> `/ja/guides/<guide-slug>/`
+- `/learn/<compare-slug>` -> `/phrases/en-ja/compare/<compare-slug>`
+- `/learn/<topic-slug>` -> `/phrases/en-ja/topic/<topic-slug>`
+- `/learn/<phrase-or-video-slug>` -> `/phrases/en-ja/<phrase-or-video-slug>`
+
+## Refreshing the Video Phrase Corpus
+
+Run with Node 22.18+ when the sibling `LEXA` checkout has updated production video approvals:
+
+```bash
+node --experimental-strip-types scripts/build-web-corpus.mjs
+```
+
+Pass `--lexa-video-dir <path>` to override the default sibling path (`../LEXA/content/video`). The generator strictly excludes stopped clips (`publication/stops.json`) and `madeForKids` clips, enforces a multi-clip quality gate for new expressions, preserves every legacy editorial lesson slug, and writes `functions/_lib/corpus-generated.ts`.
+
+## App Store Attribution & Privacy-Safe Events
+
+All App Store CTAs attach Apple campaign parameters (`ct=<campaign>&mt=8`, plus `pt` when `NEXT_PUBLIC_ASC_PROVIDER_TOKEN` is configured). Outbound clicks log coarse source labels under `/events/store/{source}`, and learning interactions log allowlisted events and slugs under `/events/learn/{event}/{slug}`. Client calls respect DNT and GPC and send no cookies, referrers, or user identifiers.
+
+## Verification
 
 ```bash
 NEXT_PUBLIC_SITE_URL=https://lexa-learn.com pnpm build
-node --test functions/_lib/*.test.ts
+pnpm exec tsc --noEmit
+pnpm exec tsc -p functions
+node --experimental-strip-types --test functions/_lib/*.test.ts scripts/*.test.mjs
 ```
-
-Catalogs without a deck of at least 10 cards remain accessible with
-`noindex, follow`. Empty language pairs are omitted from the sitemap.
-If listing fails, catalogs and the sitemap return an uncached 503.
-The first 50 matching deck summaries supply related links.
-
-## App Store click measurement
-
-Filter Pages Functions logs for `app_store_click` and group by source
-(`ja`, `en`, `catalog`, `deck`, `learn`). Check log retention and sampling before
-using totals. These events measure outbound click attempts, not unique
-people or installs. The script omits cookies, referrer and query data.
-The App Store destination works independently of event delivery.
-
-## English lesson practice
-
-The /learn hub stores up to six recent lesson slugs and user bookmarks in
-local storage. Quiz answers stay in the page. CSV downloads contain the
-current phrase or missed items, ready for manual import into an English
-deck with Japanese answers. The deck CTA opens a related public deck.
-
-Pages Functions log allowlisted events and public lesson slugs under
-/events/learn. Use lesson_viewed and practice_answered to compare engagement
-by lesson, and quiz_started and quiz_completed to compare attempt counts
-for the same time window. Click and request events do not establish actual
-playback, downloads, imports, app launches or installs. No user identifier
-is added, and client event calls skip browsers signaling DNT or GPC.
-
-## Refreshing English video lessons
-
-Use Node 22.18+ from the site root. Run `node scripts/catalog.mjs` to
-inspect a candidate list from official public decks. The list contains
-references and vocabulary, excluding full captions and download URLs.
-Keep working copies outside the web root. Review the clip, usage, example,
-translation and question before adding a record to `scripts/reviewed.json`.
-Pin the public deck ID, start and end seconds, and meaning in the source
-tuple. Run `node scripts/compile.mjs` and review the generated diff.
-Missing decks, changed references and incomplete downloads stop generation.
-If a clip is withdrawn, remove its reviewed entry and regenerate.
-Builds use the committed snapshot. They do not publish new candidates.
-Run `pnpm build`, `pnpm exec tsc -p functions` and
-`node --test scripts/catalog.test.mjs functions/_lib/*.test.ts` before release.

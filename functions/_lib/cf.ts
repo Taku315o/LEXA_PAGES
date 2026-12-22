@@ -16,6 +16,8 @@ export interface CFEnv {
   SUPABASE_URL?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
   SITE_URL?: string;
+  NEXT_PUBLIC_ASC_PROVIDER_TOKEN?: string;
+  ASC_PROVIDER_TOKEN?: string;
   OG_BUCKET?: R2Bucket;
 }
 

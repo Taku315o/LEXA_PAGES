@@ -7,6 +7,31 @@ export const APP_STORE_URL = "https://apps.apple.com/app/id6772115459";
 export const MIN_INDEXABLE_CARDS = 10;
 export const CARDS_PER_PAGE = 200;
 
+export const DEFAULT_ASC_PROVIDER_TOKEN = "128819273";
+
+export function ascProviderToken(env?: CFEnv): string {
+  const raw =
+    env?.NEXT_PUBLIC_ASC_PROVIDER_TOKEN ??
+    env?.ASC_PROVIDER_TOKEN ??
+    DEFAULT_ASC_PROVIDER_TOKEN;
+  return raw.trim();
+}
+
+export function appStoreCampaignUrl(
+  campaign: string,
+  baseUrl = APP_STORE_URL,
+  providerToken: string = DEFAULT_ASC_PROVIDER_TOKEN,
+): string {
+  const url = new URL(baseUrl);
+  const pt = providerToken.trim();
+  if (pt) {
+    url.searchParams.set("pt", pt);
+  }
+  url.searchParams.set("ct", campaign);
+  url.searchParams.set("mt", "8");
+  return url.toString();
+}
+
 export const SUPPORTED_LANGUAGES = ["ja", "en", "ko", "de", "es", "ru"] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
