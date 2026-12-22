@@ -518,11 +518,14 @@
         link.textContent = ja ? "YouTubeで元動画を見る ↗" : "Watch on YouTube ↗";
         sourceEl.append(span, document.createTextNode(" · "), link);
       }
-      if (scene.sceneSlug) {
-        const linkWrap = root.querySelector(".lexa-full-scene-link");
-        if (linkWrap) {
+      const linkWrap = root.querySelector(".lexa-full-scene-link");
+      if (linkWrap) {
+        if (scene.sceneSlug) {
           linkWrap.href = `/scenes/en-ja/${scene.sceneSlug}`;
           linkWrap.hidden = false;
+        } else {
+          linkWrap.removeAttribute("href");
+          linkWrap.hidden = true;
         }
       }
       sceneTabs.forEach((t, i) => {

@@ -151,12 +151,21 @@ export function TryExperience({
 
   const scene = DEMO_SCENES[idx];
 
+  function destroyPlayer() {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    try {
+      playerRef.current?.destroy();
+    } catch {}
+    playerRef.current = null;
+    mountRef.current?.replaceChildren();
+  }
+
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-      try {
-        playerRef.current?.destroy();
-      } catch {}
+      destroyPlayer();
     };
   }, []);
 
@@ -201,7 +210,7 @@ export function TryExperience({
   async function playScene(targetScene = scene) {
     setPlaying(true);
     setSelectedWord(null);
-    if (playerRef.current) {
+    if (playerRef.current && mountRef.current && mountRef.current.childElementCount > 0) {
       playerRef.current.loadVideoById({ videoId: targetScene.videoId, startSeconds: targetScene.start });
       try {
         playerRef.current.setPlaybackRate(slowOn ? 0.75 : 1);
@@ -209,10 +218,13 @@ export function TryExperience({
       startPoll();
       return;
     }
+    destroyPlayer();
     if (!mountRef.current) return;
+    const hostEl = document.createElement("div");
+    mountRef.current.replaceChildren(hostEl);
     try {
       const YT = await loadApi();
-      playerRef.current = new YT.Player(mountRef.current, {
+      playerRef.current = new YT.Player(hostEl, {
         host: "https://www.youtube-nocookie.com",
         videoId: targetScene.videoId,
         playerVars: {
@@ -251,10 +263,8 @@ export function TryExperience({
         setPlaying(false);
       }
     } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-      try {
-        playerRef.current?.pauseVideo();
-      } catch {}
+      destroyPlayer();
+      setPlaying(false);
       setPhase("quiz");
       setQuizIdx(0);
       setQuizPicked(null);
@@ -551,6 +561,7 @@ export function TryExperience({
           <button
             type="button"
             onClick={() => {
+              destroyPlayer();
               setIdx(0);
               setQuizIdx(0);
               setQuizPicked(null);

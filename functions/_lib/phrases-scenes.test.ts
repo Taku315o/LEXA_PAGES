@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
 import { onRequestGet as onPhrasesGet } from "../phrases/[[path]].ts";
 import { onRequestGet as onScenesGet } from "../scenes/[[path]].ts";
 import { buildSitemapXml } from "../sitemap.xml.ts";
@@ -161,4 +162,159 @@ test("sitemap excludes legacy /learn URLs, has zero duplicates, and includes new
   }
   assert.ok(existsSync(new URL("../../out/ja/try/index.html", import.meta.url)));
   assert.ok(existsSync(new URL("../../out/en/try/index.html", import.meta.url)));
+});
+
+test("lexa-player hides and clears the full-scene link when switching to a clip without sceneSlug", () => {
+  const source = readFileSync(new URL("../../public/lexa-player.js", import.meta.url), "utf8");
+
+  function makeEl(tag = "div") {
+    const attrs = new Map<string, string>();
+    const listeners = new Map<string, Array<(ev?: unknown) => void>>();
+    const classes = new Set<string>();
+    const el: Record<string, any> = {
+      tagName: tag.toUpperCase(),
+      dataset: {},
+      hidden: false,
+      textContent: "",
+      innerHTML: "",
+      href: "",
+      children: [] as any[],
+      style: {},
+      classList: {
+        add: (...names: string[]) => names.forEach((n) => classes.add(n)),
+        remove: (...names: string[]) => names.forEach((n) => classes.delete(n)),
+        toggle: (name: string, force?: boolean) => {
+          const next = force === undefined ? !classes.has(name) : force;
+          if (next) classes.add(name);
+          else classes.delete(name);
+        },
+        contains: (name: string) => classes.has(name),
+      },
+      setAttribute: (k: string, v: string) => {
+        attrs.set(k, v);
+        if (k === "href") el.href = v;
+      },
+      getAttribute: (k: string) => (k === "href" ? el.href || null : attrs.get(k) ?? null),
+      removeAttribute: (k: string) => {
+        attrs.delete(k);
+        if (k === "href") el.href = "";
+      },
+      addEventListener: (type: string, fn: (ev?: unknown) => void) => {
+        const list = listeners.get(type) ?? [];
+        list.push(fn);
+        listeners.set(type, list);
+      },
+      trigger: (type: string) => {
+        for (const fn of listeners.get(type) ?? []) fn({ stopPropagation() {}, target: el, currentTarget: el });
+      },
+      append: (...nodes: any[]) => el.children.push(...nodes),
+      replaceChildren: (...nodes: any[]) => {
+        el.children = [...nodes];
+      },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+    };
+    return el;
+  }
+
+  const sceneLink = makeEl("a");
+  sceneLink.hidden = true;
+  const tab0 = makeEl("button");
+  const tab1 = makeEl("button");
+  const enEl = makeEl("p");
+  const jaEl = makeEl("p");
+  const sourceEl = makeEl("div");
+  const subWrap = makeEl("div");
+  const stage = makeEl("div");
+  const facadeImg = makeEl("img");
+  const facade = makeEl("button");
+  facade.querySelector = (sel: string) => (sel === "img" ? facadeImg : null);
+  const dataScript = makeEl("script");
+  dataScript.textContent = JSON.stringify({
+    scenes: [
+      {
+        clipId: "en-with-scene",
+        sceneSlug: "en-abc-01",
+        videoId: "abcdefghijk",
+        clipStart: 0,
+        clipEnd: 20,
+        lineStart: 1,
+        lineEnd: 5,
+        en: "To be honest, yes.",
+        ja: "正直、はい。",
+        channel: "Channel A",
+        orientation: "landscape",
+        tokens: [],
+      },
+      {
+        clipId: "en-without-scene",
+        videoId: "lmnopqrstuv",
+        clipStart: 0,
+        clipEnd: 20,
+        lineStart: 2,
+        lineEnd: 6,
+        en: "To be honest, maybe.",
+        ja: "正直、たぶん。",
+        channel: "Channel B",
+        orientation: "landscape",
+        tokens: [],
+      },
+    ],
+  });
+
+  const playerRoot = makeEl("section");
+  playerRoot.id = "player-test";
+  playerRoot.querySelector = (sel: string) => {
+    const map: Record<string, any> = {
+      "script.lexa-player-data": dataScript,
+      ".lexa-stage": stage,
+      ".lexa-facade": facade,
+      ".lexa-sub-wrap": subWrap,
+      ".lexa-sub-en": enEl,
+      ".lexa-sub-ja": jaEl,
+      ".lexa-source-line": sourceEl,
+      ".lexa-full-scene-link": sceneLink,
+    };
+    return map[sel] ?? null;
+  };
+  playerRoot.querySelectorAll = (sel: string) => (sel === "[data-scene-idx]" ? [tab0, tab1] : []);
+
+  const tray = makeEl("div");
+  tray.querySelector = () => makeEl("div");
+  const documentMock = {
+    readyState: "complete",
+    documentElement: { lang: "ja" },
+    body: makeEl("body"),
+    head: makeEl("head"),
+    createElement: makeEl,
+    createTextNode: (text: string) => ({ textContent: text }),
+    getElementById: (id: string) => (id === "lexa-review-tray" ? tray : null),
+    querySelector: () => null,
+    querySelectorAll: (sel: string) => (sel === ".lexa-player" ? [playerRoot] : []),
+    addEventListener() {},
+  };
+
+  vm.runInNewContext(source, {
+    window: {},
+    document: documentMock,
+    navigator: { doNotTrack: "1" },
+    location: { pathname: "/phrases/en-ja/to-be-honest" },
+    localStorage: { getItem: () => null, setItem() {} },
+    fetch: async () => new Response(null, { status: 204 }),
+    URL,
+    setTimeout,
+    setInterval,
+    clearInterval,
+  });
+
+  assert.equal(sceneLink.hidden, false);
+  assert.equal(sceneLink.href, "/scenes/en-ja/en-abc-01");
+
+  tab1.trigger("click");
+  assert.equal(sceneLink.hidden, true);
+  assert.equal(sceneLink.href, "");
+
+  tab0.trigger("click");
+  assert.equal(sceneLink.hidden, false);
+  assert.equal(sceneLink.href, "/scenes/en-ja/en-abc-01");
 });
