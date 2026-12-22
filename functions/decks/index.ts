@@ -2,6 +2,7 @@ import { catalogRobots, catalogUnavailable } from "../_lib/catalog-policy.ts";
 import { renderCatalogPage } from "../_lib/catalog-page.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "../_lib/cf.ts";
 import {
+  ascProviderToken,
   fetchPublicDecks,
   isSupportedLanguage,
   resolveCatalogLocale,
@@ -43,6 +44,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     query,
     uiLocale,
     siteUrl: siteOrigin(context.env),
+    providerToken: ascProviderToken(context.env),
   });
 
   const robotsHeader = catalogRobots(decks, query);

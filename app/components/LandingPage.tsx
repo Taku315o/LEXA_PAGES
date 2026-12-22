@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Locale } from "../lib/content";
-import { content, site } from "../lib/content";
+import { appStoreCampaignUrl, content } from "../lib/content";
 import { FaqAccordion } from "./FaqAccordion";
 import { ArrowRight } from "./icons";
 import { PhoneShowcase } from "./PhoneShowcase";
@@ -53,12 +53,18 @@ export function LandingPage({ locale }: { locale: Locale }) {
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-5">
             <a
-              href={site.appStoreUrl}
+              href={appStoreCampaignUrl(`web_lp_${locale}`)}
               className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#E62236] px-8 py-4 text-base font-bold text-white transition hover:bg-[#cc1c2e]"
             >
               {t.hero.primary}
               <ArrowRight className="h-4 w-4" />
             </a>
+            <Link
+              href={`/${locale}/try/`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/15 px-6 py-3.5 text-base font-bold text-[#111113] transition hover:border-[#E62236] hover:text-[#E62236] dark:border-white/20 dark:text-[#F5F5F7] dark:hover:border-[#ff6b78] dark:hover:text-[#ff6b78]"
+            >
+              {locale === "ja" ? "Webで30秒体験 →" : "Try in browser →"}
+            </Link>
             <Link
               href={`/${locale}/#flow`}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-base font-semibold text-[#111113] transition hover:text-[#E62236] dark:text-[#F5F5F7] dark:hover:text-[#ff6b78]"
@@ -263,14 +269,20 @@ export function LandingPage({ locale }: { locale: Locale }) {
               <p className="mt-4 max-w-lg text-base leading-7 text-[#6E6E73] dark:text-[#9A9AA3]">
                 {t.languagesSection.body}
               </p>
-              {locale === "ja" && (
-                <div className="mt-5 flex flex-wrap gap-4 text-sm font-bold">
-                  <a className="hover:underline" href="/learn">場面で学ぶ英会話 →</a>
-                  <a className="hover:underline" href="/learn/youtube-captions-iphone">YouTube字幕の保存方法 →</a>
-                  <a className="hover:underline" href="/learn/study-before-social-media">SNSを開く前の復習 →</a>
-                  <a className="hover:underline" href="/learn/test">無料の英会話クイズ →</a>
-                </div>
-              )}
+              <div className="mt-5 flex flex-wrap gap-4 text-sm font-bold">
+                <a className="hover:underline" href="/phrases/en-ja">
+                  {locale === "ja" ? "動画フレーズ辞書 →" : "Video phrase dictionary →"}
+                </a>
+                <a className="hover:underline" href="/phrases/en-ja/quiz">
+                  {locale === "ja" ? "無料の15問クイズ →" : "15-question phrase quiz →"}
+                </a>
+                <Link className="hover:underline" href={`/${locale}/guides/youtube-captions-iphone/`}>
+                  {locale === "ja" ? "YouTube字幕の保存方法 →" : "Save YouTube captions →"}
+                </Link>
+                <Link className="hover:underline" href={`/${locale}/guides/study-before-social-media/`}>
+                  {locale === "ja" ? "SNSを開く前の復習 →" : "Study before social media →"}
+                </Link>
+              </div>
               <a
                 href="/decks"
                 className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#E62236] transition hover:underline"
@@ -355,7 +367,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
             {t.finalCta.body}
           </p>
           <a
-            href={site.appStoreUrl}
+            href={appStoreCampaignUrl(`web_lp_${locale}_footer`)}
             className="mt-9 inline-flex items-center justify-center gap-2.5 rounded-full bg-[#E62236] px-10 py-4 text-base font-bold text-white transition hover:bg-[#cc1c2e]"
           >
             {t.finalCta.cta}

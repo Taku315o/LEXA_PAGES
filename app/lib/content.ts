@@ -20,6 +20,22 @@ export const site = {
     "https://apps.apple.com/app/id6772115459",
 };
 
+export const DEFAULT_ASC_PROVIDER_TOKEN = "128819273";
+
+export function appStoreCampaignUrl(
+  campaign: string,
+  baseUrl = site.appStoreUrl,
+): string {
+  const url = new URL(baseUrl);
+  const pt = (process.env.NEXT_PUBLIC_ASC_PROVIDER_TOKEN ?? DEFAULT_ASC_PROVIDER_TOKEN).trim();
+  if (pt) {
+    url.searchParams.set("pt", pt);
+  }
+  url.searchParams.set("ct", campaign);
+  url.searchParams.set("mt", "8");
+  return url.toString();
+}
+
 export type MediaKey = "hero" | "step1" | "step2" | "step3" | "step3Context" | "blocker";
 
 export type StepItem = {
@@ -42,6 +58,9 @@ export type LocaleContent = {
     flow: string;
     blocker: string;
     features: string;
+    phrases: string;
+    tryDemo: string;
+    guides: string;
     decks: string;
     faq: string;
     support: string;
@@ -235,6 +254,9 @@ export const content: Record<Locale, LocaleContent> = {
       flow: "仕組み",
       blocker: "ブロッカー",
       features: "特徴",
+      phrases: "フレーズ辞書",
+      tryDemo: "30秒体験",
+      guides: "ガイド",
       decks: "みんなの単語帳",
       faq: "よくある質問",
       support: "サポート",
@@ -441,6 +463,9 @@ export const content: Record<Locale, LocaleContent> = {
       flow: "How it works",
       blocker: "Blocker",
       features: "Features",
+      phrases: "Phrases",
+      tryDemo: "Try",
+      guides: "Guides",
       decks: "Decks",
       faq: "FAQ",
       support: "Support",

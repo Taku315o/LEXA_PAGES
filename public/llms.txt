@@ -5,20 +5,35 @@
 LEXA turns daily scrolling and distracting app impulses into sustainable vocabulary acquisition. Learners watch real videos with word-synced dual subtitles, tap any word to see nuance notes ("understand it, avoid saying it"), review with an on-device Rust FSRS engine, and configure Screen Time shields so opening apps like TikTok or Instagram triggers a quick 5-card review.
 
 ## Key Capabilities
-- **Real Video Feed**: Word-by-word synced dual subtitles, furigana, and scene replay during review.
+- **Interactive Video Phrase Dictionary**: Phrase-looped YouTube clips with word-by-word synced dual subtitles, speed toggles (`0.75x` / `1.0x`), tap-any-word contextual nuance lookups, and comprehension checks.
+- **30-Second Browser Trial**: Try LEXA's video loop, tap-to-save subtitles, and pre-scroll unlock quiz right in the browser before installing.
 - **On-device FSRS Engine**: Rust-based FSRS scheduling local-first without requiring an account.
 - **Screen Time Blocker**: Pair with Apple Family Controls to unlock selected apps after completing 5 cards.
-- **Everyone's Decks**: Browse, study online (red-sheet mode, flashcards, pronunciation), and import community vocabulary decks in one tap.
-- **Supported Languages**: Japanese, English, Korean, Spanish, German, and Russian.
+- **Everyone's Decks**: Browse, study online (red-sheet mode, flashcards, pronunciation, scene playback), and import community vocabulary decks in one tap.
+- **Supported Languages**: Japanese, English, Korean, Spanish, German, Russian, and Chinese (Simplified and Traditional native profiles).
 
 ## Canonical Pages
+- [Home Selector (x-default)](https://lexa-learn.com/)
 - [Home (Japanese)](https://lexa-learn.com/ja/)
 - [Home (English)](https://lexa-learn.com/en/)
+- [30-Second Interactive Demo (Japanese)](https://lexa-learn.com/ja/try/)
+- [30-Second Interactive Demo (English)](https://lexa-learn.com/en/try/)
+- [Video Phrase Dictionary](https://lexa-learn.com/phrases/en-ja)
+- [15-Question Phrase Diagnostic Quiz](https://lexa-learn.com/phrases/en-ja/quiz)
+- [Full Video Scenes Library](https://lexa-learn.com/scenes/en-ja)
+- [Product & Study Guides (Japanese)](https://lexa-learn.com/ja/guides/)
+- [Product & Study Guides (English)](https://lexa-learn.com/en/guides/)
 - [Everyone's Decks Catalog](https://lexa-learn.com/decks)
 - [English Decks for Japanese Learners](https://lexa-learn.com/decks/en-ja)
 - [Korean Decks for Japanese Learners](https://lexa-learn.com/decks/ko-ja)
+- [German Decks for Japanese Learners](https://lexa-learn.com/decks/de-ja)
+- [Spanish Decks for Japanese Learners](https://lexa-learn.com/decks/es-ja)
+- [Russian Decks for Japanese Learners](https://lexa-learn.com/decks/ru-ja)
 - [Japanese Decks for English Learners](https://lexa-learn.com/decks/ja-en)
 - [Featured Deck: Everyday English Phrases](https://lexa-learn.com/decks/en-ja/everyday-english-phrases)
 - [Support (Japanese)](https://lexa-learn.com/ja/support/)
+- [Support (English)](https://lexa-learn.com/en/support/)
 - [Privacy Policy (Japanese)](https://lexa-learn.com/ja/privacy/)
+- [Privacy Policy (English)](https://lexa-learn.com/en/privacy/)
 - [Terms of Service (Japanese)](https://lexa-learn.com/ja/terms/)
+- [Terms of Service (English)](https://lexa-learn.com/en/terms/)

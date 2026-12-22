@@ -9,6 +9,6 @@ export function sceneButton(card: ManifestCard, ja: boolean): string {
   const start = Math.floor(scene.start_ms / 1000);
   const end = Math.ceil(scene.end_ms / 1000);
   const src = `https://www.youtube-nocookie.com/embed/${scene.video_id}?start=${start}&end=${end}&autoplay=1`;
-  return `<button type="button" class="scene-play" data-scene-src="${escapeHtml(src)}"
-    aria-label="${escapeHtml(ja ? card.prompt + " の場面を再生" : "Play scene for " + card.prompt)}">▶ ${ja ? "場面を再生" : "Play scene"}</button>`;
+  return `<button type="button" class="scene-play" data-scene-src="${escapeHtml(src)}" data-video-id="${escapeHtml(scene.video_id)}" data-start-ms="${scene.start_ms}" data-end-ms="${scene.end_ms}"
+    aria-label="${escapeHtml(ja ? card.prompt + " の場面を再生" : "Play scene for " + card.prompt)}">▶ ${ja ? "場面をループ再生" : "Loop scene"}</button>`;
 }
