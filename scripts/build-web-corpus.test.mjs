@@ -148,3 +148,82 @@ test("toSlug strips apostrophes and normalizes punctuation cleanly", () => {
   assert.equal(toSlug("I'm pretty sure"), "im-pretty-sure");
   assert.equal(toSlug("it’s up to you!"), "its-up-to-you");
 });
+
+test("buildWebCorpus filters excluded auto expressions and separates senses by expressionId", () => {
+  const exprs = [
+    { id: "en.x.come_on.1", form: "come on", kind: "phrase", gloss: { ja: "おいおい、勘弁してよ" }, meaning: "protest", status: "active" },
+    { id: "en.x.come_on.6", form: "come on", kind: "phrase", gloss: { ja: "さあ、行こう" }, meaning: "hurry up", status: "active" },
+    { id: "en.x.have_sex.1", form: "have sex", kind: "phrase", gloss: { ja: "セックスをする" }, meaning: "have sex", status: "active" },
+  ];
+  const clips = [
+    makeClip("en-p1", "aaaaaaaaaaa", {
+      lines: [
+        {
+          s: 11,
+          e: 13.5,
+          text: "Oh, come on, guys.",
+          tr: "おいおい、みんな。",
+          w: [],
+          expressions: [{ id: "x1", text: "come on", g: "おいおい", identity: { status: "confirmed", expressionId: "en.x.come_on.1" } }],
+        },
+        {
+          s: 14,
+          e: 16.5,
+          text: "They have sex there.",
+          tr: "不適切表現。",
+          w: [],
+          expressions: [{ id: "x2", text: "have sex", g: "不適切", identity: { status: "confirmed", expressionId: "en.x.have_sex.1" } }],
+        },
+      ],
+    }),
+    makeClip("en-p2", "bbbbbbbbbbb", {
+      lines: [
+        {
+          s: 11,
+          e: 13.5,
+          text: "Come on, let's sit down.",
+          tr: "さあ、座りましょう。",
+          w: [],
+          expressions: [{ id: "x3", text: "come on", g: "さあ", identity: { status: "confirmed", expressionId: "en.x.come_on.6" } }],
+        },
+        {
+          s: 14,
+          e: 16.5,
+          text: "They have sex twice.",
+          tr: "不適切表現2。",
+          w: [],
+          expressions: [{ id: "x4", text: "have sex", g: "不適切", identity: { status: "confirmed", expressionId: "en.x.have_sex.1" } }],
+        },
+      ],
+    }),
+  ];
+  const corpus = buildWebCorpus({
+    clips,
+    expressionRegistry: exprs,
+    genres: [{ id: "comedy", displayNames: { ja: "コメディ", en: "Comedy" }, discoverable: true }],
+    legacyLessons: [
+      {
+        slug: "come-on",
+        title: "Come on",
+        meaning: "勘弁してよ",
+        en: "Oh, come on!",
+        ja: "勘弁してよ！",
+        note: "不満や抗議",
+        group: 4,
+        kind: "phrase",
+        wrong: ["よくやった", "お先にどうぞ"],
+        level: "標準",
+      },
+    ],
+    maxExtraPhrases: 50,
+    maxScenes: 10,
+  });
+
+  const slugs = corpus.phrases.map((p) => p.slug);
+  assert.ok(!slugs.includes("have-sex"), "have-sex must be excluded from auto phrases");
+  const comeOn = corpus.phrases.find((p) => p.slug === "come-on");
+  assert.ok(comeOn);
+  assert.equal(comeOn.primarySenseId, "en.x.come_on.1");
+  assert.ok(comeOn.clips.every((c) => c.senseId === "en.x.come_on.1"));
+  assert.ok(comeOn.senses.some((s) => s.senseId === "en.x.come_on.6"));
+});

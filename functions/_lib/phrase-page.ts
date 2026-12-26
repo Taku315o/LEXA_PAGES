@@ -3,7 +3,10 @@ import type {
   CompareEntry,
   PhraseClipSample,
   PhraseEntry,
+  PhraseSense,
   TopicHubEntry,
+  TopicKind,
+  UsageProfile,
 } from "./corpus-types.ts";
 import { canonicalDeckPath } from "./featured-decks.ts";
 import { escapeHtml as h, renderPageShell, safeJsonLd } from "./html.ts";
@@ -30,6 +33,113 @@ const LEVEL_LABELS: Record<number, string> = {
   4: "Lv.4 応用",
   5: "Lv.5 上級",
 };
+
+const TOPIC_KIND_LABELS: Record<TopicKind, string> = {
+  pragmatic: "会話機能・表現テーマ",
+  situational: "場面別フレーズ",
+  media_genre: "動画ジャンル別頻出表現",
+};
+
+const REGISTER_LABELS: Record<string, string> = {
+  formal: "丁寧・ビジネス",
+  everyday: "日常標準",
+  casual: "カジュアル",
+  slang_internet: "ネット・スラング",
+};
+
+const MEDIUM_LABELS: Record<string, string> = {
+  spoken: "会話",
+  chat: "チャット",
+  social: "SNS",
+};
+
+const TONE_LABELS: Record<string, string> = {
+  neutral: "中立",
+  warm: "温かみ",
+  humorous: "ユーモア",
+  ironic: "皮肉になり得る",
+  sharp: "強め・ツッコミ",
+};
+
+const EVIDENCE_LABELS: Record<string, string> = {
+  verified_video: "実動画",
+  corpus_analysis: "コーパス分析",
+  lexicon_reference: "辞書・文献",
+  crafted_dialogue: "オリジナル例文",
+};
+
+export function renderUsageChips(usage?: UsageProfile): string {
+  if (!usage) return "";
+  const chips: string[] = [];
+  if (usage.register.length) {
+    chips.push(
+      `<span class="lexa-usage-chip">使用域: ${h(usage.register.map((r) => REGISTER_LABELS[r] || r).join("・"))}</span>`,
+    );
+  }
+  if (usage.medium.length) {
+    chips.push(
+      `<span class="lexa-usage-chip">媒体: ${h(usage.medium.map((m) => MEDIUM_LABELS[m] || m).join("・"))}</span>`,
+    );
+  }
+  const toneCls = usage.tone === "ironic" || usage.tone === "sharp" ? " is-tone-ironic" : "";
+  chips.push(`<span class="lexa-usage-chip${toneCls}">トーン: ${h(TONE_LABELS[usage.tone] || usage.tone)}</span>`);
+  if (usage.community) {
+    chips.push(`<span class="lexa-usage-chip">層・地域: ${h(usage.community)}</span>`);
+  }
+  const goalCls = usage.goal === "active_use" ? " is-goal-active" : " is-goal-receptive";
+  const goalLabel = usage.goal === "active_use" ? "自分でも使う" : "聞いて理解優先";
+  chips.push(`<span class="lexa-usage-chip${goalCls}">目標: ${h(goalLabel)}</span>`);
+  if (usage.evidence.length) {
+    chips.push(
+      `<span class="lexa-usage-chip">根拠: ${h(usage.evidence.map((e) => EVIDENCE_LABELS[e] || e).join("・"))}</span>`,
+    );
+  }
+  return `<div class="lexa-usage-row" aria-label="使用場面のメタデータ">${chips.join("")}</div>`;
+}
+
+function renderSenseBreakdown(phrase: PhraseEntry): string {
+  const senses: PhraseSense[] = phrase.senses || [];
+  if (senses.length <= 1) return "";
+  return `<section class="lexa-panel" id="senses">
+    <h2>用法・会話上の役割ごとの意味と実例（${senses.length}用法）</h2>
+    <p style="font-size:14px;color:var(--text-muted);margin:6px 0 0;">同じ「${h(phrase.term)}」でも、文脈や声色によって役割が変わります。LEXAでは表現単位ではなく用法（Sense ID）単位で動画を紐づけています。</p>
+    <div class="lexa-sense-list">
+      ${senses
+        .map((sense, idx) => {
+          const isPrimary =
+            sense.senseId === phrase.primarySenseId || (idx === 0 && !phrase.primarySenseId);
+          const mediaHtml = sense.clips.length
+            ? renderVideoPlayer(`player-${phrase.slug}-s${idx}`, sense.clips, {
+                targetTerm: phrase.term,
+                deckId: phrase.deckId,
+                phraseSlug: phrase.slug,
+              })
+            : sense.craftedExample
+              ? `<div class="lexa-crafted-box">
+                  <span class="lexa-crafted-badge">${h(sense.craftedExample.context || "オリジナル会話例（実動画なし）")}</span>
+                  <p class="lexa-example-en" lang="en">${h(sense.craftedExample.en)}</p>
+                  <p>${h(sense.craftedExample.ja)}</p>
+                </div>`
+              : `<p style="margin:10px 0 0;font-size:13px;color:var(--text-soft);">この用法に一致する確認済み動画クリップは順次追加予定です。</p>`;
+
+          return `<div class="lexa-sense-card${isPrimary ? " is-primary" : ""}" id="sense-${h(sense.senseId)}">
+            <div class="lexa-sense-head">
+              <div>
+                ${sense.roleLabel ? `<span class="lexa-sense-role">${h(sense.roleLabel)}</span>` : ""}
+                <h3 class="lexa-sense-gloss">${h(sense.gloss)}</h3>
+              </div>
+              <span class="lexa-sense-id">${h(sense.senseId)}</span>
+            </div>
+            ${sense.enDef ? `<p style="margin:4px 0 0;font-size:13px;color:var(--text-soft);" lang="en">${h(sense.enDef)}</p>` : ""}
+            ${sense.note ? `<p class="lexa-sense-note">${h(sense.note)}</p>` : ""}
+            ${renderUsageChips(sense.usage)}
+            ${mediaHtml}
+          </div>`;
+        })
+        .join("")}
+    </div>
+  </section>`;
+}
 
 const GENRE_MAP = new Map(WEB_CORPUS_EN_JA.genres.map((g) => [g.id, g.ja]));
 const PHRASE_MAP = new Map(WEB_CORPUS_EN_JA.phrases.map((p) => [p.slug, p]));
@@ -469,6 +579,7 @@ export function renderPhraseDetailPage(phrase: PhraseEntry, siteUrl = SITE_URL, 
         <h1 class="lexa-h1" lang="en">${h(phrase.term)}</h1>
         <p class="lexa-meaning">${h(phrase.meaning)}</p>
         <p class="lexa-summary">${h(summary)}</p>
+        ${renderUsageChips(phrase.usage)}
         <div class="lexa-hero-actions">
           <button type="button" class="btn btn-primary lexa-save-btn" data-save-slug="${h(phrase.slug)}" data-save-term="${h(phrase.term)}" data-save-meaning="${h(phrase.meaning)}" data-save-en="${h(firstClip?.en || "")}" data-save-ja="${h(firstClip?.ja || "")}" data-save-deck="${h(phrase.deckId)}" aria-pressed="false">
             <span data-save-label>＋ 復習トレイに保存</span>
@@ -483,6 +594,8 @@ export function renderPhraseDetailPage(phrase: PhraseEntry, siteUrl = SITE_URL, 
         deckId: phrase.deckId,
         phraseSlug: phrase.slug,
       })}
+
+      ${renderSenseBreakdown(phrase)}
 
       <section class="lexa-panel">
         <h2>ネイティブのニュアンス・使い方のポイント</h2>
@@ -661,6 +774,13 @@ export function renderTopicHubPage(topic: TopicHubEntry, siteUrl = SITE_URL, pro
 
   const deckId = topic.legacyTopic?.deckId || phrases[0]?.deckId || "8c2a2c47-2174-4b60-b689-6c21795315ce";
 
+  const topicKind: TopicKind = topic.topicKind || "situational";
+  const topicKindLabel = TOPIC_KIND_LABELS[topicKind];
+  const sceneHeading =
+    topicKind === "pragmatic"
+      ? "関連ジャンルの動画シーンで実際の掛け合いを聴く"
+      : "このジャンルの動画シーン";
+
   const bodyHtml = `<div class="container" data-lexa-page="${h(topic.slug)}">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a href="/phrases/en-ja">英語フレーズ辞書</a>
@@ -669,7 +789,7 @@ export function renderTopicHubPage(topic: TopicHubEntry, siteUrl = SITE_URL, pro
     </nav>
 
     <header class="lexa-hero-card">
-      <div class="lexa-kicker">場面別まとめ · ${phrases.length}表現</div>
+      <div class="lexa-kicker"><span class="lexa-topic-kind-badge">${h(topicKindLabel)}</span> · ${phrases.length}表現</div>
       <h1 class="lexa-h1">${h(topic.title)}</h1>
       <p class="lexa-summary">${h(topic.description)}</p>
     </header>
@@ -693,7 +813,7 @@ export function renderTopicHubPage(topic: TopicHubEntry, siteUrl = SITE_URL, pro
     ${
       scenes.length
         ? `<section style="margin-top:34px;">
-            <h2 style="font-size:21px;font-weight:800;margin:0 0 14px;">このジャンルの動画シーン</h2>
+            <h2 style="font-size:21px;font-weight:800;margin:0 0 14px;">${h(sceneHeading)}</h2>
             <div class="lexa-card-grid">
               ${scenes
                 .map(

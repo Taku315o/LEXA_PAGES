@@ -1,6 +1,14 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+  COMEDY_EXCLUDED_TERMS,
+  CURATED_SENSE_PROFILES,
+  GENERIC_HUB_STOP_TERMS,
+  PINNED_EXTRA_FORMS,
+  PRAGMATIC_HUMOR_TERMS,
+  PRAGMATIC_TOPIC_HUBS,
+} from "./curated-senses.mjs";
 
 const DEFAULT_VIDEO_DIR = fileURLToPath(
   new URL("../../LEXA/content/video", import.meta.url),
@@ -71,6 +79,7 @@ const GENRE_TO_DECK = {
 const CORPUS_TOPIC_HUBS = [
   {
     slug: "daily-life",
+    topicKind: "situational",
     genreId: "daily_life",
     title: "日常・暮らしの英語フレーズ",
     description:
@@ -78,6 +87,7 @@ const CORPUS_TOPIC_HUBS = [
   },
   {
     slug: "work-career",
+    topicKind: "situational",
     genreId: "work_career",
     title: "仕事・キャリアの英語フレーズ",
     description:
@@ -85,6 +95,7 @@ const CORPUS_TOPIC_HUBS = [
   },
   {
     slug: "travel",
+    topicKind: "situational",
     genreId: "travel",
     title: "旅行・移動の英語フレーズ",
     description:
@@ -92,6 +103,7 @@ const CORPUS_TOPIC_HUBS = [
   },
   {
     slug: "food",
+    topicKind: "situational",
     genreId: "food",
     title: "料理・グルメ・飲食の英語フレーズ",
     description:
@@ -99,45 +111,51 @@ const CORPUS_TOPIC_HUBS = [
   },
   {
     slug: "movies-tv",
+    topicKind: "media_genre",
     genreId: "movies_tv",
-    title: "映画・ドラマの英語フレーズ",
+    title: "映画・ドラマ動画でよく出る英語フレーズ",
     description:
-      "リアクション・相槌・感情表現など、ドラマや映画で頻出する生きた口語表現をシーンごと収録。",
+      "映画・ドラマカテゴリの動画で特に出現率が高い口語表現とシーンを集めました。",
   },
   {
     slug: "self-development",
+    topicKind: "media_genre",
     genreId: "self_development",
-    title: "自己啓発・マインドの英語フレーズ",
+    title: "自己啓発・マインド系動画でよく出る英語",
     description:
-      "習慣化・目標達成・モチベーションを語る英語動画から、芯のある言い回しを厳選しました。",
+      "習慣化・目標達成・モチベーションを語る英語動画で特徴的に使われる言い回しを動画付きで収録。",
   },
   {
     slug: "interview",
+    topicKind: "media_genre",
     genreId: "interview",
-    title: "インタビュー英語フレーズ",
+    title: "インタビュー・対談動画でよく出る英語",
     description:
-      "街頭インタビューや対談でネイティブが自然に挟むつなぎ言葉・意見表明の表現を動画で聴き比べ。",
+      "街頭インタビューや対談形式で特に頻出するつなぎ言葉・意見表明の表現を動画で聴き比べ。",
   },
   {
     slug: "vlog",
+    topicKind: "media_genre",
     genreId: "vlog",
-    title: "Vlog・リアル日常の英語フレーズ",
+    title: "Vlog動画でよく出るリアル日常英語",
     description:
-      "海外クリエイターのVlogから、教科書には載らない話し言葉やテンポの速い相槌をピックアップ。",
+      "海外クリエイターのVlogで特徴的に使われる話し言葉やテンポの速い相槌をピックアップ。",
   },
   {
     slug: "podcast",
+    topicKind: "media_genre",
     genreId: "podcast",
-    title: "ポッドキャスト会話の英語フレーズ",
+    title: "ポッドキャスト会話でよく出る英語",
     description:
-      "筋道立てて意見やエピソードを話すときに便利な英語チャンク・接続表現を動画クリップ付きで解説。",
+      "筋道立てて意見やエピソードを話すポッドキャスト動画で頻出する接続表現をクリップ付きで解説。",
   },
   {
     slug: "comedy",
+    topicKind: "pragmatic",
     genreId: "comedy",
-    title: "コメディ・ユーモアの英語フレーズ",
+    title: "ユーモア・ツッコミ・感情リアクションの英語",
     description:
-      "ツッコミ・皮肉・大げさな表現など、笑いが生まれる瞬間のニュアンスを実動画で体感できます。",
+      "単なるコメディ動画の登場語ではなく、会話を盛り上げるリアクション・ツッコミ・誇張・呆れの表現を厳選。動画シーンはコメディ・シットコム形式で実際の掛け合いを確認できます。",
   },
 ];
 
@@ -150,6 +168,7 @@ const STOP_WORDS = new Set([
 ]);
 
 const PROFANITY_RE = /\b(fuck\w*|shit\w*|bitch\w*|asshole\w*|cunt\w*|dick\w*|nigga\w*|nigger\w*|whore\w*|slut\w*|bastard\w*|motherfuck\w*)\b/i;
+const EXCLUDED_AUTO_EXPR_RE = /\b(have sex|having sex|had sex|what the hell|damn it|god damn|oh my god|jesus christ|shut up|screw up|piss off|bullshit|badass|kick ass)\b/i;
 
 const LEVEL_MAP = {
   "基礎": 1,
@@ -233,11 +252,88 @@ function isGoodExpressionForm(form) {
   if (!form || form.length < 3 || form.length > 42) return false;
   if (!/^[a-zA-Z][a-zA-Z0-9' -]*[a-zA-Z0-9]$/.test(form)) return false;
   if (PROFANITY_RE.test(form)) return false;
+  if (EXCLUDED_AUTO_EXPR_RE.test(form)) return false;
   const words = form.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length < 2) return false;
   if (words.length > 6) return false;
   if (words.every((w) => STOP_WORDS.has(w))) return false;
   return true;
+}
+
+function normalizeGlossCore(raw) {
+  return String(raw || "")
+    .normalize("NFKC")
+    .replace(/[〜～（）()［］[\]、。・,./\s]+/g, "")
+    .replace(/(する|した|なる|だ|です|よ|ね|な|を|に|が|は|の|と)$/g, "")
+    .toLowerCase();
+}
+
+function areGlossesNearDuplicate(a, b) {
+  const na = normalizeGlossCore(a);
+  const nb = normalizeGlossCore(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  const shorter = na.length <= nb.length ? na : nb;
+  const longer = na.length <= nb.length ? nb : na;
+  if (shorter.length >= 2 && longer.startsWith(shorter) && shorter.length / longer.length >= 0.65) {
+    return true;
+  }
+  // Check shared Japanese clause tokens split on punctuation.
+  const tokA = new Set(String(a || "").split(/[、,／/・\s]+/).map(normalizeGlossCore).filter((x) => x.length >= 2));
+  const tokB = new Set(String(b || "").split(/[、,／/・\s]+/).map(normalizeGlossCore).filter((x) => x.length >= 2));
+  if (tokA.size === 0 || tokB.size === 0) return false;
+  let shared = 0;
+  for (const t of tokA) {
+    if (tokB.has(t)) shared++;
+  }
+  return shared / Math.min(tokA.size, tokB.size) >= 0.8;
+}
+
+function glossOverlapScore(gloss, targetMeaning, targetNote = "") {
+  const gCore = normalizeGlossCore(gloss);
+  const mCore = normalizeGlossCore(targetMeaning);
+  if (!gCore || !mCore) return 0;
+  let score = 0;
+  if (gCore === mCore) score += 20;
+  if (gCore.includes(mCore) || mCore.includes(gCore)) score += 12;
+  const gParts = String(gloss || "").split(/[、,／/・\s]+/).map(normalizeGlossCore).filter((x) => x.length >= 2);
+  const mParts = String(targetMeaning || "").split(/[、,／/・\s]+/).map(normalizeGlossCore).filter((x) => x.length >= 2);
+  for (const gp of gParts) {
+    for (const mp of mParts) {
+      if (gp === mp) score += 10;
+      else if (gp.includes(mp) || mp.includes(gp)) score += 5;
+    }
+  }
+  if (targetNote && gParts.some((gp) => gp.length >= 2 && targetNote.includes(gp))) {
+    score += 3;
+  }
+  return score;
+}
+
+function mergeSenseBucketsForForm(senseBuckets) {
+  const sorted = [...senseBuckets].sort((a, b) => b.occurrences.length - a.occurrences.length || a.senseId.localeCompare(b.senseId));
+  const merged = [];
+  for (const bucket of sorted) {
+    const existing = merged.find((m) => areGlossesNearDuplicate(m.gloss, bucket.gloss));
+    if (existing) {
+      for (const occ of bucket.occurrences) existing.occurrences.push(occ);
+      for (const cid of bucket.clipIds) existing.clipIds.add(cid);
+      for (const vid of bucket.videoIds) existing.videoIds.add(vid);
+      for (const g of bucket.genres) existing.genres.add(g);
+      existing.sourceSenseIds.add(bucket.senseId);
+      if (!existing.enDef && bucket.enDef) existing.enDef = bucket.enDef;
+    } else {
+      merged.push({
+        ...bucket,
+        sourceSenseIds: new Set([bucket.senseId]),
+        occurrences: bucket.occurrences.slice(),
+        clipIds: new Set(bucket.clipIds),
+        videoIds: new Set(bucket.videoIds),
+        genres: new Set(bucket.genres),
+      });
+    }
+  }
+  return merged;
 }
 
 function scoreExpressionCandidate(item) {
@@ -260,7 +356,7 @@ function scoreExpressionCandidate(item) {
   return score;
 }
 
-function makeSampleFromLine(clip, line, sceneSlugMap) {
+function makeSampleFromLine(clip, line, sceneSlugMap, extra = {}) {
   const lineStart = round2(Math.max(clip.start, Number(line.s) - 0.15));
   const lineEnd = round2(Math.min(clip.end, Number(line.e) + 0.25));
   if (!Number.isFinite(lineStart) || !Number.isFinite(lineEnd) || lineEnd - lineStart < 0.8) {
@@ -270,7 +366,7 @@ function makeSampleFromLine(clip, line, sceneSlugMap) {
   const ja = String(line.tr || "").trim();
   if (!en || !ja || en.length > 180) return null;
   if (PROFANITY_RE.test(en)) return null;
-  const tokens = compactTokens(line, clip.entries);
+  const tokens = extra.omitTokens ? [] : compactTokens(line, clip.entries);
   const sample = {
     clipId: clip.id,
     videoId: clip.videoId,
@@ -290,14 +386,27 @@ function makeSampleFromLine(clip, line, sceneSlugMap) {
     level: Number.isInteger(clip.difficulty?.level) ? clip.difficulty.level : 2,
     tokens,
   };
+  if (extra.senseId) sample.senseId = extra.senseId;
+  if (extra.contextGloss) sample.contextGloss = String(extra.contextGloss).trim();
   if (sceneSlugMap?.has(clip.id)) {
     sample.sceneSlug = sceneSlugMap.get(clip.id);
   }
   return sample;
 }
 
-function chooseDiverseSamples(candidates, limit, sceneSlugMap) {
+function chooseDiverseSamples(candidates, limit, sceneSlugMap, options = {}) {
+  const preferredIds = options.preferredClipIds || [];
+  const preferredIndex = new Map(preferredIds.map((id, i) => [id, i]));
+  const lineIncludes = options.lineIncludes ? String(options.lineIncludes).toLowerCase() : "";
   const sorted = candidates.slice().sort((a, b) => {
+    if (lineIncludes) {
+      const aMatch = String(a.line.text || "").toLowerCase().includes(lineIncludes) ? 1 : 0;
+      const bMatch = String(b.line.text || "").toLowerCase().includes(lineIncludes) ? 1 : 0;
+      if (bMatch !== aMatch) return bMatch - aMatch;
+    }
+    const aPref = preferredIndex.has(a.clip.id) ? preferredIndex.get(a.clip.id) : 999;
+    const bPref = preferredIndex.has(b.clip.id) ? preferredIndex.get(b.clip.id) : 999;
+    if (aPref !== bPref) return aPref - bPref;
     const aHasScene = sceneSlugMap?.has(a.clip.id) ? 1 : 0;
     const bHasScene = sceneSlugMap?.has(b.clip.id) ? 1 : 0;
     if (bHasScene !== aHasScene) return bHasScene - aHasScene;
@@ -318,7 +427,11 @@ function chooseDiverseSamples(candidates, limit, sceneSlugMap) {
   for (const cand of sorted) {
     if (picked.length >= limit) break;
     if (usedVideos.has(cand.clip.videoId)) continue;
-    const sample = makeSampleFromLine(cand.clip, cand.line, sceneSlugMap);
+    const sample = makeSampleFromLine(cand.clip, cand.line, sceneSlugMap, {
+      senseId: options.senseId || cand.senseId,
+      contextGloss: cand.contextGloss,
+      omitTokens: options.omitTokens,
+    });
     if (!sample) continue;
     usedVideos.add(cand.clip.videoId);
     usedClips.add(cand.clip.id);
@@ -328,7 +441,11 @@ function chooseDiverseSamples(candidates, limit, sceneSlugMap) {
     for (const cand of sorted) {
       if (picked.length >= limit) break;
       if (usedClips.has(cand.clip.id)) continue;
-      const sample = makeSampleFromLine(cand.clip, cand.line, sceneSlugMap);
+      const sample = makeSampleFromLine(cand.clip, cand.line, sceneSlugMap, {
+        senseId: options.senseId || cand.senseId,
+        contextGloss: cand.contextGloss,
+        omitTokens: options.omitTokens,
+      });
       if (!sample) continue;
       usedClips.add(cand.clip.id);
       picked.push(sample);
@@ -471,11 +588,16 @@ export function buildWebCorpus({
     }
   }
 
-  // Index every confirmed expression occurrence across all valid production clips.
+  // Index every confirmed expression occurrence by Sense ID first, grouped under form.
   const occurrencesByForm = new Map();
+  const occurrencesBySense = new Map();
   const validClips = clips.filter(isValidProductionClip);
+  const totalGenreClips = new Map();
 
   for (const clip of validClips) {
+    for (const g of clip.genreIds || []) {
+      totalGenreClips.set(g, (totalGenreClips.get(g) || 0) + 1);
+    }
     for (const line of clip.lines) {
       if (!Array.isArray(line.expressions) || !line.text || !line.tr) continue;
       if (line.e - line.s < 0.8 || line.text.length > 180) continue;
@@ -486,12 +608,16 @@ export function buildWebCorpus({
         if (ident.status !== "confirmed" || !ident.expressionId) continue;
         const reg = exprById.get(ident.expressionId);
         if (!reg) continue;
+        const senseId = String(ident.expressionId);
+        const contextGloss = String(ex.g || reg.gloss?.ja || "").trim();
         const form = String(reg.form || "").replace(/\s+/g, " ").trim();
         const norm = normalizeForm(form);
         if (!norm) continue;
-        let bucket = occurrencesByForm.get(norm);
-        if (!bucket) {
-          bucket = {
+
+        let senseBucket = occurrencesBySense.get(senseId);
+        if (!senseBucket) {
+          senseBucket = {
+            senseId,
             form,
             norm,
             kind: normalizeKind(reg.kind),
@@ -503,6 +629,30 @@ export function buildWebCorpus({
             levels: [],
             occurrences: [],
           };
+          occurrencesBySense.set(senseId, senseBucket);
+        }
+        senseBucket.clipIds.add(clip.id);
+        senseBucket.videoIds.add(clip.videoId);
+        for (const g of clip.genreIds || []) senseBucket.genres.add(g);
+        if (Number.isInteger(clip.difficulty?.level)) senseBucket.levels.push(clip.difficulty.level);
+        senseBucket.occurrences.push({ clip, line, senseId, contextGloss });
+
+        let bucket = occurrencesByForm.get(norm);
+        if (!bucket) {
+          bucket = {
+            form,
+            norm,
+            kind: normalizeKind(reg.kind),
+            gloss: String(reg.gloss?.ja || ex.g || "").trim(),
+            enDef: String(reg.meaning || "").trim(),
+            clipIds: new Set(),
+            videoIds: new Set(),
+            genres: new Set(),
+            genreClipCounts: new Map(),
+            levels: [],
+            occurrences: [],
+            senseIds: new Set(),
+          };
           occurrencesByForm.set(norm, bucket);
         }
         if (!bucket.gloss && (reg.gloss?.ja || ex.g)) {
@@ -511,13 +661,20 @@ export function buildWebCorpus({
         if (!bucket.enDef && reg.meaning) {
           bucket.enDef = String(reg.meaning).trim();
         }
+        const alreadyInClip = bucket.clipIds.has(clip.id);
         bucket.clipIds.add(clip.id);
         bucket.videoIds.add(clip.videoId);
-        for (const g of clip.genreIds || []) bucket.genres.add(g);
+        bucket.senseIds.add(senseId);
+        for (const g of clip.genreIds || []) {
+          bucket.genres.add(g);
+          if (!alreadyInClip) {
+            bucket.genreClipCounts.set(g, (bucket.genreClipCounts.get(g) || 0) + 1);
+          }
+        }
         if (Number.isInteger(clip.difficulty?.level)) {
           bucket.levels.push(clip.difficulty.level);
         }
-        bucket.occurrences.push({ clip, line });
+        bucket.occurrences.push({ clip, line, senseId, contextGloss });
       }
     }
   }
@@ -536,10 +693,12 @@ export function buildWebCorpus({
     "hub",
     "compare",
     "topic",
+    "articles",
     ...legacyCompares.map((l) => l.slug),
     ...legacyTopics.map((l) => l.slug),
     ...legacyGuides.map((l) => l.slug),
     ...CORPUS_TOPIC_HUBS.map((t) => t.slug),
+    ...PRAGMATIC_TOPIC_HUBS.map((t) => t.slug),
   ]);
 
   const usedPhraseSlugs = new Set(legacyPhrasesAndVideos.map((l) => l.slug));
@@ -569,7 +728,12 @@ export function buildWebCorpus({
     candidates.push(item);
   }
 
-  candidates.sort((a, b) => b.score - a.score || a.slug.localeCompare(b.slug));
+  candidates.sort((a, b) => {
+    const aPinned = PINNED_EXTRA_FORMS.has(a.norm) ? 1 : 0;
+    const bPinned = PINNED_EXTRA_FORMS.has(b.norm) ? 1 : 0;
+    if (bPinned !== aPinned) return bPinned - aPinned;
+    return b.score - a.score || a.slug.localeCompare(b.slug);
+  });
   const selectedExtras = [];
   const extraSlugSet = new Set();
   for (const cand of candidates) {
@@ -644,14 +808,110 @@ export function buildWebCorpus({
     };
   });
 
+  // Helper to resolve curated or auto-merged PhraseSense[] for a phrase entry.
+  function buildSensesForEntry(slug, bucket, primarySenseId, sceneSlugMap) {
+    const curated = CURATED_SENSE_PROFILES[slug];
+    if (curated?.senses?.length) {
+      const built = [];
+      for (const cs of curated.senses) {
+        const lookupId = cs.sourceExpressionId || cs.senseId;
+        const senseBucket = occurrencesBySense.get(lookupId);
+        let senseClips = [];
+        if (senseBucket?.occurrences?.length) {
+          let filteredOccs = senseBucket.occurrences;
+          if (cs.lineIncludes) {
+            const match = filteredOccs.filter((o) =>
+              String(o.line.text || "").toLowerCase().includes(cs.lineIncludes.toLowerCase()),
+            );
+            if (match.length > 0) filteredOccs = match;
+          }
+          senseClips = chooseDiverseSamples(filteredOccs, cs.preferredClipIds ? 1 : 1, sceneSlugMap, {
+            preferredClipIds: cs.preferredClipIds || [],
+            lineIncludes: cs.lineIncludes,
+            senseId: cs.senseId,
+            omitTokens: false,
+          });
+        }
+        const senseObj = {
+          senseId: cs.senseId,
+          gloss: cs.gloss || senseBucket?.gloss || "",
+          clips: senseClips,
+        };
+        if (cs.enDef || senseBucket?.enDef) senseObj.enDef = cs.enDef || senseBucket.enDef;
+        if (cs.roleLabel) senseObj.roleLabel = cs.roleLabel;
+        if (cs.note) senseObj.note = cs.note;
+        if (cs.usage) senseObj.usage = cs.usage;
+        if (senseClips.length === 0 && cs.craftedExample) {
+          senseObj.craftedExample = cs.craftedExample;
+        }
+        built.push(senseObj);
+      }
+      return built;
+    }
+
+    if (!bucket || bucket.senseIds.size <= 1) return undefined;
+    const rawBuckets = [...bucket.senseIds]
+      .map((sid) => occurrencesBySense.get(sid))
+      .filter(Boolean);
+    const merged = mergeSenseBucketsForForm(rawBuckets);
+    if (merged.length <= 1) return undefined;
+    // Put primarySenseId first when present.
+    merged.sort((a, b) => {
+      const aPrimary = a.sourceSenseIds.has(primarySenseId) ? 1 : 0;
+      const bPrimary = b.sourceSenseIds.has(primarySenseId) ? 1 : 0;
+      if (bPrimary !== aPrimary) return bPrimary - aPrimary;
+      return b.occurrences.length - a.occurrences.length;
+    });
+    return merged.slice(0, 3).map((mb) => {
+      const clips = chooseDiverseSamples(mb.occurrences, 1, sceneSlugMap, {
+        senseId: mb.senseId,
+        omitTokens: true,
+      });
+      const out = {
+        senseId: mb.senseId,
+        gloss: mb.gloss,
+        clips,
+      };
+      if (mb.enDef) out.enDef = mb.enDef;
+      return out;
+    });
+  }
+
   // Build PhraseEntry[] for the 60 legacy phrase + video lessons.
   const phrases = [];
   for (const l of legacyPhrasesAndVideos) {
     const cleanTerm = l.title.replace(/\s*の意味と使い方｜動画で聞く$/, "").trim();
     const norm = normalizeForm(cleanTerm);
     const bucket = occurrencesByForm.get(norm);
-    let clipsForPhrase = bucket
-      ? chooseDiverseSamples(bucket.occurrences, maxClipsPerPhrase, sceneSlugMap)
+    const curated = CURATED_SENSE_PROFILES[l.slug];
+
+    let primarySenseId;
+    let primaryOccs = bucket?.occurrences || [];
+    if (curated?.primarySenseId && occurrencesBySense.has(curated.primarySenseId)) {
+      primarySenseId = curated.primarySenseId;
+      primaryOccs = occurrencesBySense.get(curated.primarySenseId).occurrences;
+    } else if (bucket && bucket.senseIds.size > 0) {
+      const rankedSenses = [...bucket.senseIds]
+        .map((sid) => occurrencesBySense.get(sid))
+        .filter(Boolean)
+        .sort((a, b) => {
+          const scoreDiff =
+            glossOverlapScore(b.gloss, l.meaning, l.note) -
+            glossOverlapScore(a.gloss, l.meaning, l.note);
+          if (scoreDiff !== 0) return scoreDiff;
+          return b.occurrences.length - a.occurrences.length;
+        });
+      if (rankedSenses[0]) {
+        primarySenseId = rankedSenses[0].senseId;
+        primaryOccs = rankedSenses[0].occurrences;
+      }
+    }
+
+    let clipsForPhrase = primaryOccs.length
+      ? chooseDiverseSamples(primaryOccs, maxClipsPerPhrase, sceneSlugMap, {
+          preferredClipIds: curated?.preferredHeroClipIds || [],
+          senseId: primarySenseId,
+        })
       : [];
 
     if (l.video && Number.isFinite(l.start) && Number.isFinite(l.end)) {
@@ -671,6 +931,7 @@ export function buildWebCorpus({
         level: LEVEL_MAP[l.level] || 2,
         tokens: [],
       };
+      if (primarySenseId) legacySample.senseId = primarySenseId;
       // Prefer the legacy editorial segment as Scene 1 when unique so editorial quiz aligns.
       const deduped = clipsForPhrase.filter(
         (s) => !(s.videoId === l.video && Math.abs(s.lineStart - l.start) < 2),
@@ -692,6 +953,7 @@ export function buildWebCorpus({
           l.wrong[1],
         ];
 
+    const senses = buildSensesForEntry(l.slug, bucket, primarySenseId, sceneSlugMap);
     const entry = {
       slug: l.slug,
       term: l.kind === "video" && !l.deck ? l.title : cleanTerm,
@@ -707,6 +969,10 @@ export function buildWebCorpus({
       legacyKind: l.kind,
       legacyGroup: l.group,
     };
+    if (primarySenseId) entry.primarySenseId = primarySenseId;
+    if (senses?.length) entry.senses = senses;
+    if (curated?.usage) entry.usage = curated.usage;
+    if (curated?.pragmaticTags) entry.pragmaticTags = curated.pragmaticTags;
     if (l.register) entry.register = l.register;
     if (bucket?.enDef) entry.enDef = bucket.enDef;
     if (extraExamples[l.slug]) entry.extraExamples = extraExamples[l.slug];
@@ -721,22 +987,46 @@ export function buildWebCorpus({
   }));
 
   for (const item of selectedExtras) {
-    const sampleClips = chooseDiverseSamples(item.occurrences, maxClipsPerPhrase, sceneSlugMap);
+    const curated = CURATED_SENSE_PROFILES[item.slug];
+    let primarySenseId;
+    let primaryOccs = item.occurrences;
+    if (curated?.primarySenseId && occurrencesBySense.has(curated.primarySenseId)) {
+      primarySenseId = curated.primarySenseId;
+      primaryOccs = occurrencesBySense.get(curated.primarySenseId).occurrences;
+    } else if (item.senseIds?.size > 0) {
+      const merged = mergeSenseBucketsForForm(
+        [...item.senseIds].map((sid) => occurrencesBySense.get(sid)).filter(Boolean),
+      );
+      if (merged[0]) {
+        primarySenseId = merged[0].senseId;
+        primaryOccs = merged[0].occurrences;
+      }
+    }
+
+    const sampleClips = chooseDiverseSamples(primaryOccs, maxClipsPerPhrase, sceneSlugMap, {
+      preferredClipIds: curated?.preferredHeroClipIds || [],
+      senseId: primarySenseId,
+    });
     if (sampleClips.length === 0) continue;
+    const primarySenseBucket = primarySenseId ? occurrencesBySense.get(primarySenseId) : null;
+    const meaningGloss = primarySenseBucket?.gloss || item.gloss;
+    const enDef = primarySenseBucket?.enDef || item.enDef;
+
     const genresList = [...item.genres].slice(0, 3);
     if (genresList.length === 0) genresList.push("daily_life");
     const avgLevel = item.levels.length
       ? Math.max(1, Math.min(5, Math.round(item.levels.reduce((a, b) => a + b, 0) / item.levels.length)))
       : 2;
     const [wrong1, wrong2] = buildDistractors(
-      { slug: item.slug, meaning: item.gloss, kind: item.kind },
+      { slug: item.slug, meaning: meaningGloss, kind: item.kind },
       distractorPool,
     );
     const primarySample = sampleClips[0];
+    const senses = buildSensesForEntry(item.slug, item, primarySenseId, sceneSlugMap);
     const entry = {
       slug: item.slug,
       term: item.form,
-      meaning: item.gloss,
+      meaning: meaningGloss,
       summary: "",
       note: "",
       kind: item.kind,
@@ -745,13 +1035,17 @@ export function buildWebCorpus({
       deckId: pickDeckIdForGenres(genresList),
       quiz: [
         `「${primarySample.en}」での ${item.form} は？`,
-        item.gloss,
+        meaningGloss,
         wrong1,
         wrong2,
       ],
       clips: sampleClips,
     };
-    if (item.enDef) entry.enDef = item.enDef;
+    if (primarySenseId) entry.primarySenseId = primarySenseId;
+    if (senses?.length) entry.senses = senses;
+    if (curated?.usage) entry.usage = curated.usage;
+    if (curated?.pragmaticTags) entry.pragmaticTags = curated.pragmaticTags;
+    if (enDef) entry.enDef = enDef;
     phrases.push(entry);
   }
 
@@ -802,8 +1096,16 @@ export function buildWebCorpus({
     return item;
   });
 
-  // Build TopicHubEntry[] combining 5 legacy editorial topics + 10 genre hubs.
+  // Build TopicHubEntry[] separating pragmatic, situational, and media_genre hubs.
+  const totalValidClips = Math.max(1, validClips.length);
   const topics = [];
+  const legacyTopicKinds = {
+    conversation: "pragmatic",
+    "job-interview": "situational",
+    roommates: "situational",
+    restaurant: "situational",
+    apology: "situational",
+  };
   for (const l of legacyTopics) {
     const relatedPhraseSlugs = phrases
       .filter((p) => p.legacyGroup === l.group)
@@ -816,8 +1118,9 @@ export function buildWebCorpus({
       .map((s) => s.slug);
     topics.push({
       slug: l.slug,
-      title: l.title,
+      title: l.slug === "conversation" ? "英会話のつなぎ言葉・言い直し・フィラー" : l.title,
       description: l.meaning,
+      topicKind: legacyTopicKinds[l.slug] || "situational",
       genreId: groupGenre,
       legacyTopic: {
         en: l.en,
@@ -834,12 +1137,75 @@ export function buildWebCorpus({
     });
   }
 
+  // Add curated pragmatic search-intent hubs.
+  const phraseBySlugMap = new Map(phrases.map((p) => [p.slug, p]));
+  for (const hub of PRAGMATIC_TOPIC_HUBS) {
+    const pickedSlugs = hub.preferredSlugs.filter((s) => phraseBySlugMap.has(s));
+    if (pickedSlugs.length === 0) continue;
+    const matchingScenes = scenes
+      .filter((s) => s.genres.includes(hub.genreId))
+      .slice(0, 6)
+      .map((s) => s.slug);
+    topics.push({
+      slug: hub.slug,
+      title: hub.title,
+      description: hub.description,
+      topicKind: hub.topicKind,
+      genreId: hub.genreId,
+      phraseSlugs: pickedSlugs,
+      sceneSlugs: matchingScenes,
+    });
+  }
+
+  function genreLiftScore(p, genreId) {
+    const bucket = occurrencesByForm.get(normalizeForm(p.term));
+    const gTotal = totalGenreClips.get(genreId) || 0;
+    if (!bucket || gTotal === 0) return p.genres.includes(genreId) ? 1 : 0;
+    const gHits = bucket.genreClipCounts.get(genreId) || 0;
+    if (gHits === 0) return 0;
+    const globalRate = Math.max(1, bucket.clipIds.size) / totalValidClips;
+    const genreRate = gHits / gTotal;
+    const lift = genreRate / globalRate;
+    // Reward expressions appearing in multiple clips of the genre AND overrepresented there.
+    return lift * Math.log2(gHits + 1.5);
+  }
+
   for (const hub of CORPUS_TOPIC_HUBS) {
-    const matchingPhrases = phrases
-      .filter((p) => p.genres.includes(hub.genreId))
-      .sort((a, b) => b.clips.length - a.clips.length || a.level - b.level)
-      .slice(0, 48)
-      .map((p) => p.slug);
+    let matchingPhrases = [];
+    if (hub.slug === "comedy") {
+      // Strictly curate pragmatic humor/reaction expressions; never dump generic comedy-video vocab.
+      matchingPhrases = phrases
+        .filter((p) => {
+          const normTerm = normalizeForm(p.term);
+          if (COMEDY_EXCLUDED_TERMS.has(normTerm)) return false;
+          if (PRAGMATIC_HUMOR_TERMS.has(normTerm)) return true;
+          if (p.pragmaticTags?.some((t) => t === "humor_reaction" || t === "tone_sensitive")) return true;
+          if (p.kind === "chunk" && p.genres.includes("comedy")) return true;
+          return false;
+        })
+        .sort((a, b) => {
+          const aCurated = PRAGMATIC_HUMOR_TERMS.has(normalizeForm(a.term)) ? 1 : 0;
+          const bCurated = PRAGMATIC_HUMOR_TERMS.has(normalizeForm(b.term)) ? 1 : 0;
+          if (bCurated !== aCurated) return bCurated - aCurated;
+          return b.clips.length - a.clips.length || a.level - b.level;
+        })
+        .slice(0, 36)
+        .map((p) => p.slug);
+    } else {
+      matchingPhrases = phrases
+        .filter((p) => {
+          const normTerm = normalizeForm(p.term);
+          if (GENERIC_HUB_STOP_TERMS.has(normTerm)) return false;
+          return p.genres.includes(hub.genreId);
+        })
+        .sort((a, b) => {
+          const diff = genreLiftScore(b, hub.genreId) - genreLiftScore(a, hub.genreId);
+          if (Math.abs(diff) > 0.05) return diff;
+          return b.clips.length - a.clips.length || a.level - b.level;
+        })
+        .slice(0, 48)
+        .map((p) => p.slug);
+    }
     const matchingScenes = scenes
       .filter((s) => s.genres.includes(hub.genreId))
       .slice(0, 12)
@@ -849,6 +1215,7 @@ export function buildWebCorpus({
       slug: hub.slug,
       title: hub.title,
       description: hub.description,
+      topicKind: hub.topicKind,
       genreId: hub.genreId,
       phraseSlugs: matchingPhrases,
       sceneSlugs: matchingScenes,
