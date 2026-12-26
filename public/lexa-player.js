@@ -14,10 +14,12 @@
       return "128819273";
     }
   })();
-  const DEFAULT_APP_STORE = `https://apps.apple.com/app/id6772115459?pt=${encodeURIComponent(detectedPt)}&ct=web_saved_tray&mt=8`;
-
   const pageEl = document.querySelector("[data-lexa-page]");
   const pageSlug = pageEl?.dataset.lexaPage || "";
+  const trayCt = /^[a-z0-9_-]{1,30}$/.test(pageEl?.dataset.lexaCt || "")
+    ? pageEl.dataset.lexaCt
+    : "web_saved_tray";
+  const DEFAULT_APP_STORE = `https://apps.apple.com/app/id6772115459?pt=${encodeURIComponent(detectedPt)}&ct=${encodeURIComponent(trayCt)}&mt=8`;
   const uiLocale = document.documentElement.lang?.toLowerCase().startsWith("en") ? "en" : "ja";
   const ja = uiLocale === "ja";
 
@@ -266,6 +268,7 @@
   // ── Word Dictionary Bottom Sheet ───────────────────────────────────────
   let wordSheetEl = null;
   let activePlayerPauseFn = null;
+  let activePlayerRoot = null;
 
   function ensureWordSheet() {
     if (wordSheetEl) return wordSheetEl;
@@ -626,7 +629,12 @@
       if (facade) facade.hidden = true;
       track("scene_requested");
 
+      if (activePlayerPauseFn && activePlayerRoot && activePlayerRoot !== root) {
+        activePlayerPauseFn();
+      }
+      activePlayerRoot = root;
       activePlayerPauseFn = () => {
+        stopPoll();
         try {
           ytPlayer?.pauseVideo?.();
         } catch {}
@@ -1049,6 +1057,160 @@
     wrap.hidden = false;
   }
 
+  // ── Multi-Question Article / Interactive Diagnosis Quiz ────────────────
+  function initArticleQuizzes() {
+    document.querySelectorAll("[data-lexa-quiz]").forEach((panel) => {
+      if (panel.dataset.lexaQuizInit === "1") return;
+      panel.dataset.lexaQuizInit = "1";
+      const dataEl = panel.querySelector("script.lexa-quiz-json");
+      const stage = panel.querySelector(".lab-quiz-stage");
+      if (!dataEl || !stage) return;
+      let payload;
+      try {
+        payload = JSON.parse(dataEl.textContent || "{}");
+      } catch {
+        return;
+      }
+      const questions = Array.isArray(payload.questions) ? payload.questions : [];
+      if (!questions.length) return;
+      const deckId = payload.deckId || "";
+
+      let index = 0;
+      const missed = [];
+
+      function renderStart() {
+        stage.replaceChildren();
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-primary";
+        btn.textContent = ja ? `診断を始める（全${questions.length}問） →` : `Start quiz (${questions.length} questions) →`;
+        btn.addEventListener("click", () => {
+          index = 0;
+          missed.length = 0;
+          track("quiz_started");
+          renderQuestion();
+        });
+        stage.append(btn);
+      }
+
+      function renderQuestion() {
+        stage.replaceChildren();
+        if (index >= questions.length) {
+          track("quiz_completed");
+          const score = questions.length - missed.length;
+          const pct = Math.round((score / questions.length) * 100);
+          const h3 = document.createElement("h3");
+          h3.style.margin = "0 0 8px";
+          h3.textContent = ja ? `結果: ${score} / ${questions.length}（${pct}%）` : `Score: ${score} / ${questions.length} (${pct}%)`;
+          const msg = document.createElement("p");
+          msg.style.margin = "0 0 14px";
+          msg.textContent = missed.length
+            ? ja
+              ? "迷った・間違えた表現を復習トレイに保存して、iPhoneで定着させましょう。"
+              : "Save missed expressions to your tray to review on iPhone."
+            : ja
+              ? "全問正解！文脈とトーンの距離感をつかめています。"
+              : "Perfect score! You read the tone and context accurately.";
+          stage.append(h3, msg);
+          if (missed.length) {
+            const saveMissed = missed.filter((q) => q.saveTerm);
+            if (saveMissed.length) {
+              const saveBtn = document.createElement("button");
+              saveBtn.type = "button";
+              saveBtn.className = "btn btn-secondary";
+              saveBtn.style.marginRight = "8px";
+              saveBtn.textContent = ja ? "間違えた表現を復習トレイへ保存" : "Save missed phrases";
+              saveBtn.addEventListener("click", () => {
+                saveMissed.forEach((q) => addSavedItem({ ...q.saveTerm, deckId }));
+                saveBtn.textContent = ja ? "✓ 保存しました" : "✓ Saved";
+                saveBtn.disabled = true;
+              });
+              stage.append(saveBtn);
+            }
+          }
+          const retry = document.createElement("button");
+          retry.type = "button";
+          retry.className = "btn btn-primary";
+          retry.textContent = ja ? "もう一度挑戦" : "Try again";
+          retry.addEventListener("click", () => {
+            index = 0;
+            missed.length = 0;
+            track("quiz_started");
+            renderQuestion();
+          });
+          stage.append(retry);
+          return;
+        }
+
+        const q = questions[index];
+        const card = document.createElement("div");
+        card.className = "lab-quiz-qcard";
+        const meta = document.createElement("small");
+        meta.style.fontWeight = "800";
+        meta.style.color = "var(--accent)";
+        meta.textContent = `Q ${index + 1} / ${questions.length}`;
+        const ctx = document.createElement("p");
+        ctx.style.margin = "8px 0 4px";
+        ctx.style.fontSize = "13.5px";
+        ctx.style.color = "var(--text-muted)";
+        ctx.textContent = q.contextJa || "";
+        const prompt = document.createElement("p");
+        prompt.lang = "en";
+        prompt.style.margin = "6px 0";
+        prompt.style.fontSize = "17px";
+        prompt.style.fontWeight = "800";
+        prompt.textContent = q.promptEn || "";
+        const ask = document.createElement("p");
+        ask.style.margin = "8px 0 0";
+        ask.style.fontWeight = "700";
+        ask.textContent = q.question || "";
+        const optsWrap = document.createElement("div");
+        optsWrap.className = "lab-quiz-options";
+        const feedback = document.createElement("p");
+        feedback.style.margin = "12px 0 0";
+        feedback.style.fontSize = "14px";
+        feedback.style.fontWeight = "600";
+        feedback.hidden = true;
+        const nextBtn = document.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.className = "btn btn-primary";
+        nextBtn.style.marginTop = "12px";
+        nextBtn.hidden = true;
+        nextBtn.textContent = index + 1 < questions.length ? (ja ? "次の問題へ →" : "Next →") : ja ? "結果を見る →" : "See score →";
+        nextBtn.addEventListener("click", () => {
+          index++;
+          renderQuestion();
+        });
+
+        (q.options || []).forEach((label, optIdx) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "lexa-choice";
+          b.textContent = label;
+          b.addEventListener("click", () => {
+            optsWrap.querySelectorAll("button").forEach((el, i) => {
+              el.disabled = true;
+              if (i === q.answerIndex) el.classList.add("is-correct");
+            });
+            const ok = optIdx === q.answerIndex;
+            b.classList.toggle("is-wrong", !ok);
+            if (!ok) missed.push(q);
+            feedback.textContent = (ok ? (ja ? "正解！ " : "Correct! ") : ja ? `正解は「${q.options[q.answerIndex]}」。 ` : `Answer: ${q.options[q.answerIndex]}. `) + (q.explanation || "");
+            feedback.hidden = false;
+            nextBtn.hidden = false;
+            track("practice_answered");
+          });
+          optsWrap.append(b);
+        });
+
+        card.append(meta, ctx, prompt, ask, optsWrap, feedback, nextBtn);
+        stage.append(card);
+      }
+
+      renderStart();
+    });
+  }
+
   // ── Global Bindings & Boot ─────────────────────────────────────────────
   function boot() {
     document.querySelectorAll(".lexa-player").forEach(initPlayerRoot);
@@ -1091,6 +1253,7 @@
 
     initPractice();
     initDiagnosticQuiz();
+    initArticleQuizzes();
     initHubFinder();
     recordRecent();
     renderRecentHub();
