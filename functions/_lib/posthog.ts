@@ -56,6 +56,20 @@ export function sanitizeWebProps(
   return out;
 }
 
+export function resolvePostHogToken(env: CFEnv | undefined): string {
+  if (env?.POSTHOG_PROJECT_TOKEN !== undefined) {
+    return env.POSTHOG_PROJECT_TOKEN.trim();
+  }
+  const isNodeTest = Boolean(
+    (globalThis as { process?: { env?: Record<string, string | undefined> } })
+      .process?.env?.NODE_TEST_CONTEXT,
+  );
+  if (isNodeTest) {
+    return "";
+  }
+  return DEFAULT_POSTHOG_PROJECT_TOKEN.trim();
+}
+
 export async function captureWebPostHogEvent(
   context: PostHogCaptureContext,
   eventName: WebPostHogEventName,
@@ -81,9 +95,7 @@ export async function captureWebPostHogEvent(
     return { sent: false, reason: "non_production_origin" };
   }
 
-  const token = (
-    context.env?.POSTHOG_PROJECT_TOKEN ?? DEFAULT_POSTHOG_PROJECT_TOKEN
-  ).trim();
+  const token = resolvePostHogToken(context.env);
   if (!token) {
     return { sent: false, reason: "missing_token" };
   }

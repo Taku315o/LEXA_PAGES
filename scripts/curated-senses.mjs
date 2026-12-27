@@ -7,6 +7,25 @@
  */
 
 export const CURATED_SENSE_PROFILES = {
+  "get-up": {
+    primarySenseId: "en.x.get_up.1",
+    senses: [
+      {
+        senseId: "en.x.get_up.1",
+        roleLabel: "起床・寝床から出る",
+        gloss: "起きる、ベッドから出る",
+        enDef: "to rise from bed after sleeping",
+        note: "朝の話では寝床から出る動作を指します。目覚めた瞬間を表す wake up とセットで覚えると整理しやすいです。",
+      },
+      {
+        senseId: "en.x.get_up.2",
+        roleLabel: "椅子などから立ち上がる",
+        gloss: "立ち上がる、席を立つ",
+        enDef: "to stand up from a sitting or lying position",
+        note: "椅子や床から体を起こす物理的な動作。文脈によって起床と立ち上がりを切り替えます。",
+      },
+    ],
+  },
   "come-on": {
     primarySenseId: "en.x.come_on.1",
     preferredHeroClipIds: ["en-7X_Sq-7y9DE-05", "en-6yocJjB9AlA-01"],

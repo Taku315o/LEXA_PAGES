@@ -4,25 +4,9 @@ document.addEventListener("click", (event) => {
   const link = event.target.closest("a[href]");
   if (link?.hostname !== "apps.apple.com") return;
   const path = location.pathname;
-  const source = /^\/d\/|^\/decks\/[^/]+\/[^/]+/.test(path) ? "deck"
-    : path.startsWith("/decks") ? "catalog"
-    : path === "/learn" || path.startsWith("/learn/") ? "learn"
-    : /^\/phrases\/[^/]+\/articles(\/|$)/.test(path) ? "articles"
-    : path === "/phrases" || path.startsWith("/phrases/") ? "phrases"
-    : path === "/scenes" || path.startsWith("/scenes/") ? "scenes"
-    : /^\/(ja|en)\/try(\/|$)/.test(path) ? "try"
-    : /^\/(ja|en)\/guides(\/|$)/.test(path) ? "guides"
-    : path.startsWith("/ja/") ? "ja"
-    : path.startsWith("/en/") ? "en"
-    : "root";
-  fetch("/events/store/" + source, {
-    method: "POST",
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    keepalive: true,
-  }).catch(() => {});
 
-  // Also emit enriched article attribution when clicking from a LEXA English Lab article.
+  // On article detail pages, emit only the enriched article event so
+  // web_store_clicked is never counted twice with two distinct anonymous IDs.
   const articleEl = typeof document.querySelector === "function"
     ? document.querySelector("[data-lexa-article]")
     : null;
@@ -48,8 +32,27 @@ document.addEventListener("click", (event) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       }).catch(() => {});
+      return;
     } catch {
-      // Never block navigation on telemetry errors.
+      // Fall through to coarse store beacon if URL parsing fails.
     }
   }
+
+  const source = /^\/d\/|^\/decks\/[^/]+\/[^/]+/.test(path) ? "deck"
+    : path.startsWith("/decks") ? "catalog"
+    : path === "/learn" || path.startsWith("/learn/") ? "learn"
+    : /^\/phrases\/[^/]+\/articles(\/|$)/.test(path) ? "articles"
+    : path === "/phrases" || path.startsWith("/phrases/") ? "phrases"
+    : path === "/scenes" || path.startsWith("/scenes/") ? "scenes"
+    : /^\/(ja|en)\/try(\/|$)/.test(path) ? "try"
+    : /^\/(ja|en)\/guides(\/|$)/.test(path) ? "guides"
+    : path.startsWith("/ja/") ? "ja"
+    : path.startsWith("/en/") ? "en"
+    : "root";
+  fetch("/events/store/" + source, {
+    method: "POST",
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    keepalive: true,
+  }).catch(() => {});
 }, true);
