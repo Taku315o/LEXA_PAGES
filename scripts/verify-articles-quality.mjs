@@ -5,7 +5,7 @@ import { LAB_ARTICLES_EN_JA } from "../functions/_lib/articles-data.ts";
 import { WEB_CORPUS_EN_JA } from "../functions/_lib/corpus-generated.ts";
 import { FEATURED_DECKS } from "../functions/_lib/featured-decks.ts";
 
-const DEFAULT_VIDEO_DIR = fileURLToPath(
+export const DEFAULT_VIDEO_DIR = fileURLToPath(
   new URL("../../LEXA/content/video", import.meta.url),
 );
 
@@ -46,7 +46,16 @@ function validateUsage(usage, loc, errors) {
   }
 }
 
-function validateClip(clip, expectedSenseId, loc, diskCtx, errors) {
+function phraseAllowsSense(phrase, senseId) {
+  if (!phrase || !senseId) return false;
+  if (phrase.primarySenseId === senseId) return true;
+  if (Array.isArray(phrase.senses) && phrase.senses.some((s) => s.senseId === senseId)) {
+    return true;
+  }
+  return false;
+}
+
+function validateClip(clip, expectedSenseId, linkedPhrase, loc, diskCtx, errors) {
   if (!clip) return;
   if (!/^[A-Za-z0-9_-]{11}$/.test(clip.videoId)) {
     errors.push(`${loc}: invalid YouTube videoId "${clip.videoId}"`);
@@ -54,8 +63,20 @@ function validateClip(clip, expectedSenseId, loc, diskCtx, errors) {
   if (!Number.isFinite(clip.lineStart) || !Number.isFinite(clip.lineEnd) || clip.lineEnd <= clip.lineStart) {
     errors.push(`${loc}: invalid clip interval ${clip.lineStart} -> ${clip.lineEnd}`);
   }
-  if (expectedSenseId && clip.senseId !== expectedSenseId) {
-    errors.push(`${loc}: senseId mismatch (expected ${expectedSenseId}, got ${clip.senseId})`);
+  if (!Array.isArray(clip.tokens) || clip.tokens.length === 0) {
+    errors.push(`${loc}: embedded clip must include word tokens for interactive subtitles`);
+  }
+  if (!expectedSenseId) {
+    errors.push(`${loc}: embedded clip requires an expected senseId (explicit or via phraseSlug)`);
+  } else {
+    if (clip.senseId !== expectedSenseId) {
+      errors.push(`${loc}: senseId mismatch (expected ${expectedSenseId}, got ${clip.senseId})`);
+    }
+    if (linkedPhrase && !phraseAllowsSense(linkedPhrase, expectedSenseId)) {
+      errors.push(
+        `${loc}: expected senseId "${expectedSenseId}" does not match phrase "${linkedPhrase.slug}" (primary=${linkedPhrase.primarySenseId})`,
+      );
+    }
   }
   if (diskCtx) {
     if (diskCtx.stops.has(clip.clipId)) {
@@ -66,25 +87,36 @@ function validateClip(clip, expectedSenseId, loc, diskCtx, errors) {
       errors.push(`${loc}: clipId "${clip.clipId}" not found under publication/approved/`);
     } else if (expectedSenseId) {
       const data = JSON.parse(readFileSync(approvedPath, "utf8"));
-      const hasSense = (data.lines || []).some((l) =>
-        (l.expressions || []).some(
+      const hasOverlappingSense = (data.lines || []).some((l) => {
+        const overlaps =
+          Number.isFinite(l.s) &&
+          Number.isFinite(l.e) &&
+          l.e >= clip.lineStart &&
+          l.s <= clip.lineEnd;
+        if (!overlaps) return false;
+        return (l.expressions || []).some(
           (ex) =>
             ex?.identity?.status === "confirmed" &&
             ex?.identity?.expressionId === expectedSenseId,
-        ),
-      );
-      if (!hasSense) {
-        errors.push(`${loc}: approved clip "${clip.clipId}" has no confirmed expressionId "${expectedSenseId}"`);
+        );
+      });
+      if (!hasOverlappingSense) {
+        errors.push(
+          `${loc}: approved clip "${clip.clipId}" has no confirmed expressionId "${expectedSenseId}" overlapping [${clip.lineStart}, ${clip.lineEnd}]`,
+        );
       }
     }
   }
 }
 
-export function verifyArticlesQuality(articles = LAB_ARTICLES_EN_JA, { videoDir = DEFAULT_VIDEO_DIR } = {}) {
+export function verifyArticlesQuality(
+  articles = LAB_ARTICLES_EN_JA,
+  { videoDir = DEFAULT_VIDEO_DIR, allowOffline = false } = {},
+) {
   const errors = [];
   const seenSlugs = new Set();
   const seenIntents = new Set();
-  const phraseSlugs = new Set(WEB_CORPUS_EN_JA.phrases.map((p) => p.slug));
+  const phraseBySlug = new Map(WEB_CORPUS_EN_JA.phrases.map((p) => [p.slug, p]));
   const topicSlugs = new Set(WEB_CORPUS_EN_JA.topics.map((t) => t.slug));
   const compareSlugs = new Set(WEB_CORPUS_EN_JA.compares.map((c) => c.slug));
   const articleSlugs = new Set(articles.map((a) => a.slug));
@@ -92,9 +124,14 @@ export function verifyArticlesQuality(articles = LAB_ARTICLES_EN_JA, { videoDir 
 
   let diskCtx = null;
   const stopsPath = resolve(videoDir, "publication/stops.json");
-  if (existsSync(stopsPath)) {
+  const approvedDir = resolve(videoDir, "publication/approved");
+  if (existsSync(stopsPath) && existsSync(approvedDir)) {
     const stops = new Set((JSON.parse(readFileSync(stopsPath, "utf8")).stops || []).map((s) => s.clipId));
     diskCtx = { videoDir, stops };
+  } else if (!allowOffline) {
+    errors.push(
+      `Disk video corpus not found at ${videoDir}; publication verification requires publication/stops.json and publication/approved/ (pass --offline for structural-only checks)`,
+    );
   }
 
   for (const a of articles) {
@@ -132,10 +169,8 @@ export function verifyArticlesQuality(articles = LAB_ARTICLES_EN_JA, { videoDir 
       const meth = a.blocks.find((b) => b.kind === "corpus_methodology");
       if (!meth) {
         errors.push(`${loc}: corpus_research article must include a corpus_methodology block`);
-      } else {
-        if (meth.matchedUtterances > meth.totalLines || meth.matchedClips > meth.totalClips) {
-          errors.push(`${loc}: corpus_methodology counts are logically inconsistent`);
-        }
+      } else if (meth.matchedUtterances > meth.totalLines || meth.matchedClips > meth.totalClips) {
+        errors.push(`${loc}: corpus_methodology counts are logically inconsistent`);
       }
     }
 
@@ -143,7 +178,7 @@ export function verifyArticlesQuality(articles = LAB_ARTICLES_EN_JA, { videoDir 
     if (!deckIds.has(a.deckId)) errors.push(`${loc}: unknown official deckId "${a.deckId}"`);
     if (a.relatedPhraseSlugs.length < 2) errors.push(`${loc}: must link at least 2 relatedPhraseSlugs`);
     for (const ps of a.relatedPhraseSlugs) {
-      if (!phraseSlugs.has(ps)) errors.push(`${loc}: broken relatedPhraseSlug "${ps}"`);
+      if (!phraseBySlug.has(ps)) errors.push(`${loc}: broken relatedPhraseSlug "${ps}"`);
     }
     for (const ts of a.relatedTopicSlugs || []) {
       if (!topicSlugs.has(ts)) errors.push(`${loc}: broken relatedTopicSlug "${ts}"`);
@@ -158,44 +193,37 @@ export function verifyArticlesQuality(articles = LAB_ARTICLES_EN_JA, { videoDir 
     // Gates 5, 7, 8, 10: per-block UsageProfile, clip integrity, senseId alignment, evidence separation
     for (let i = 0; i < a.blocks.length; i++) {
       const b = a.blocks[i];
-      if (b.kind === "comparison_matrix") {
+      if (b.kind === "comparison_matrix" || b.kind === "pattern_showcase") {
+        const prefix = b.kind === "comparison_matrix" ? "matrix" : "pattern";
         for (const item of b.items) {
-          const iLoc = `${loc}:matrix:${item.term}`;
+          const itemKey = b.kind === "comparison_matrix" ? item.term : item.id;
+          const iLoc = `${loc}:${prefix}:${itemKey}`;
+          const linkedPhrase = item.phraseSlug ? phraseBySlug.get(item.phraseSlug) : undefined;
           validateUsage(item.usage, iLoc, errors);
-          if (item.clip) validateClip(item.clip, undefined, iLoc, diskCtx, errors);
+          if (item.phraseSlug && !linkedPhrase) {
+            errors.push(`${iLoc}: broken phraseSlug "${item.phraseSlug}"`);
+          }
+          if (item.clip) {
+            const expectedSenseId = item.senseId || linkedPhrase?.primarySenseId;
+            validateClip(item.clip, expectedSenseId, linkedPhrase, iLoc, diskCtx, errors);
+          }
           if (!item.clip && item.usage.evidence.includes("verified_video")) {
             errors.push(`${iLoc}: claims verified_video evidence without an attached clip`);
           }
           if (item.craftedDialogue && !item.usage.evidence.includes("crafted_dialogue")) {
             errors.push(`${iLoc}: has craftedDialogue without crafted_dialogue evidence flag`);
-          }
-          if (item.phraseSlug && !phraseSlugs.has(item.phraseSlug)) {
-            errors.push(`${iLoc}: broken phraseSlug "${item.phraseSlug}"`);
-          }
-        }
-      } else if (b.kind === "pattern_showcase") {
-        for (const item of b.items) {
-          const iLoc = `${loc}:pattern:${item.id}`;
-          validateUsage(item.usage, iLoc, errors);
-          if (item.clip) validateClip(item.clip, item.senseId, iLoc, diskCtx, errors);
-          if (!item.clip && item.usage.evidence.includes("verified_video")) {
-            errors.push(`${iLoc}: claims verified_video evidence without an attached clip`);
-          }
-          if (item.craftedDialogue && !item.usage.evidence.includes("crafted_dialogue")) {
-            errors.push(`${iLoc}: has craftedDialogue without crafted_dialogue evidence flag`);
-          }
-          if (item.phraseSlug && !phraseSlugs.has(item.phraseSlug)) {
-            errors.push(`${iLoc}: broken phraseSlug "${item.phraseSlug}"`);
           }
         }
       } else if (b.kind === "video_spotlight") {
         const sLoc = `${loc}:spotlight:${i}`;
+        const linkedPhrase = b.phraseSlug ? phraseBySlug.get(b.phraseSlug) : undefined;
         if (b.usage) validateUsage(b.usage, sLoc, errors);
-        for (const clip of b.clips) {
-          validateClip(clip, b.senseId, sLoc, diskCtx, errors);
-        }
-        if (b.phraseSlug && !phraseSlugs.has(b.phraseSlug)) {
+        if (b.phraseSlug && !linkedPhrase) {
           errors.push(`${sLoc}: broken phraseSlug "${b.phraseSlug}"`);
+        }
+        const expectedSenseId = b.senseId || linkedPhrase?.primarySenseId;
+        for (const clip of b.clips) {
+          validateClip(clip, expectedSenseId, linkedPhrase, sLoc, diskCtx, errors);
         }
       }
     }
@@ -204,12 +232,14 @@ export function verifyArticlesQuality(articles = LAB_ARTICLES_EN_JA, { videoDir 
   return {
     articlesChecked: articles.length,
     diskCorpusVerified: Boolean(diskCtx),
+    fullPublicationVerified: Boolean(diskCtx) && errors.length === 0,
     errors,
   };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = verifyArticlesQuality();
+  const allowOffline = process.argv.slice(2).includes("--offline");
+  const result = verifyArticlesQuality(LAB_ARTICLES_EN_JA, { allowOffline });
   console.log(JSON.stringify(result, null, 2));
   if (result.errors.length > 0) process.exit(1);
 }

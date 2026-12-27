@@ -24,7 +24,7 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["vlog", "education"],
     level: 5,
-    tokens: [],
+    tokens: [["So",92.28,92.6,"だから","","adv","",","],["I",92.6,92.68,"私","","pron"],["low-key",92.68,93.04,"正直、ひそかに","","noun"],["need",93.04,93.2,"必要がある","","verb"],["to",93.2,93.28,"〜する","","part"],["lock",93.28,93.68,"集中する","","verb"],["in",93.68,94.44,"集中する","","adp","","."]],
   },
   fairEnough1: {
     clipId: "en--MBK6nQxUr0-05",
@@ -41,7 +41,7 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["comedy", "movies_tv"],
     level: 5,
-    tokens: [],
+    tokens: [["Fair",88.48,88.68,"もっともな","","adj"],["enough",88.68,89.04,"十分に","","adv","","."]],
   },
   fairEnough2: {
     clipId: "en-7nPiGoc6wK0-04",
@@ -58,7 +58,7 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["entertainment", "comedy", "movies_tv"],
     level: 3,
-    tokens: [],
+    tokens: [["Okay",96.04,96.6,"わかった","","intj","","."],["Fair",96.6,96.76,"もっともな","","adj"],["enough",96.76,97,"十分に","","adv","",","],["Bruce",97,97.28,"ブルース","","propn","","."]],
   },
   makeSense1: {
     clipId: "en-3_ybkhzgKJg-04",
@@ -75,7 +75,7 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["entertainment", "vlog", "gaming"],
     level: 3,
-    tokens: [],
+    tokens: [["I",715,715.12,"俺は","","pron"],["mean",715.12,715.32,"つまり","","verb","",","],["that",715.32,715.52,"それは","","pron"],["does",715.52,715.76,"確かに","do","aux"],["make",715.76,716,"（make senseで）筋が通る","","verb"],["sense",716,716.48,"道理","","noun","",","],["you",716.48,716.6,"ほら","","pron"],["know",716.6,717,"ね","","verb","",","]],
   },
   goodForYouSincere: {
     clipId: "en-MR9d3y70sDU-03",
@@ -92,7 +92,7 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["education"],
     level: 3,
-    tokens: [],
+    tokens: [["You",297.44,297.76,"あなたは","","pron"],["passed",297.76,298,"合格した","pass","verb"],["your",298,298.24,"あなたの","","pron"],["exam",298.24,299.04,"試験","","noun","","."],["Good",299.04,299.28,"よい","","adj"],["for",299.28,299.44,"〜にとって","","adp"],["you",299.44,300.64,"あなた","","pron","","."]],
   },
   iMeanCorrection: {
     clipId: "en-9n_K7dZR48E-03",
@@ -109,7 +109,7 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["entertainment", "movies_tv"],
     level: 2,
-    tokens: [],
+    tokens: [["Uh",331.92,332.96,"あー","","intj","",","],["I",332.96,333.04,"私は","","pron"],["mean",333.04,334.24,"つまり","","verb","",","],["Abigail",334.6,335.8,"アビゲイル","","propn","","?"]],
   },
   iMeanClarify: {
     clipId: "en-2Z8Ybp9cmFU-01",
@@ -126,7 +126,7 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["comedy", "movies_tv", "entertainment"],
     level: 4,
-    tokens: [],
+    tokens: [["I",28.28,28.48,"僕は","","pron"],["mean",28.48,29.12,"だってさ","","verb","",","],["I",29.12,29.24,"僕は","","pron"],["like",29.24,29.52,"好きだ","","verb"],["ice",29.52,29.68,"アイス","","noun"],["cream",29.68,30.04,"クリーム","","noun","",","],["okay",30.04,30.52,"いいだろ？","","intj","","?"]],
   },
   iMeanSoften: {
     clipId: "en-M8EN1ZLl33c-01",
@@ -143,7 +143,7 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["comedy", "movies_tv"],
     level: 4,
-    tokens: [],
+    tokens: [["I",520.96,521.2,"私は","","pron"],["mean",521.2,521.36,"つまり","","verb","",","],["if",521.36,521.52,"もし","","sconj"],["that's",521.52,521.84,"それが〜だ","that","pron"],["okay",521.84,522,"構わない","","adj"],["with",522,522.16,"〜にとって","","adp"],["you",522.16,522.4,"君","","pron","",","],["of",522.4,522.56,"もちろん","","adp"],["course",522.56,522.72,"もちろん","","noun","","."]],
   },
   iMeanEmphasis: {
     clipId: "en-afHQE1LlAfo-02",
@@ -160,7 +160,7 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["comedy", "movies_tv"],
     level: 5,
-    tokens: [],
+    tokens: [["I",94.32,94.44,"私は","","pron"],["mean",94.44,94.64,"つまり","","verb","",","],["what",94.64,94.88,"どんな","","det"],["kind",94.88,95.16,"種類","","noun"],["of",95.16,95.36,"の","","adp"],["quality",95.36,95.8,"質","","noun"],["of",95.8,95.92,"の","","adp"],["life",95.92,96.12,"生活","","noun"],["do",96.12,96.24,"〜か","","aux"],["we",96.24,96.36,"私たち","","pron"],["have",96.36,96.52,"持つ","","verb"],["there",96.52,96.88,"そこで","","adv","","?"]],
   },
   iMeanPushback: {
     clipId: "en-3_ybkhzgKJg-04",
@@ -177,10 +177,11 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["entertainment", "vlog", "gaming"],
     level: 3,
-    tokens: [],
+    tokens: [["I",724.52,724.56,"俺は","","pron"],["mean",724.56,724.76,"いや","","verb","",","],["it",724.76,724.92,"それは","","pron"],["should",724.92,726.12,"そうあるべき","","aux","",","]],
   },
   iMeanThinking: {
     clipId: "en-D3dl4nRjpWM-02",
+    sceneSlug: "en-d3dl4nrjpwm-02",
     senseId: "en.x.i_mean.1",
     videoId: "D3dl4nRjpWM",
     clipStart: 47.12,
@@ -194,7 +195,7 @@ const CLIPS: Record<string, PhraseClipSample> = {
     orientation: "landscape",
     genres: ["movies_tv", "comedy", "relationships"],
     level: 3,
-    tokens: [],
+    tokens: [["I",70.6,70.64,"僕","","pron"],["mean",70.64,70.8,"つまり","","verb","",","],["I",70.8,71.04,"僕は","","pron"],["I",71.04,71.08,"僕は","","pron"],["assume",71.08,71.44,"思う","","verb"]],
   },
 };
 
@@ -753,6 +754,7 @@ export const LAB_ARTICLES_EN_JA: LabArticle[] = [
           {
             term: "Makes sense.",
             phraseSlug: "make-sense",
+            senseId: "en.x.make_sense.1",
             role: "理屈・因果関係への納得",
             warmth: "中立〜協力的",
             replyEn: "Makes sense. Everyone worked late all week.",
@@ -789,6 +791,7 @@ export const LAB_ARTICLES_EN_JA: LabArticle[] = [
           {
             term: "Fair enough.",
             phraseSlug: "fair-enough",
+            senseId: "en.x.fair_enough.1",
             role: "全面賛成ではないが言い分を受容",
             warmth: "中立（議論を収める）",
             replyEn: "Fair enough. Let's move it to Monday.",
