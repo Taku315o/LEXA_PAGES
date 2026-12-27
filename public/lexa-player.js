@@ -508,6 +508,8 @@
         phraseHref: payload.phraseHref || "",
       });
       if (jaEl) jaEl.textContent = line.ja || "";
+      const hintEl = root.querySelector(".lexa-sub-hint");
+      if (hintEl) hintEl.hidden = !Array.isArray(line.tokens) || line.tokens.length === 0;
       if (sourceEl) {
         const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(scene.videoId)}&t=${Math.floor(currentLineStart)}s`;
         const channel = scene.channel || "YouTube";
