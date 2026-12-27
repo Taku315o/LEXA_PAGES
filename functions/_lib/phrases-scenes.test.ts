@@ -201,6 +201,11 @@ test("Wave 1A quality: sensitive auto-phrases removed, senses aligned, comedy hu
   assert.ok(fairEnough?.senses?.some((s) => s.craftedExample && s.clips.length === 0));
   const feRes = await call(onPhrasesGet, "/phrases/en-ja/fair-enough", ["en-ja", "fair-enough"]);
   assert.ok((await feRes.text()).includes("オリジナル会話例"));
+
+  const getUp = bySlug.get("get-up");
+  assert.ok(getUp);
+  assert.equal(getUp.primarySenseId, "en.x.get_up.1");
+  assert.ok(getUp.clips.every((c) => c.senseId === "en.x.get_up.1"));
 });
 
 test("lexa-player hides and clears the full-scene link when switching to a clip without sceneSlug", () => {

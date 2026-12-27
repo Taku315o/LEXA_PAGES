@@ -227,3 +227,71 @@ test("buildWebCorpus filters excluded auto expressions and separates senses by e
   assert.ok(comeOn.clips.every((c) => c.senseId === "en.x.come_on.1"));
   assert.ok(comeOn.senses.some((s) => s.senseId === "en.x.come_on.6"));
 });
+
+test("buildWebCorpus does not let contrasting notes override the intended primary sense", () => {
+  const exprs = [
+    { id: "en.x.get_up.1", form: "get up", kind: "phrasal_verb", gloss: { ja: "起きる" }, meaning: "to rise from bed", status: "active" },
+    { id: "en.x.get_up.2", form: "get up", kind: "phrasal_verb", gloss: { ja: "立ち上がる" }, meaning: "to stand up", status: "active" },
+  ];
+  const clips = [
+    makeClip("en-g1", "ccccccccccc", {
+      lines: [
+        {
+          s: 11,
+          e: 13.5,
+          text: "I get up at seven.",
+          tr: "7時に起きます。",
+          w: [],
+          expressions: [{ id: "x1", text: "get up", g: "起きる", identity: { status: "confirmed", expressionId: "en.x.get_up.1" } }],
+        },
+      ],
+    }),
+    makeClip("en-g2", "ddddddddddd", {
+      lines: [
+        {
+          s: 11,
+          e: 13.5,
+          text: "Please get up now.",
+          tr: "今立ち上がってください。",
+          w: [],
+          expressions: [{ id: "x2", text: "get up", g: "立ち上がる", identity: { status: "confirmed", expressionId: "en.x.get_up.2" } }],
+        },
+        {
+          s: 14,
+          e: 16.5,
+          text: "He got up quickly.",
+          tr: "彼は素早く立ち上がった。",
+          w: [],
+          expressions: [{ id: "x3", text: "get up", g: "立ち上がる", identity: { status: "confirmed", expressionId: "en.x.get_up.2" } }],
+        },
+      ],
+    }),
+  ];
+  const corpus = buildWebCorpus({
+    clips,
+    expressionRegistry: exprs,
+    genres: [{ id: "daily_life", displayNames: { ja: "日常", en: "Daily" }, discoverable: true }],
+    legacyLessons: [
+      {
+        slug: "get-up",
+        title: "get up",
+        meaning: "ベッドから出る",
+        en: "I get up at seven.",
+        ja: "7時に起きる。",
+        note: "朝の話では寝床から出る動作。椅子の話なら立ち上がる意味にもなります。",
+        group: 2,
+        kind: "phrase",
+        wrong: ["座る", "寝る"],
+        level: "基礎",
+      },
+    ],
+    maxExtraPhrases: 50,
+    maxScenes: 10,
+  });
+
+  const getUp = corpus.phrases.find((p) => p.slug === "get-up");
+  assert.ok(getUp);
+  assert.equal(getUp.primarySenseId, "en.x.get_up.1");
+  assert.equal(getUp.enDef, "to rise from bed");
+  assert.ok(getUp.clips.every((c) => c.senseId === "en.x.get_up.1"));
+});
