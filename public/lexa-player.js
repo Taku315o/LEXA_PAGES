@@ -23,6 +23,41 @@
   const uiLocale = document.documentElement.lang?.toLowerCase().startsWith("en") ? "en" : "ja";
   const ja = uiLocale === "ja";
 
+  const articleSlug = pageEl?.dataset.lexaArticle || "";
+  const articleCategory = pageEl?.dataset.lexaArticleCategory || "";
+  const articleType = pageEl?.dataset.lexaArticleType || "";
+
+  function trackArticle(eventName, extraProps) {
+    if (!articleSlug) return;
+    if (navigator.globalPrivacyControl || navigator.doNotTrack === "1") return;
+    let utmSource = "";
+    let utmCampaign = "";
+    try {
+      const sp = new URLSearchParams(location.search || "");
+      utmSource = sp.get("utm_source") || "";
+      utmCampaign = sp.get("utm_campaign") || "";
+    } catch {}
+    fetch(
+      `/events/article/${encodeURIComponent(eventName)}/${encodeURIComponent(articleSlug)}`,
+      {
+        method: "POST",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          article_category: articleCategory,
+          article_type: articleType,
+          language_pair: "en-ja",
+          source: "articles",
+          utm_source: utmSource,
+          utm_campaign: utmCampaign,
+          ...(extraProps || {}),
+        }),
+      },
+    ).catch(() => {});
+  }
+
   function track(eventName, slugOverride) {
     if (navigator.globalPrivacyControl || navigator.doNotTrack === "1") return;
     const slug = slugOverride || pageSlug || "hub";
@@ -98,7 +133,10 @@
           ...list,
         ].slice(0, 60);
     writeList(STORAGE_SAVED, next);
-    if (!exists) track("bookmark_added");
+    if (!exists) {
+      track("bookmark_added");
+      trackArticle("article_phrase_saved", { phrase_id: item.slug || "" });
+    }
     syncSaveButtons();
     renderReviewTray();
     return !exists;
@@ -630,6 +668,7 @@
       if (fallbackEl) fallbackEl.hidden = true;
       if (facade) facade.hidden = true;
       track("scene_requested");
+      trackArticle("article_video_played", { phrase_id: payload.phraseSlug || "" });
 
       if (activePlayerPauseFn && activePlayerRoot && activePlayerRoot !== root) {
         activePlayerPauseFn();
@@ -1090,6 +1129,7 @@
           index = 0;
           missed.length = 0;
           track("quiz_started");
+          trackArticle("article_quiz_started");
           renderQuestion();
         });
         stage.append(btn);
@@ -1099,6 +1139,7 @@
         stage.replaceChildren();
         if (index >= questions.length) {
           track("quiz_completed");
+          trackArticle("article_quiz_completed");
           const score = questions.length - missed.length;
           const pct = Math.round((score / questions.length) * 100);
           const h3 = document.createElement("h3");
@@ -1245,7 +1286,10 @@
       });
     });
     document.querySelectorAll("[data-deck-link]").forEach((a) => {
-      a.addEventListener("click", () => track("deck_clicked"));
+      a.addEventListener("click", () => {
+        track("deck_clicked");
+        trackArticle("article_deck_opened");
+      });
     });
     document.querySelectorAll("details[data-track-translation]").forEach((d) => {
       d.addEventListener("toggle", () => {
@@ -1263,7 +1307,11 @@
     renderReviewTray();
 
     if (pageSlug && pageSlug !== "hub" && pageSlug !== "quiz") {
-      track("lesson_viewed");
+      if (articleSlug) {
+        trackArticle("article_viewed");
+      } else {
+        track("lesson_viewed");
+      }
     }
   }
 

@@ -1,6 +1,7 @@
 import type { PagesFunction } from "../../../_lib/cf.ts";
 import { WEB_CORPUS_EN_JA } from "../../../_lib/corpus-generated.ts";
 import { lessons } from "../../../_lib/lessons.ts";
+import { captureWebPostHogEvent } from "../../../_lib/posthog.ts";
 
 const pages = new Set([
   "hub",
@@ -31,10 +32,8 @@ const events = new Set([
   "handoff_opened",
 ]);
 
-export const onRequestPost: PagesFunction<{ event: string; slug: string }> = ({
-  request,
-  params,
-}) => {
+export const onRequestPost: PagesFunction<{ event: string; slug: string }> = (context) => {
+  const { request, params } = context;
   const { event, slug } = params;
   if (
     request.headers.get("origin") !== new URL(request.url).origin ||
@@ -44,5 +43,11 @@ export const onRequestPost: PagesFunction<{ event: string; slug: string }> = ({
     return new Response(null, { status: 400 });
   }
   console.log(JSON.stringify({ event, slug }));
+  context.waitUntil?.(
+    captureWebPostHogEvent(context, "web_learn_interaction", {
+      interaction: event,
+      slug,
+    }),
+  );
   return new Response(null, { status: 204 });
 };
