@@ -22,6 +22,9 @@ export function Footer({ locale }: { locale: Locale }) {
           <a className="transition hover:text-[#111113] dark:hover:text-white" href="/phrases/en-ja">
             {t.nav.phrases}
           </a>
+          <a className="transition hover:text-[#111113] dark:hover:text-white" href="/phrases/en-ja/articles">
+            {t.nav.lab}
+          </a>
           <a className="transition hover:text-[#111113] dark:hover:text-white" href="/scenes/en-ja">
             {locale === "ja" ? "動画シーン" : "Scenes"}
           </a>

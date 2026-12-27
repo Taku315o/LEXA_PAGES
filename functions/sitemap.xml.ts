@@ -1,3 +1,4 @@
+import { LAB_ARTICLES_EN_JA } from "./_lib/articles-data.ts";
 import { catalogUnavailable } from "./_lib/catalog-policy.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "./_lib/cf.ts";
 import { WEB_CORPUS_EN_JA } from "./_lib/corpus-generated.ts";
@@ -30,6 +31,7 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
   push(`${origin}/decks`, "daily", "0.9");
   push(`${origin}/phrases`, "weekly", "0.8");
   push(`${origin}/phrases/en-ja`, "weekly", "0.9");
+  push(`${origin}/phrases/en-ja/articles`, "weekly", "0.9");
   push(`${origin}/phrases/en-ja/quiz`, "monthly", "0.8");
   push(`${origin}/scenes/en-ja`, "weekly", "0.8");
 
@@ -61,6 +63,9 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
   }
   for (const s of WEB_CORPUS_EN_JA.scenes) {
     push(`${origin}/scenes/en-ja/${s.slug}`, "monthly", "0.7", WEB_CORPUS_EN_JA.generatedAt);
+  }
+  for (const a of LAB_ARTICLES_EN_JA) {
+    push(`${origin}/phrases/en-ja/articles/${a.slug}`, "monthly", "0.8", a.updatedAt);
   }
 
   for (const pair of POPULAR_LANGUAGE_PAIRS) {
@@ -100,7 +105,7 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
 export const onRequestGet: PagesFunction = async (context) => {
   const url = new URL(context.request.url);
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, "v3");
+  const cacheKey = cacheRequestKey(url, "v4");
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;

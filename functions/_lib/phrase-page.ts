@@ -1,3 +1,4 @@
+import { getArticlesForPhrase, getArticlesForTopic, LAB_ARTICLES_EN_JA } from "./articles-data.ts";
 import { WEB_CORPUS_EN_JA } from "./corpus-generated.ts";
 import type {
   CompareEntry,
@@ -357,11 +358,29 @@ export function renderEnJaPhraseHub(siteUrl = SITE_URL, providerToken?: string):
       <h1 class="page-title">動画で学ぶ英語フレーズ辞書</h1>
       <p class="page-subtitle">ネイティブのリアルな動画シーンをフレーズ区間ごとループ再生。字幕の単語をタップして意味・ニュアンスまで即確認できます。</p>
       <div class="lexa-chip-row" style="margin-top:16px;">
-        <a class="btn btn-primary" href="/phrases/en-ja/quiz">無料の15問フレーズ診断 →</a>
+        <a class="btn btn-primary" href="/phrases/en-ja/articles">English Lab（特集記事）→</a>
+        <a class="btn btn-secondary" href="/phrases/en-ja/quiz">無料の15問フレーズ診断</a>
         <a class="btn btn-secondary" href="/scenes/en-ja">動画シーン集（${WEB_CORPUS_EN_JA.scenes.length}本）</a>
         <a class="btn btn-secondary" href="/ja/try/">30秒で体験</a>
       </div>
     </header>
+
+    ${
+      LAB_ARTICLES_EN_JA.length
+        ? `<section class="lexa-panel" style="border-color:rgba(230,34,54,0.22);">
+            <div class="lexa-kicker">LEXA ENGLISH LAB · 教科書の外にある英語</div>
+            <h2>話題の特集記事を読む（${LAB_ARTICLES_EN_JA.length}本）</h2>
+            <div class="lexa-chip-row">
+              ${LAB_ARTICLES_EN_JA.slice(0, 6)
+                .map(
+                  (a) => `<a class="lexa-chip-link" href="/phrases/en-ja/articles/${h(a.slug)}">${h(a.title)}</a>`,
+                )
+                .join("")}
+              <a class="lexa-chip-link" style="color:var(--accent);border-color:rgba(230,34,54,0.3);" href="/phrases/en-ja/articles">すべての特集を見る →</a>
+            </div>
+          </section>`
+        : ""
+    }
 
     <section id="lexa-recent-wrap" class="lexa-panel" hidden>
       <h2>最近チェックした表現</h2>
@@ -630,6 +649,22 @@ export function renderPhraseDetailPage(phrase: PhraseEntry, siteUrl = SITE_URL, 
 
       ${renderHandoff(phrase.deckId, "web_phrase_en_ja", providerToken)}
 
+      ${(() => {
+        const linked = getArticlesForPhrase(phrase.slug);
+        if (!linked.length) return "";
+        return `<section class="lexa-panel" style="margin-top:24px;">
+          <div class="lexa-kicker">LEXA ENGLISH LAB</div>
+          <h2>この表現を深く解説している特集記事</h2>
+          <div class="lexa-chip-row">
+            ${linked
+              .map(
+                (a) => `<a class="lexa-chip-link" href="/phrases/en-ja/articles/${h(a.slug)}">${h(a.title)}</a>`,
+              )
+              .join("")}
+          </div>
+        </section>`;
+      })()}
+
       <section style="margin-top:34px;">
         <h2 style="font-size:20px;font-weight:800;margin:0 0 14px;">あわせて覚えたい英語表現</h2>
         ${renderRelatedCards(related)}
@@ -830,6 +865,22 @@ export function renderTopicHubPage(topic: TopicHubEntry, siteUrl = SITE_URL, pro
           </section>`
         : ""
     }
+
+    ${(() => {
+      const linked = getArticlesForTopic(topic.slug);
+      if (!linked.length) return "";
+      return `<section class="lexa-panel" style="margin-top:24px;">
+        <div class="lexa-kicker">LEXA ENGLISH LAB</div>
+        <h2>このテーマを深掘りする特集記事</h2>
+        <div class="lexa-chip-row">
+          ${linked
+            .map(
+              (a) => `<a class="lexa-chip-link" href="/phrases/en-ja/articles/${h(a.slug)}">${h(a.title)}</a>`,
+            )
+            .join("")}
+        </div>
+      </section>`;
+    })()}
 
     ${renderHandoff(deckId, "web_phrase_topic", providerToken)}
   </div>`;
