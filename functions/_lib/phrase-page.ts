@@ -234,7 +234,7 @@ function renderVideoPlayer(
     <div class="lexa-sub-wrap">
       <p class="lexa-sub-en" lang="en">${h(first.en)}</p>
       <p class="lexa-sub-ja">${h(first.ja)}</p>
-      <p class="lexa-sub-hint">字幕の単語をタップすると、文脈上の意味と発音が確認できます。</p>
+      <p class="lexa-sub-hint"${first.tokens?.length ? "" : " hidden"}>字幕の単語をタップすると、文脈上の意味と発音が確認できます。</p>
     </div>
     <div class="lexa-ctrl-bar">
       <button type="button" class="lexa-ctrl-pill is-active" data-ctrl-loop aria-pressed="true">🔁 ループ ON</button>

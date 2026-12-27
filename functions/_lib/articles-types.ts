@@ -120,6 +120,7 @@ export type LabArticleBlock =
       items: {
         term: string;
         phraseSlug?: string;
+        senseId?: string;
         role: string;
         warmth: string;
         replyEn: string;

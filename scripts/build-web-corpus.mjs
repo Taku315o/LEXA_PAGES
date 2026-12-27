@@ -206,7 +206,7 @@ function normalizeKind(raw) {
   return "phrase";
 }
 
-function compactTokens(line, entries) {
+export function compactTokens(line, entries) {
   const words = Array.isArray(line?.w) ? line.w : [];
   if (words.length === 0 || words.length > 24) return [];
   return words.map((w) => {
@@ -289,7 +289,7 @@ function areGlossesNearDuplicate(a, b) {
   return shared / Math.min(tokA.size, tokB.size) >= 0.8;
 }
 
-function glossOverlapScore(gloss, targetMeaning, targetNote = "") {
+function glossOverlapScore(gloss, targetMeaning) {
   const gCore = normalizeGlossCore(gloss);
   const mCore = normalizeGlossCore(targetMeaning);
   if (!gCore || !mCore) return 0;
@@ -303,9 +303,6 @@ function glossOverlapScore(gloss, targetMeaning, targetNote = "") {
       if (gp === mp) score += 10;
       else if (gp.includes(mp) || mp.includes(gp)) score += 5;
     }
-  }
-  if (targetNote && gParts.some((gp) => gp.length >= 2 && targetNote.includes(gp))) {
-    score += 3;
   }
   return score;
 }
@@ -896,8 +893,8 @@ export function buildWebCorpus({
         .filter(Boolean)
         .sort((a, b) => {
           const scoreDiff =
-            glossOverlapScore(b.gloss, l.meaning, l.note) -
-            glossOverlapScore(a.gloss, l.meaning, l.note);
+            glossOverlapScore(b.gloss, l.meaning) -
+            glossOverlapScore(a.gloss, l.meaning);
           if (scoreDiff !== 0) return scoreDiff;
           return b.occurrences.length - a.occurrences.length;
         });
@@ -974,7 +971,9 @@ export function buildWebCorpus({
     if (curated?.usage) entry.usage = curated.usage;
     if (curated?.pragmaticTags) entry.pragmaticTags = curated.pragmaticTags;
     if (l.register) entry.register = l.register;
-    if (bucket?.enDef) entry.enDef = bucket.enDef;
+    const primaryEnDef =
+      (primarySenseId ? occurrencesBySense.get(primarySenseId)?.enDef : undefined) || bucket?.enDef;
+    if (primaryEnDef) entry.enDef = primaryEnDef;
     if (extraExamples[l.slug]) entry.extraExamples = extraExamples[l.slug];
     phrases.push(entry);
   }
