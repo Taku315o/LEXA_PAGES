@@ -872,6 +872,78 @@ const SHARED_CSS = `
     font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em;
     background: var(--accent-soft); color: var(--accent);
   }
+
+  /* ── LEXA English Lab Editorial Blocks ── */
+  .lab-eyebrow { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--text-soft); letter-spacing: 0.02em; }
+  .lab-h1 { font-size: clamp(26px, 4.2vw, 38px) !important; line-height: 1.25 !important; letter-spacing: -0.02em; }
+  .lab-byline {
+    display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px;
+    font-size: 12.5px; font-weight: 600; color: var(--text-muted);
+  }
+  .lab-lead-answer {
+    margin: 20px 0; padding: 18px 22px; border-radius: 22px;
+    background: var(--surface); border-left: 4px solid var(--accent);
+    box-shadow: 0 2px 12px rgba(17,17,19,0.04);
+  }
+  .lab-lead-answer strong { display: inline-block; font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: 0.04em; text-transform: uppercase; }
+  .lab-lead-answer p { margin: 6px 0 0; font-size: 16px; font-weight: 600; line-height: 1.7; }
+  .lab-toc ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+  .lab-toc a { text-decoration: none; font-size: 14px; font-weight: 600; color: var(--text-muted); }
+  .lab-toc a:hover { color: var(--accent); }
+  .lab-prose-p { margin: 12px 0 0; font-size: 15.5px; line-height: 1.82; }
+  .lab-callout {
+    margin-top: 16px; padding: 14px 18px; border-radius: 16px;
+    border: 1px solid var(--border); background: var(--surface-soft);
+  }
+  .lab-callout.is-caution { border-color: rgba(217, 119, 6, 0.3); background: rgba(217, 119, 6, 0.07); }
+  .lab-callout strong { display: block; font-size: 13.5px; font-weight: 800; }
+  .lab-callout p { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); line-height: 1.65; }
+  .lab-table-wrap { overflow-x: auto; margin-top: 14px; }
+  .lab-table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 14px; }
+  .lab-table th, .lab-table td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .lab-table th { font-size: 12px; font-weight: 800; color: var(--text-soft); white-space: nowrap; }
+  .lab-prompt-box {
+    margin-top: 14px; padding: 14px 18px; border-radius: 16px;
+    background: var(--surface-soft); border: 1px solid var(--border);
+  }
+  .lab-compare-list, .lab-pattern-list { display: grid; gap: 14px; margin-top: 16px; }
+  .lab-compare-card, .lab-pattern-card {
+    padding: 18px 20px; border-radius: 20px; background: var(--surface-soft);
+    border: 1px solid var(--border);
+  }
+  .lab-compare-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .lab-compare-term { font-size: 19px; font-weight: 800; }
+  .lab-term-link { color: var(--accent); text-decoration: none; font-weight: 800; }
+  .lab-term-link:hover { text-decoration: underline; }
+  .lab-compare-meta { font-size: 12.5px; font-weight: 700; color: var(--text-soft); margin-top: 2px; }
+  .lab-compare-reply { margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--surface); font-size: 14.5px; }
+  .lexa-save-btn.is-compact { padding: 6px 12px; font-size: 12.5px; border-radius: 999px; white-space: nowrap; }
+  .lab-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+  .lab-stat { padding: 14px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); text-align: center; }
+  .lab-stat strong { display: block; font-size: 24px; font-weight: 900; color: var(--accent); }
+  .lab-stat span { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+  .lab-bars { display: grid; gap: 10px; }
+  .lab-bar-row { display: grid; grid-template-columns: minmax(110px, 180px) 1fr 68px; gap: 10px; align-items: center; }
+  .lab-bar-label strong { display: block; font-size: 13px; }
+  .lab-bar-label span { display: block; font-size: 11px; color: var(--text-soft); }
+  .lab-bar-track { height: 12px; border-radius: 999px; background: var(--surface-soft); overflow: hidden; }
+  .lab-bar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .lab-bar-value { font-size: 13px; font-weight: 800; text-align: right; color: var(--text); }
+  .lab-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .lab-article-card {
+    display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: 22px;
+    background: var(--surface); border: 1px solid var(--border); text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .lab-article-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .lab-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--text-soft); }
+  .lab-article-card h3 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.4; }
+  .lab-article-card p { margin: 0; font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+  .lab-article-card small { font-size: 12px; font-weight: 600; color: var(--text-soft); margin-top: auto; }
+  .lab-sources ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; color: var(--text-muted); }
+  .lab-sources a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .lab-quiz-qcard { padding: 16px; border-radius: 16px; background: var(--surface-soft); border: 1px solid var(--border); }
+  .lab-quiz-options { display: grid; gap: 8px; margin-top: 12px; }
 `;
 
 const THEME_BOOT_SCRIPT = `
@@ -934,6 +1006,7 @@ export function renderPageShell(options: PageShellOptions): string {
 
   const homeHref = `/${options.uiLocale}/`;
   const phrasesLabel = ja ? "フレーズ辞書" : "Phrases";
+  const labLabel = ja ? "English Lab" : "English Lab";
   const tryLabel = ja ? "30秒体験" : "Try";
   const decksLabel = ja ? "みんなの単語帳" : "Decks";
   const guidesLabel = ja ? "ガイド" : "Guides";
@@ -988,6 +1061,7 @@ export function renderPageShell(options: PageShellOptions): string {
       </a>
       <nav class="header-nav" aria-label="Primary">
         <a href="/phrases/en-ja">${phrasesLabel}</a>
+        <a href="/phrases/en-ja/articles" class="hide-xs">${labLabel}</a>
         <a href="/${options.uiLocale}/try/" class="hide-xs">${tryLabel}</a>
         <a href="/decks">${decksLabel}</a>
         <a href="/${options.uiLocale}/guides/" class="hide-xs">${guidesLabel}</a>
@@ -1015,6 +1089,7 @@ export function renderPageShell(options: PageShellOptions): string {
       </div>
       <nav class="footer-links" aria-label="Footer">
         <a href="/phrases/en-ja">${phrasesLabel}</a>
+        <a href="/phrases/en-ja/articles">${labLabel}</a>
         <a href="/scenes/en-ja">${ja ? "動画シーン" : "Scenes"}</a>
         <a href="/${options.uiLocale}/try/">${tryLabel}</a>
         <a href="/decks">${decksLabel}</a>

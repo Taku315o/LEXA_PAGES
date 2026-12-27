@@ -1,3 +1,5 @@
+import { renderArticleDetailPage, renderArticlesHubPage } from "../_lib/article-page.ts";
+import { getArticleBySlug } from "../_lib/articles-data.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "../_lib/cf.ts";
 import { WEB_CORPUS_EN_JA } from "../_lib/corpus-generated.ts";
 import {
@@ -29,7 +31,7 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
   }
 
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, "phrases-v1");
+  const cacheKey = cacheRequestKey(url, "phrases-v2");
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
@@ -52,6 +54,11 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
       html = renderEnJaPhraseHub(origin, providerToken);
     } else if (segments.length === 2 && segments[1] === "quiz") {
       html = renderPhraseQuizPage(origin, providerToken);
+    } else if (segments.length === 2 && segments[1] === "articles") {
+      html = renderArticlesHubPage(origin, providerToken);
+    } else if (segments.length === 3 && segments[1] === "articles") {
+      const item = getArticleBySlug(segments[2]);
+      if (item) html = renderArticleDetailPage(item, origin, providerToken);
     } else if (segments.length === 3 && segments[1] === "compare") {
       const item = COMPARE_BY_SLUG.get(segments[2]);
       if (item) html = renderComparePage(item, origin, providerToken);

@@ -59,6 +59,7 @@ export type LocaleContent = {
     blocker: string;
     features: string;
     phrases: string;
+    lab: string;
     tryDemo: string;
     guides: string;
     decks: string;
@@ -255,6 +256,7 @@ export const content: Record<Locale, LocaleContent> = {
       blocker: "ブロッカー",
       features: "特徴",
       phrases: "フレーズ辞書",
+      lab: "English Lab",
       tryDemo: "30秒体験",
       guides: "ガイド",
       decks: "みんなの単語帳",
@@ -464,6 +466,7 @@ export const content: Record<Locale, LocaleContent> = {
       blocker: "Blocker",
       features: "Features",
       phrases: "Phrases",
+      lab: "English Lab",
       tryDemo: "Try",
       guides: "Guides",
       decks: "Decks",
