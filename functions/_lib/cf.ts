@@ -18,6 +18,9 @@ export interface CFEnv {
   SITE_URL?: string;
   NEXT_PUBLIC_ASC_PROVIDER_TOKEN?: string;
   ASC_PROVIDER_TOKEN?: string;
+  POSTHOG_PROJECT_TOKEN?: string;
+  POSTHOG_HOST?: string;
+  POSTHOG_CAPTURE_PREVIEW?: string;
   OG_BUCKET?: R2Bucket;
 }
 

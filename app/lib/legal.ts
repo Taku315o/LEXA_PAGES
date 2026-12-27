@@ -3,8 +3,8 @@ import { site, type Locale } from "./content";
 export function privacyIntro(locale: Locale) {
   if (locale === "ja") {
     return {
-      lastUpdated: "最終更新日：2026年10月7日",
-      version: "バージョン：1.4",
+      lastUpdated: "最終更新日：2026年12月27日",
+      version: "バージョン：1.5",
       body: [
         "LEXA（以下「本アプリ」といいます）は、スマートフォンを開く前に英語の復習を行う、iPhone向けの学習・アプリブロック支援アプリです。",
         "本プライバシーポリシー（以下「本ポリシー」といいます）は、本アプリにおけるユーザー情報の取扱いについて説明するものです。",
@@ -13,8 +13,8 @@ export function privacyIntro(locale: Locale) {
   }
 
   return {
-    lastUpdated: "Last updated: October 7, 2026",
-    version: "Version: 1.4",
+    lastUpdated: "Last updated: December 27, 2026",
+    version: "Version: 1.5",
     body: [
       'LEXA ("the App") is an iPhone app that helps users review English before opening selected apps or websites. The App provides learning and app-blocking support features.',
       "This Privacy Policy explains how user information is handled in the App.",
@@ -122,6 +122,7 @@ export function privacySections(locale: Locale) {
           "本アプリの提供に関連して、以下の外部サービスに最小限の情報が送信される場合があります。\n\n【PostHog（EUリージョン）】\n送信される情報：端末ごとの仮名ローカルユーザーID、明示的な利用イベント、アプリバージョン、言語、機能状態などの最小限の技術情報\n送信しない情報：学習カードや回答の内容、Screen Timeの選択内容やトークン、正確な学習成績、正確なブロック対象数、位置情報\n利用目的：利用状況の集計と機能改善\n保存期間：原則1年\n\n【Firebase Crashlytics】\n送信される情報：クラッシュ情報、限定された診断コード、アプリ・OS・端末に関する技術情報、および仮名ローカルユーザーID\n利用目的：不具合の調査と品質改善\n保存期間：原則90日\n\n【RevenueCat, Inc.】\n送信される可能性のある情報：仮名ローカルユーザーID、購入履歴、商品ID、サブスクリプション状態、購入復元に必要な情報、アプリバージョン、端末・OSに関する情報\n利用目的：課金状態の確認、購入復元、有料機能の管理、不正利用防止、課金関連の不具合調査\n\n【Apple Inc.】\n送信される可能性のある情報：購入情報、課金状態、App Store上の利用状況、端末・OSに関する情報\n利用目的：アプリ配布、アプリ内課金、購入復元、ベータテスト\n\n【Apple iCloud】\n送信される可能性のある情報：端末内に保存された本アプリのデータの一部\n利用目的：ユーザーがiCloudバックアップを有効にしている場合のバックアップ・復元\n\n【メールサービス提供者】\n送信される可能性のある情報：メールアドレス、問い合わせ本文、添付ファイル、送信日時等\n利用目的：問い合わせ対応、サポート、不具合調査",
           "【Supabase】\n送信・保存される可能性のある情報：Appleから提供されるアカウント識別子に基づく認証情報、学習プロフィールと設定、復習履歴、復習状態、デッキ・Packの設定と進行状況、完了した解除セッション、ユーザー作成デッキ、およびユーザーが入力した問題文・回答文・メモ・発音等を含むユーザー作成カード本文\n送信しない情報：Screen Timeの選択内容やトークン\n利用目的：認証、クラウドバックアップ、同期、復元、アカウント削除\n保存先：東京リージョン",
           "利用状況の計測とクラッシュ診断は、現在のリリースでは既定で有効です。現在、アプリ内にはこれらをユーザーが停止するための設定はありません。既に送信された情報は各サービスの保存期間に従います。RevenueCatによる課金処理とAppleによるApp Store処理は、利用状況の計測とクラッシュ診断とは別に行われます。",
+          "【Webサイト（lexa-learn.com）のCookieレス計測】\n本Webサイトでは、記事の閲覧、動画ループ再生、表現の保存、診断クイズの開始・完了、App Storeリンクのクリックといった操作イベントを、Cookieを使用せず個人プロフィールを生成しない設定（$process_person_profile: false）かつIPアドレスによる位置情報推定を無効化した設定（$geoip_disable: true）でPostHog（EUリージョン）へ送信します。ブラウザの Do Not Track（DNT）または Global Privacy Control（GPC）シグナルが有効な場合は送信を行いません。",
         ],
       },
       {
@@ -187,7 +188,7 @@ export function privacySections(locale: Locale) {
       },
       {
         title: "18. 改訂履歴",
-        body: ["2026年10月7日 v1.4 共有デッキ（公開、リンク共有、通報、削除、作成者のブロック）の取扱いと保存期間を追加", "2026年9月6日 v1.3 利用状況計測の停止設定に関する記載を実装に合わせて修正し、任意のクラウドバックアップとアカウント削除を明確化", "2026年8月22日 v1.2 クラウドバックアップ、ユーザー作成カード本文、保存先および削除方法を追加", "2026年7月29日 v1.1 利用状況計測、クラッシュ診断、保存期間を追加", "2026年6月8日 v1.0 初版作成"],
+        body: ["2026年12月27日 v1.5 Webサイト（lexa-learn.com）におけるCookieレス・位置情報無効・DNT/GPC尊重のPostHog（EU）利用イベント計測を追記", "2026年10月7日 v1.4 共有デッキ（公開、リンク共有、通報、削除、作成者のブロック）の取扱いと保存期間を追加", "2026年9月6日 v1.3 利用状況計測の停止設定に関する記載を実装に合わせて修正し、任意のクラウドバックアップとアカウント削除を明確化", "2026年8月22日 v1.2 クラウドバックアップ、ユーザー作成カード本文、保存先および削除方法を追加", "2026年7月29日 v1.1 利用状況計測、クラッシュ診断、保存期間を追加", "2026年6月8日 v1.0 初版作成"],
       },
       {
         title: "19. お問い合わせ",
@@ -306,6 +307,7 @@ export function privacySections(locale: Locale) {
         "The App uses Firebase Crashlytics for crash diagnostics. It may receive crash information, limited diagnostic codes, technical information about the App, OS, and device, and the pseudonymous local user ID. Crashlytics data is generally retained for 90 days.",
         "Product analytics and crash diagnostics are enabled by default in the current release. The current release does not provide an in-app setting for users to disable these services. Information already transmitted remains subject to the provider’s retention period. RevenueCat purchase processing and Apple App Store processing are separate from product analytics and crash diagnostics.",
         "RevenueCat may receive the pseudonymous local user ID, purchase history, product IDs, subscription status, restoration information, and app, device, or operating-system information to provide purchase confirmation, restoration, paid feature management, fraud prevention, and purchase-related support.",
+        "Website (lexa-learn.com) cookieless measurement: The LEXA website sends aggregate, non-identifying interaction events (such as article views, video loop plays, phrase saves, quiz starts/completions, and App Store link clicks) to PostHog (EU region) without cookies, with person-profile creation disabled ($process_person_profile: false) and IP geolocation disabled ($geoip_disable: true). Browser Do Not Track (DNT) and Global Privacy Control (GPC) signals are automatically honored, skipping transmission.",
       ],
     },
     {
@@ -372,7 +374,7 @@ export function privacySections(locale: Locale) {
     },
     {
       title: "18. Revision History",
-      body: ["October 7, 2026 — Version 1.4 added shared decks (publishing, sharing by link, reports, removal, and blocking authors) and their retention.", "September 6, 2026 — Version 1.3 corrected the description of analytics controls to match the implementation and clarified optional Cloud Backup and cloud-account deletion.", "August 22, 2026 — Version 1.2 added cloud backup, user-created card content, storage location, and deletion information.", "July 29, 2026 — Version 1.1 added product analytics, crash diagnostics, and retention information.", "June 8, 2026 — Version 1.0 created."],
+      body: ["December 27, 2026 — Version 1.5 disclosed cookieless, GeoIP-disabled, DNT/GPC-honoring PostHog (EU) interaction measurement on the LEXA website (lexa-learn.com).", "October 7, 2026 — Version 1.4 added shared decks (publishing, sharing by link, reports, removal, and blocking authors) and their retention.", "September 6, 2026 — Version 1.3 corrected the description of analytics controls to match the implementation and clarified optional Cloud Backup and cloud-account deletion.", "August 22, 2026 — Version 1.2 added cloud backup, user-created card content, storage location, and deletion information.", "July 29, 2026 — Version 1.1 added product analytics, crash diagnostics, and retention information.", "June 8, 2026 — Version 1.0 created."],
     },
     {
       title: "19. Contact",
