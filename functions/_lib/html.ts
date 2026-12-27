@@ -831,6 +831,47 @@ const SHARED_CSS = `
   .lexa-tray-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .lexa-tray-actions .btn-secondary { background: rgba(255,255,255,0.12); color: #FFFFFF; }
   @media (max-width: 520px) { .lexa-tray-hint { display: none; } .lexa-tray-actions { grid-template-columns: 1fr; } }
+
+  /* ── Sense Cards & 6-Axis Usage Chips ── */
+  .lexa-sense-list { display: grid; gap: 16px; margin-top: 16px; }
+  .lexa-sense-card {
+    padding: 18px 20px; border-radius: 20px; background: var(--surface-soft);
+    border: 1px solid var(--border);
+  }
+  .lexa-sense-card.is-primary { border-color: rgba(230, 34, 54, 0.28); }
+  .lexa-sense-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .lexa-sense-role { font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: 0.02em; }
+  .lexa-sense-gloss { margin: 4px 0 0; font-size: 18px; font-weight: 800; line-height: 1.35; }
+  .lexa-sense-id { font-size: 11px; font-weight: 600; color: var(--text-soft); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .lexa-sense-note { margin: 8px 0 0; font-size: 14px; color: var(--text-muted); line-height: 1.65; }
+  .lexa-sense-card .lexa-player { margin: 14px 0 0; }
+  .lexa-usage-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+  .lexa-usage-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-muted);
+  }
+  .lexa-usage-chip.is-goal-active { background: rgba(22, 163, 74, 0.1); border-color: rgba(22, 163, 74, 0.25); color: #15803D; }
+  :root.dark .lexa-usage-chip.is-goal-active { color: #4ADE80; }
+  .lexa-usage-chip.is-goal-receptive { background: rgba(230, 34, 54, 0.09); border-color: rgba(230, 34, 54, 0.24); color: var(--accent); }
+  .lexa-usage-chip.is-tone-ironic { background: rgba(217, 119, 6, 0.11); border-color: rgba(217, 119, 6, 0.28); color: #B45309; }
+  :root.dark .lexa-usage-chip.is-tone-ironic { color: #FBBF24; }
+  .lexa-crafted-box {
+    margin-top: 12px; padding: 14px 16px; border-radius: 16px;
+    background: var(--surface); border: 1px dashed var(--border-strong);
+  }
+  .lexa-crafted-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; background: var(--surface-soft); color: var(--text-muted);
+  }
+  .lexa-crafted-box .lexa-example-en { margin: 8px 0 4px; font-size: 15.5px; font-weight: 700; }
+  .lexa-crafted-box p:last-child { margin: 0; font-size: 13.5px; color: var(--text-muted); }
+  .lexa-topic-kind-badge {
+    display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em;
+    background: var(--accent-soft); color: var(--accent);
+  }
 `;
 
 const THEME_BOOT_SCRIPT = `
