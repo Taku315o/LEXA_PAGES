@@ -3,8 +3,8 @@ import { site, type Locale } from "./content";
 export function privacyIntro(locale: Locale) {
   if (locale === "ja") {
     return {
-      lastUpdated: "最終更新日：2026年12月27日",
-      version: "バージョン：1.5",
+      lastUpdated: "最終更新日：2026年12月28日",
+      version: "バージョン：1.6",
       body: [
         "LEXA（以下「本アプリ」といいます）は、スマートフォンを開く前に英語の復習を行う、iPhone向けの学習・アプリブロック支援アプリです。",
         "本プライバシーポリシー（以下「本ポリシー」といいます）は、本アプリにおけるユーザー情報の取扱いについて説明するものです。",
@@ -13,8 +13,8 @@ export function privacyIntro(locale: Locale) {
   }
 
   return {
-    lastUpdated: "Last updated: December 27, 2026",
-    version: "Version: 1.5",
+    lastUpdated: "Last updated: December 28, 2026",
+    version: "Version: 1.6",
     body: [
       'LEXA ("the App") is an iPhone app that helps users review English before opening selected apps or websites. The App provides learning and app-blocking support features.',
       "This Privacy Policy explains how user information is handled in the App.",
@@ -30,7 +30,7 @@ export function privacySections(locale: Locale) {
         title: "1. 基本方針",
         body: [
           "本アプリは、ユーザーのプライバシーを重視し、機能提供に必要な範囲を超えて情報を取得しません。",
-          "本アプリの学習データ、復習履歴、カード情報、ブロック設定、解除履歴などの主要データは、原則としてユーザーの端末内に保存されます。ただし、ユーザーがSign in with Appleでクラウドバックアップに接続した場合、復元に必要な学習データと設定はクラウドにも保存されます。",
+          "本アプリの学習データ、復習履歴、カード情報、ブロック設定、解除履歴などの主要データは、原則としてユーザーの端末内に保存されます。ただし、ユーザーがSign in with Appleでサインインすると、クラウドバックアップがオンになり、復元に必要な学習データと設定はクラウドにも保存されます。クラウドバックアップは、サインインしたままオフにできます。",
           "本アプリは、ユーザーの個人情報、学習データ、ブロック対象情報を第三者に販売しません。また、広告配信、広告トラッキング、データブローカーへの提供を目的として利用しません。",
         ],
       },
@@ -45,9 +45,12 @@ export function privacySections(locale: Locale) {
       {
         title: "2.1 クラウドバックアップ",
         body: [
-          "ユーザーがSign in with Appleでクラウドバックアップに接続した場合、本アプリは端末の交換、再インストール、および同一アカウントでの復元を可能にするため、Appleから提供されるアカウント識別子に基づく認証情報と、復元に必要なアプリデータをSupabaseのサーバーに送信・保存します。",
-          "保存されるデータには、学習プロフィールと設定、復習履歴、カードの復習状態、お気に入り・既知・出題対象などの設定、デッキ・Packの設定と進行状況、完了した解除セッション、ならびにユーザーが作成したデッキおよびカードが含まれます。ユーザー作成カードについては、ユーザーが入力した問題文、回答文、メモ、発音・ローマ字表記その他のカード本文が保存される場合があります。",
+          "ユーザーがSign in with Appleでサインインすると、本アプリは、Appleから提供されるアカウント識別子に基づく認証情報をSupabaseのサーバーに送信・保存し、クラウドバックアップをオンにします。クラウドバックアップがオンの間、本アプリは、端末の交換、再インストール、および同一アカウントでの復元を可能にするため、復元に必要なアプリデータをSupabaseのサーバーに自動で送信・保存します。",
+          "保存されるデータには、学習プロフィールと設定、復習履歴、カードの復習状態、お気に入り・既知・出題対象などの設定、デッキ・Packの設定と進行状況、完了した解除セッション、保存した動画と文、動画学習の目標を達成した日と視聴時間、ブロックした共有デッキの作成者、バックアップのために端末ごとに生成する識別子、ならびにユーザーが作成したデッキおよびカードが含まれます。ユーザー作成カードについては、ユーザーが入力した問題文、回答文、メモ、発音・ローマ字表記その他のカード本文が保存される場合があります。",
           "ブロック対象として選択したアプリ、カテゴリ、Webドメインの情報およびScreen Timeのトークンはクラウドバックアップに送信しません。クラウドに保存されたデータは、認証された同一ユーザーのバックアップ、同期、復元、およびアカウント削除のために利用され、広告や広告トラッキングには利用されません。",
+          "同じアカウントで別の端末にサインインすると、クラウドに保存されたデータがその端末に自動で復元されます。その端末にも学習データがある場合は、両方のデータを合わせ、合わせたデータをクラウドにも保存します。端末の学習データを以前に別のアカウントへバックアップしていた場合は、ユーザーに確認してから新しいアカウントに送信します。",
+          "クラウドバックアップは、本アプリの「設定」＞「アカウント」＞「クラウドバックアップ」からいつでもオフにできます。オフにすると、その後の学習データは端末内にだけ保存されます。オフにした場合もサインアウトした場合も、すでにクラウドに保存されたデータは、ユーザーがクラウドアカウントを削除するまで残ります。サインアウトした後に再びサインインすると、クラウドバックアップはオンになります。",
+          "バージョン1.8以前の本アプリでは、サインインしただけでは学習データは保存されず、ユーザーがクラウドバックアップをオンにした場合に保存されます。クラウドバックアップをオンにしないままサインインしていたユーザーには、本アプリの更新後にバックアップするかどうかを確認し、ユーザーが同意するまで学習データを送信しません。",
         ],
       },
       {
@@ -57,7 +60,17 @@ export function privacySections(locale: Locale) {
           "共有デッキを通報した場合、本アプリは通報の理由、任意の自由記述、サインインしている場合はアカウントの識別子、および接続元IPアドレスから作成した元に戻せない識別子（秘密の値を加えたハッシュ）を送信・保存します。これらは通報の確認と不正な通報の防止のために利用します。対応が完了してから180日後に、自由記述、アカウントの識別子、IPアドレス由来の識別子を削除し、通報の記録（対象のデッキ、理由、対応結果、日時）は3年後に削除します。新しい通報があったことを運営者に知らせるため、対象デッキの識別子と通報理由だけを運営者が利用するチャットサービスに送信します。",
           "運営者が共有デッキを削除した場合、そのデッキの識別子と削除理由を記録します。この記録には個人を特定する情報を含まず、削除したデッキがバックアップからの復元などで再び学習対象になることを防ぐため、期限を設けずに保持します。削除されたデッキのコピーは、各端末で学習対象から外れます。運営者の操作記録は3年後に削除し、記録に付けたメモは1年後に削除します。",
           "作成者のブロックは端末に保存され、クラウドバックアップを有効にしている場合だけクラウドに保存されます。",
-          "回数制限のため、接続元IPアドレスから作成した元に戻せない識別子を一時的に保存し、2日以内に削除します。",
+          "回数制限のため、接続元IPアドレスから作成した元に戻せない識別子を一時的に保存し、3日以内に削除します。デッキが追加された回数を重複なく数えるための識別子は、デッキの識別子とともに保存し、32日以内に削除します。",
+        ],
+      },
+      {
+        title: "2.3 教材の問題の報告",
+        body: [
+          "ユーザーが本アプリの公式の教材（カードおよびガイド）の問題を報告した場合、本アプリは、対象の教材とその版、説明言語と学習言語の組み合わせ、報告した画面の種類、報告の理由、任意の自由記述、アプリのバージョン、および表示言語をSupabaseのサーバーに送信・保存します。クイズの問題を報告した場合は、出題の向き、選択肢、選んだ回答、および正解も含まれます。選択肢にユーザーが作成したカードが含まれる場合、そのカードの文面は送信しません。これらの情報は、教材の確認と修正のために利用します。",
+          "報告の記録には、アカウント、端末の識別子、IPアドレスのいずれも保存しません。そのため、運営者は報告したユーザーを特定できず、特定のユーザーの報告を探して開示または削除することはできません。クラウドアカウントを削除しても、送信済みの報告は削除されません。自由記述には個人情報を書かないでください。",
+          "回数制限のため、接続元IPアドレスから作成した元に戻せない識別子を、報告の記録とは結び付けずに一時的に保存し、3日以内に削除します。",
+          "自由記述は、報告への対応が完了してから180日後、または受信してから1年後の、いずれか早い時点で削除します。報告の記録は、受信してから3年後に削除します。新しい報告があったことを運営者に知らせるため、対象の教材、言語の組み合わせ、および報告の理由だけを、運営者が利用するチャットサービスに送信する場合があります。",
+          "通信できないなどの理由で送信できなかった報告は、端末内に保存し、後で自動的に送信します。30日以内に送信できなかった報告は、送信せずに端末から削除します。",
         ],
       },
       {
@@ -120,7 +133,7 @@ export function privacySections(locale: Locale) {
         body: [
           "本アプリは、第三者広告ネットワーク、広告識別子を用いたトラッキング、または他社アプリやWebサイトをまたぐ広告目的の追跡を行いません。",
           "本アプリの提供に関連して、以下の外部サービスに最小限の情報が送信される場合があります。\n\n【PostHog（EUリージョン）】\n送信される情報：端末ごとの仮名ローカルユーザーID、明示的な利用イベント、アプリバージョン、言語、機能状態などの最小限の技術情報\n送信しない情報：学習カードや回答の内容、Screen Timeの選択内容やトークン、正確な学習成績、正確なブロック対象数、位置情報\n利用目的：利用状況の集計と機能改善\n保存期間：原則1年\n\n【Firebase Crashlytics】\n送信される情報：クラッシュ情報、限定された診断コード、アプリ・OS・端末に関する技術情報、および仮名ローカルユーザーID\n利用目的：不具合の調査と品質改善\n保存期間：原則90日\n\n【RevenueCat, Inc.】\n送信される可能性のある情報：仮名ローカルユーザーID、購入履歴、商品ID、サブスクリプション状態、購入復元に必要な情報、アプリバージョン、端末・OSに関する情報\n利用目的：課金状態の確認、購入復元、有料機能の管理、不正利用防止、課金関連の不具合調査\n\n【Apple Inc.】\n送信される可能性のある情報：購入情報、課金状態、App Store上の利用状況、端末・OSに関する情報\n利用目的：アプリ配布、アプリ内課金、購入復元、ベータテスト\n\n【Apple iCloud】\n送信される可能性のある情報：端末内に保存された本アプリのデータの一部\n利用目的：ユーザーがiCloudバックアップを有効にしている場合のバックアップ・復元\n\n【メールサービス提供者】\n送信される可能性のある情報：メールアドレス、問い合わせ本文、添付ファイル、送信日時等\n利用目的：問い合わせ対応、サポート、不具合調査",
-          "【Supabase】\n送信・保存される可能性のある情報：Appleから提供されるアカウント識別子に基づく認証情報、学習プロフィールと設定、復習履歴、復習状態、デッキ・Packの設定と進行状況、完了した解除セッション、ユーザー作成デッキ、およびユーザーが入力した問題文・回答文・メモ・発音等を含むユーザー作成カード本文\n送信しない情報：Screen Timeの選択内容やトークン\n利用目的：認証、クラウドバックアップ、同期、復元、アカウント削除\n保存先：東京リージョン",
+          "【Supabase】\n送信・保存される可能性のある情報：Appleから提供されるアカウント識別子に基づく認証情報、バックアップのために端末ごとに生成する識別子、学習プロフィールと設定、復習履歴、復習状態、デッキ・Packの設定と進行状況、完了した解除セッション、保存した動画と文、動画学習の目標を達成した日と視聴時間、ブロックした共有デッキの作成者、ユーザー作成デッキ、およびユーザーが入力した問題文・回答文・メモ・発音等を含むユーザー作成カード本文\n送信しない情報：Screen Timeの選択内容やトークン\n利用目的：認証、クラウドバックアップ、同期、復元、アカウント削除\n保存先：東京リージョン\n共有デッキと教材の問題の報告で送信される情報は「2.2 共有デッキ」と「2.3 教材の問題の報告」に記載しています。",
           "利用状況の計測とクラッシュ診断は、現在のリリースでは既定で有効です。現在、アプリ内にはこれらをユーザーが停止するための設定はありません。既に送信された情報は各サービスの保存期間に従います。RevenueCatによる課金処理とAppleによるApp Store処理は、利用状況の計測とクラッシュ診断とは別に行われます。",
           "【Webサイト（lexa-learn.com）のCookieレス計測】\n本Webサイトでは、記事の閲覧、動画ループ再生、表現の保存、診断クイズの開始・完了、App Storeリンクのクリックといった操作イベントを、Cookieを使用せず個人プロフィールを生成しない設定（$process_person_profile: false）かつIPアドレスによる位置情報推定を無効化した設定（$geoip_disable: true）でPostHog（EUリージョン）へ送信します。ブラウザの Do Not Track（DNT）または Global Privacy Control（GPC）シグナルが有効な場合は送信を行いません。",
         ],
@@ -148,15 +161,15 @@ export function privacySections(locale: Locale) {
           "本アプリにリセット機能が提供されている場合、ユーザーはアプリ内から学習データ、設定、履歴等を削除できます。",
           "問い合わせ情報、課金関連情報など、端末外で処理される情報の削除を希望する場合は、本ポリシー末尾の連絡先までお問い合わせください。ただし、法令、会計、税務、不正利用防止、紛争対応等のために、一定期間保存が必要な場合があります。",
           "利用状況データは原則1年、Crashlyticsのクラッシュ・診断データは原則90日保持されます。",
-          "共有デッキ、通報、削除の記録の保存期間は「2.2 共有デッキ」に記載しています。",
-          "クラウドバックアップに保存されたデータは、ユーザーがアプリ内からクラウドアカウントを削除するまで保持されます。クラウドアカウントを削除すると、Supabase上の認証アカウントと、そのアカウントに紐づくクラウドバックアップデータを削除し、Appleに対して認証トークンの失効を要求します。法令上の義務、安全管理、障害復旧用バックアップのローテーション等により、削除の反映に合理的な期間を要する場合があります。端末内およびiCloudバックアップ上のデータは、それぞれの削除方法とAppleの仕様に従います。",
+          "共有デッキ、通報、削除の記録の保存期間は「2.2 共有デッキ」に、教材の問題の報告の保存期間は「2.3 教材の問題の報告」に記載しています。",
+          "クラウドバックアップに保存されたデータは、クラウドバックアップをオフにした場合やサインアウトした場合も含め、ユーザーがアプリ内からクラウドアカウントを削除するまで保持されます。クラウドアカウントを削除すると、Supabase上の認証アカウントと、そのアカウントに紐づくクラウドバックアップデータを削除し、Appleに対して認証トークンの失効を要求します。法令上の義務、安全管理、障害復旧用バックアップのローテーション等により、削除の反映に合理的な期間を要する場合があります。端末内およびiCloudバックアップ上のデータは、それぞれの削除方法とAppleの仕様に従います。",
         ],
       },
       {
         title: "14. セキュリティ",
         body: [
           "本アプリは、ユーザー情報の漏えい、紛失、改ざん、不正アクセス等を防ぐため、合理的な安全管理措置を講じます。",
-          "本アプリの主要データは、iOSのアプリ領域、本アプリに関連するExtensionと共有される専用領域、またはクラウドバックアップに接続した場合はSupabaseのサーバーに保存されます。クラウドデータへのアクセスは認証されたユーザーごとに制限されます。",
+          "本アプリの主要データは、iOSのアプリ領域、本アプリに関連するExtensionと共有される専用領域、またはクラウドバックアップを利用した場合はSupabaseのサーバーに保存されます。クラウドデータへのアクセスは認証されたユーザーごとに制限されます。",
           "ただし、いかなる保存方法、通信方法、電子的処理方法も100%安全であることは保証できません。ユーザーは、端末のロック、OSの更新、不審なアプリのインストール防止等、自身の端末管理にも注意してください。",
         ],
       },
@@ -173,7 +186,7 @@ export function privacySections(locale: Locale) {
         title: "16. ユーザーの権利",
         body: [
           "ユーザーは、適用される法令の範囲内で、運営者が保有する個人情報について、開示、訂正、利用停止、削除等を求めることができる場合があります。",
-          "クラウドバックアップに接続していない端末の学習データや設定情報は端末内に保存され、運営者は当該端末内データに直接アクセスできません。クラウドバックアップに接続した場合は、復元に必要なデータがSupabaseに保存されます。",
+          "クラウドバックアップを利用していない端末の学習データや設定情報は端末内に保存され、運営者は当該端末内データに直接アクセスできません。クラウドバックアップを利用した場合は、復元に必要なデータがSupabaseに保存されます。",
           "端末内データの削除は、アプリ内の削除・リセット機能、またはアプリのアンインストールにより行ってください。",
           "課金状態に関する情報は、AppleおよびRevenueCatの仕組みにより処理される場合があります。削除や確認を希望する場合は、本ポリシー末尾の連絡先までお問い合わせください。ただし、購入履歴、会計、税務、不正利用防止、紛争対応等のために、一定期間保存が必要な場合があります。",
         ],
@@ -188,7 +201,7 @@ export function privacySections(locale: Locale) {
       },
       {
         title: "18. 改訂履歴",
-        body: ["2026年12月27日 v1.5 Webサイト（lexa-learn.com）におけるCookieレス・位置情報無効・DNT/GPC尊重のPostHog（EU）利用イベント計測を追記", "2026年10月7日 v1.4 共有デッキ（公開、リンク共有、通報、削除、作成者のブロック）の取扱いと保存期間を追加", "2026年9月6日 v1.3 利用状況計測の停止設定に関する記載を実装に合わせて修正し、任意のクラウドバックアップとアカウント削除を明確化", "2026年8月22日 v1.2 クラウドバックアップ、ユーザー作成カード本文、保存先および削除方法を追加", "2026年7月29日 v1.1 利用状況計測、クラッシュ診断、保存期間を追加", "2026年6月8日 v1.0 初版作成"],
+        body: ["2026年12月28日 v1.6 サインインするとクラウドバックアップがオンになること、別の端末への復元、オフにする方法、および教材の問題の報告を追記し、クラウドに保存するデータと回数制限用の識別子の保存期間の記載を修正", "2026年12月27日 v1.5 Webサイト（lexa-learn.com）におけるCookieレス・位置情報無効・DNT/GPC尊重のPostHog（EU）利用イベント計測を追記", "2026年10月7日 v1.4 共有デッキ（公開、リンク共有、通報、削除、作成者のブロック）の取扱いと保存期間を追加", "2026年9月6日 v1.3 利用状況計測の停止設定に関する記載を実装に合わせて修正し、任意のクラウドバックアップとアカウント削除を明確化", "2026年8月22日 v1.2 クラウドバックアップ、ユーザー作成カード本文、保存先および削除方法を追加", "2026年7月29日 v1.1 利用状況計測、クラッシュ診断、保存期間を追加", "2026年6月8日 v1.0 初版作成"],
       },
       {
         title: "19. お問い合わせ",
@@ -206,7 +219,7 @@ export function privacySections(locale: Locale) {
       title: "1. Basic Policy",
       body: [
         "The App respects user privacy and does not collect information beyond what is necessary to provide its features.",
-        "Core data such as learning data, review history, card information, blocking settings, and unlock history is generally stored on the user’s device. However, when a user connects cloud backup with Sign in with Apple, the learning data and settings needed for restoration are also stored in the cloud.",
+        "Core data such as learning data, review history, card information, blocking settings, and unlock history is generally stored on the user’s device. However, when a user signs in with Apple, cloud backup is turned on, and the learning data and settings needed for restoration are also stored in the cloud. Users can turn cloud backup off and stay signed in.",
         "The App does not sell users’ personal information, learning data, or blocking target information to third parties. The App also does not use such information for advertising, ad tracking, or provision to data brokers.",
       ],
     },
@@ -221,9 +234,12 @@ export function privacySections(locale: Locale) {
     {
       title: "2.1 Cloud Backup",
       body: [
-        "When a user connects cloud backup with Sign in with Apple, the App sends and stores authentication information based on the account identifier provided by Apple and App data needed for restoration on Supabase servers. This enables device replacement, reinstallation, and restoration with the same account.",
-        "Stored data may include learning profiles and settings, review history, card review state, favorite, known, and study-selection settings, deck and Pack settings and progression, completed unlock sessions, and user-created decks and cards. For user-created cards, this may include user-entered prompt text, answer text, notes, pronunciation, romanization, and other card content.",
+        "When a user signs in with Apple, the App sends authentication information based on the account identifier provided by Apple to Supabase servers, where it is stored, and turns cloud backup on. While cloud backup is on, the App automatically sends the App data needed for restoration to Supabase servers, where it is stored. This enables device replacement, reinstallation, and restoration with the same account.",
+        "Stored data may include learning profiles and settings, review history, card review state, favorite, known, and study-selection settings, deck and Pack settings and progression, completed unlock sessions, saved videos and sentences, the days on which a video learning goal was reached and the time watched, blocked authors of shared decks, an identifier generated for each device for backup, and user-created decks and cards. For user-created cards, this may include user-entered prompt text, answer text, notes, pronunciation, romanization, and other card content.",
         "The App does not send selected blocking apps, categories, web domains, or Screen Time tokens to cloud backup. Cloud data is used only for authentication, backup, synchronization, restoration, and account deletion for the authenticated user, and not for advertising or advertising tracking.",
+        "When a user signs in on another device with the same account, the data stored in the cloud is automatically restored to that device. If that device also has learning data, the two are combined and the result is also stored in the cloud. If the learning data on a device was previously backed up to a different account, the App asks the user before sending it to the new account.",
+        "Users can turn cloud backup off at any time in the App under Settings > Account > Cloud Backup. Learning data created after that is stored only on the device. Whether a user turns cloud backup off or signs out, data already stored in the cloud remains until the user deletes the cloud account. Signing in again after signing out turns cloud backup on.",
+        "In version 1.8 and earlier of the App, signing in alone does not store learning data in the cloud; it is stored when the user turns cloud backup on. Users who signed in without turning cloud backup on are asked after updating the App whether to back up, and the App does not send their learning data unless they agree.",
       ],
     },
     {
@@ -233,7 +249,17 @@ export function privacySections(locale: Locale) {
         "When a user reports a shared deck, the App sends and stores the reason, optional free text, the account identifier if the user is signed in, and an identifier derived from the network (IP) address that cannot be reversed (a hash with a secret value). These are used to review the report and to prevent abusive reports. 180 days after a report is resolved, the free text, account identifier, and address-derived identifier are deleted; the record of the report (the deck, reason, outcome, and dates) is deleted after three years. To tell the operator about a new report, only the deck identifier and the reason are sent to a chat service the operator uses.",
         "When the operator removes a shared deck, the deck identifier and the reason are recorded. This record contains no information that identifies a person and is kept without a time limit, so that a removed deck cannot return to study through a restored backup. Copies of a removed deck are taken out of study on each device. Records of operator actions are deleted after three years, and notes attached to them after one year.",
         "Blocking an author is stored on the device, and in the cloud only when cloud backup is turned on.",
-        "For rate limiting, an identifier derived from the network address that cannot be reversed is stored temporarily and deleted within two days.",
+        "For rate limiting, an identifier derived from the network address that cannot be reversed is stored temporarily and deleted within three days. The identifier used to count each addition of a deck only once is stored together with the deck identifier and deleted within 32 days.",
+      ],
+    },
+    {
+      title: "2.3 Reports About Learning Content",
+      body: [
+        "When a user reports a problem with the App's official learning content (cards and guides), the App sends the following to Supabase servers, where it is stored: the content concerned and its version, the pair of explanation and learning languages, the type of screen the report was made from, the reason, optional free text, the app version, and the display language. A report about a quiz question also includes the direction of the question, the choices, the answer the user picked, and the correct answer. If a choice came from a card the user made, the text of that card is not sent. This information is used to check and correct the learning content.",
+        "The record of a report contains no account, device identifier, or IP address. The operator therefore cannot tell who sent a report, and cannot find, disclose, or delete the reports of a particular user. Deleting the cloud account does not delete reports that were already sent. Please do not write personal information in the free text.",
+        "For rate limiting, an identifier derived from the network address that cannot be reversed is stored temporarily, without a link to the record of the report, and deleted within three days.",
+        "The free text is deleted 180 days after the report is resolved or one year after it was received, whichever comes first. The record of the report is deleted three years after it was received. To tell the operator about a new report, only the content concerned, the language pair, and the reason may be sent to a chat service the operator uses.",
+        "A report that could not be sent, for example without a connection, is kept on the device and sent automatically later. A report that could not be sent within 30 days is deleted from the device without being sent.",
       ],
     },
     {
@@ -296,7 +322,7 @@ export function privacySections(locale: Locale) {
       body: [
         "The App does not use third-party advertising networks, advertising-identifier tracking, or advertising tracking across other companies’ apps or websites.",
         "Information may be sent to the following external services in connection with providing the App:\n\n[PostHog (EU region)]\nInformation That May Be Sent: Pseudonymous installation-local user ID, explicit usage events, app version, language, feature state, and minimum technical information\nInformation Not Sent: Learning-card or answer content, Screen Time selections or tokens, exact learning performance, exact blocking-target counts, or location\nPurpose: Product analytics and feature improvement\nRetention: Generally one year\n\n[Firebase Crashlytics]\nInformation That May Be Sent: Crash information, limited diagnostic codes, technical information about the App, OS, and device, and the pseudonymous installation-local user ID\nPurpose: Issue investigation and quality improvement\nRetention: Generally 90 days\n\n[Apple Inc.]\nInformation That May Be Sent: Purchase information, purchase status, crash logs, diagnostic information, App Store usage information, device and OS information\nPurpose: App distribution, in-app purchases, purchase restoration, quality improvement, beta testing\n\n[Apple iCloud]\nInformation That May Be Sent: Part of the App data stored on the device\nPurpose: Backup and restoration when the user has enabled iCloud Backup\n\n[RevenueCat, Inc.]\nInformation That May Be Sent: Pseudonymous installation-local user ID, purchase history, product IDs, subscription status, information required for purchase restoration, app version, device and OS information\nPurpose: Purchase status confirmation, purchase restoration, paid feature management, fraud prevention, investigation of purchase-related issues\n\n[Email service provider]\nInformation That May Be Sent: Email address, inquiry content, attachments, sending date and time\nPurpose: User support, inquiry handling, bug investigation",
-        "[Supabase]\nInformation That May Be Sent and Stored: Authentication information based on the account identifier provided by Apple, learning profiles and settings, review history, review state, deck and Pack settings and progression, completed unlock sessions, user-created decks, and user-created card content including user-entered prompts, answers, notes, and pronunciation information\nInformation Not Sent: Screen Time selections or tokens\nPurpose: Authentication, cloud backup, synchronization, restoration, and account deletion\nStorage Region: Tokyo",
+        "[Supabase]\nInformation That May Be Sent and Stored: Authentication information based on the account identifier provided by Apple, an identifier generated for each device for backup, learning profiles and settings, review history, review state, deck and Pack settings and progression, completed unlock sessions, saved videos and sentences, the days on which a video learning goal was reached and the time watched, blocked authors of shared decks, user-created decks, and user-created card content including user-entered prompts, answers, notes, and pronunciation information\nInformation Not Sent: Screen Time selections or tokens\nPurpose: Authentication, cloud backup, synchronization, restoration, and account deletion\nStorage Region: Tokyo\nInformation sent for shared decks and for reports about learning content is described in sections 2.2 and 2.3.",
         "If we materially change our use of external services, we will update this Privacy Policy to specify the recipient, information transmitted, and purpose of use.",
       ],
     },
@@ -333,15 +359,15 @@ export function privacySections(locale: Locale) {
         "If the App provides a reset feature, users can delete learning data, settings, history, and related information from within the App.",
         "If you wish to delete information processed outside the device, such as inquiry information or purchase-related information, please contact us using the contact information at the end of this Policy. However, certain information may need to be retained for legal, accounting, tax, fraud prevention, dispute resolution, or similar purposes.",
         "Usage data is generally retained for one year and Crashlytics crash and diagnostic data is generally retained for 90 days.",
-        "Retention for shared decks, reports, and removal records is described in section 2.2.",
-        "Cloud-backup data is retained until the user deletes the cloud account from within the App. Deleting the cloud account deletes the Supabase authentication account and the cloud-backup data associated with it, and requests revocation of the Apple authentication token. Deletion may take a reasonable period to propagate where required for legal obligations, security, or rotation of disaster-recovery backups. Data remaining on the device or in iCloud Backup is governed by the applicable deletion method and Apple’s services.",
+        "Retention for shared decks, reports about them, and removal records is described in section 2.2, and retention for reports about learning content in section 2.3.",
+        "Cloud-backup data is retained until the user deletes the cloud account from within the App, including after the user turns cloud backup off or signs out. Deleting the cloud account deletes the Supabase authentication account and the cloud-backup data associated with it, and requests revocation of the Apple authentication token. Deletion may take a reasonable period to propagate where required for legal obligations, security, or rotation of disaster-recovery backups. Data remaining on the device or in iCloud Backup is governed by the applicable deletion method and Apple’s services.",
       ],
     },
     {
       title: "14. Security",
       body: [
         "The App takes reasonable security measures to prevent leakage, loss, alteration, unauthorized access, and other risks related to user information.",
-        "The App’s core data is stored in the iOS app container, in a dedicated shared area used by the App and its related extensions, or, when cloud backup is connected, on Supabase servers. Access to cloud data is restricted to the authenticated user.",
+        "The App’s core data is stored in the iOS app container, in a dedicated shared area used by the App and its related extensions, or, when cloud backup is used, on Supabase servers. Access to cloud data is restricted to the authenticated user.",
         "However, no method of storage, communication, or electronic processing can be guaranteed to be 100% secure. Users should also take care to manage their own devices, including using device lock features, keeping the OS updated, and avoiding suspicious apps.",
       ],
     },
@@ -358,7 +384,7 @@ export function privacySections(locale: Locale) {
       title: "16. User Rights",
       body: [
         "Users may have the right, within the scope of applicable law, to request access, correction, suspension of use, deletion, or other handling of personal information held by the Operator.",
-        "Learning data and settings for a device that is not connected to cloud backup remain on that device, and the Operator cannot directly access that on-device data. When cloud backup is connected, data needed for restoration is stored on Supabase.",
+        "Learning data and settings for a device that does not use cloud backup remain on that device, and the Operator cannot directly access that on-device data. When cloud backup is used, data needed for restoration is stored on Supabase.",
         "Data stored on the device should be deleted through the App’s delete or reset functions, or by uninstalling the App.",
         "Purchase-related information may be processed through Apple and RevenueCat. If you wish to confirm or request deletion of such information, please contact us using the contact information at the end of this Policy. However, some information may need to be retained for a certain period for purchase history, accounting, tax, fraud prevention, dispute resolution, or similar purposes.",
         "Users in the European Economic Area or other regions with applicable data protection laws may also have rights to data portability, restriction of processing, objection to processing, and lodging a complaint with a supervisory authority, where such rights apply.",
@@ -374,7 +400,7 @@ export function privacySections(locale: Locale) {
     },
     {
       title: "18. Revision History",
-      body: ["December 27, 2026 — Version 1.5 disclosed cookieless, GeoIP-disabled, DNT/GPC-honoring PostHog (EU) interaction measurement on the LEXA website (lexa-learn.com).", "October 7, 2026 — Version 1.4 added shared decks (publishing, sharing by link, reports, removal, and blocking authors) and their retention.", "September 6, 2026 — Version 1.3 corrected the description of analytics controls to match the implementation and clarified optional Cloud Backup and cloud-account deletion.", "August 22, 2026 — Version 1.2 added cloud backup, user-created card content, storage location, and deletion information.", "July 29, 2026 — Version 1.1 added product analytics, crash diagnostics, and retention information.", "June 8, 2026 — Version 1.0 created."],
+      body: ["December 28, 2026 — Version 1.6 disclosed that signing in turns cloud backup on, restoration to another device, how to turn cloud backup off, and reports about learning content, and corrected the list of data stored in the cloud and the retention of rate-limiting identifiers.", "December 27, 2026 — Version 1.5 disclosed cookieless, GeoIP-disabled, DNT/GPC-honoring PostHog (EU) interaction measurement on the LEXA website (lexa-learn.com).", "October 7, 2026 — Version 1.4 added shared decks (publishing, sharing by link, reports, removal, and blocking authors) and their retention.", "September 6, 2026 — Version 1.3 corrected the description of analytics controls to match the implementation and clarified optional Cloud Backup and cloud-account deletion.", "August 22, 2026 — Version 1.2 added cloud backup, user-created card content, storage location, and deletion information.", "July 29, 2026 — Version 1.1 added product analytics, crash diagnostics, and retention information.", "June 8, 2026 — Version 1.0 created."],
     },
     {
       title: "19. Contact",
@@ -389,8 +415,8 @@ export function privacySections(locale: Locale) {
 export function termsIntro(locale: Locale) {
   if (locale === "ja") {
     return {
-      lastUpdated: "最終更新日：2026年10月7日",
-      version: "バージョン：1.2",
+      lastUpdated: "最終更新日：2026年12月28日",
+      version: "バージョン：1.3",
       body: [
         "本利用規約（以下「本規約」といいます）は、LEXA運営者（以下「運営者」といいます）が提供するiPhone向けアプリ「LEXA」（以下「本アプリ」といいます）の利用条件を定めるものです。",
         "ユーザーは、本アプリをダウンロード、インストール、起動、または利用することにより、本規約に同意したものとみなされます。本規約に同意しない場合、本アプリを利用することはできません。",
@@ -399,8 +425,8 @@ export function termsIntro(locale: Locale) {
   }
 
   return {
-    lastUpdated: "Last updated: October 7, 2026",
-    version: "Version: 1.2",
+    lastUpdated: "Last updated: December 28, 2026",
+    version: "Version: 1.3",
     body: [
       'These Terms of Use ("Terms") set out the conditions for using "LEXA" ("App"), an iPhone application provided by the operator of LEXA ("Operator", "we", "us", or "our").',
       "By downloading, installing, launching, accessing, or using the App, you agree to these Terms. If you do not agree to these Terms, you must not use the App.",
@@ -431,9 +457,9 @@ export function termsSections(locale: Locale) {
       {
         title: "第3条 アカウント",
         body: [
-          "本アプリは、通常の学習機能をアカウント登録なしで利用できます。ユーザーがSign in with Appleでクラウドバックアップに接続する場合、クラウドバックアップ用のアカウントが作成されます。",
-          "本アプリの主要データは原則として端末内に保存されます。クラウドバックアップを接続した場合、復元に必要な学習データ、設定、ユーザー作成デッキおよびカードが認証されたアカウントに紐づいてSupabaseに保存されます。",
-          "クラウドバックアップは任意であり、設定画面からサインアウトまたはクラウドアカウント削除を行えます。端末内だけに保存されたデータは、端末の変更、故障、初期化、アプリ削除等で失われる場合があります。",
+          "本アプリは、通常の学習機能をアカウント登録なしで利用できます。ユーザーがSign in with Appleでサインインすると、クラウドバックアップとデッキの共有に使うアカウントが作成され、クラウドバックアップがオンになります。",
+          "本アプリの主要データは原則として端末内に保存されます。クラウドバックアップがオンの場合、復元に必要な学習データ、設定、ユーザー作成デッキおよびカードが認証されたアカウントに紐づいてSupabaseに保存されます。",
+          "クラウドバックアップは任意であり、サインインしたまま設定画面からオフにできます。サインアウトとクラウドアカウントの削除も、設定画面から行えます。端末内だけに保存されたデータは、端末の変更、故障、初期化、アプリ削除等で失われる場合があります。",
         ],
       },
       {
@@ -459,7 +485,7 @@ export function termsSections(locale: Locale) {
           "ユーザーは、本アプリ内で単語カード、メモ、学習内容等を作成することができます。",
           "ユーザーが作成したコンテンツの内容については、ユーザー自身が責任を負います。",
           "ユーザーは、法令に違反する内容、第三者の権利を侵害する内容、差別・脅迫・嫌がらせ・暴力・違法行為を助長する内容、公序良俗に反する内容、本アプリの運営・保守・セキュリティに支障を及ぼす内容、その他運営者が不適切と判断する内容を作成、保存、利用してはなりません。",
-          "クラウドバックアップを接続している場合、ユーザー作成コンテンツのうち復元に必要なデータは、認証されたユーザーのクラウドアカウントに保存されます。クラウドバックアップを接続していない場合は原則として端末内に保存されます。問い合わせ時にユーザーがスクリーンショット、ログ、本文等を任意に送信した場合、問い合わせ対応に必要な範囲で確認する場合があります。",
+          "クラウドバックアップがオンの場合、ユーザー作成コンテンツのうち復元に必要なデータは、認証されたユーザーのクラウドアカウントに保存されます。クラウドバックアップがオフの場合は原則として端末内に保存されます。問い合わせ時にユーザーがスクリーンショット、ログ、本文等を任意に送信した場合、問い合わせ対応に必要な範囲で確認する場合があります。",
         ],
       },
       {
@@ -533,7 +559,7 @@ export function termsSections(locale: Locale) {
         body: [
           "本アプリのデータの取扱いについては、別途定めるプライバシーポリシーに従います。",
           "ユーザーは、端末の故障、紛失、初期化、アプリの削除、OSの不具合、iCloudバックアップの設定等により、本アプリ内のデータが失われる可能性があることを理解するものとします。",
-          "クラウドバックアップは任意の機能であり、接続後は復元に必要なデータを認証されたアカウントから復元できます。ただし、端末内だけに保存されたデータについて、運営者は端末の紛失、故障、初期化、アプリ削除等の後の復元を保証しません。",
+          "クラウドバックアップは任意の機能であり、オンにすると、復元に必要なデータを認証されたアカウントから復元できます。ただし、端末内だけに保存されたデータについて、運営者は端末の紛失、故障、初期化、アプリ削除等の後の復元を保証しません。",
         ],
       },
       {
@@ -601,9 +627,9 @@ export function termsSections(locale: Locale) {
     {
       title: "3. Account and Local Data",
       body: [
-        "The App can be used for its ordinary learning features without registering an account. If you connect Cloud Backup with Sign in with Apple, an account for Cloud Backup is created.",
-        "The App primarily stores core data on your device. When Cloud Backup is connected, learning data, settings, user-created decks, and user-created cards needed for restoration are stored in Supabase and associated with the authenticated account.",
-        "Cloud Backup is optional. You can sign out or delete the cloud account from the Cloud Backup settings. Data stored only on your device may be lost if your device is changed, damaged, reset, lost, or if the App is deleted.",
+        "The App can be used for its ordinary learning features without registering an account. If you sign in with Apple, an account used for Cloud Backup and for sharing decks is created, and Cloud Backup is turned on.",
+        "The App primarily stores core data on your device. When Cloud Backup is on, learning data, settings, user-created decks, and user-created cards needed for restoration are stored in Supabase and associated with the authenticated account.",
+        "Cloud Backup is optional. You can turn it off in Settings and stay signed in. You can also sign out or delete the cloud account in Settings. Data stored only on your device may be lost if your device is changed, damaged, reset, lost, or if the App is deleted.",
       ],
     },
     {
@@ -630,7 +656,7 @@ export function termsSections(locale: Locale) {
         "You may create learning cards, notes, vocabulary entries, and other learning content within the App.",
         "You are responsible for the content you create, store, or use in the App.",
         "You must not create, store, or use content that:\n- violates applicable law;\n- infringes copyright, trademark rights, privacy rights, publicity rights, reputation rights, or other rights of any third party;\n- contains discriminatory, threatening, harassing, violent, or abusive material;\n- encourages unlawful activity;\n- is obscene, harmful, or contrary to public order or morality;\n- interferes with the operation, maintenance, or security of the App;\n- or is otherwise reasonably considered inappropriate by us.",
-        "When Cloud Backup is connected, user-created content needed for restoration is stored with the authenticated user’s cloud account. Without Cloud Backup, user-created content is generally stored on your device. If you voluntarily send screenshots, logs, text, or other information to us for support, we may review it only as necessary to respond to your inquiry.",
+        "When Cloud Backup is on, user-created content needed for restoration is stored with the authenticated user’s cloud account. When Cloud Backup is off, user-created content is generally stored on your device. If you voluntarily send screenshots, logs, text, or other information to us for support, we may review it only as necessary to respond to your inquiry.",
       ],
     },
     {
@@ -702,7 +728,7 @@ export function termsSections(locale: Locale) {
       body: [
         "The handling of personal data and other user information is described in our separate Privacy Policy.",
         "You acknowledge that data stored on your device may be lost due to device failure, loss, reset, App deletion, operating system issues, iCloud backup settings, or similar events.",
-        "Cloud Backup is optional and can restore eligible data after you connect Sign in with Apple. Data kept only on your device is not guaranteed to be recoverable after device loss, reset, or App deletion.",
+        "Cloud Backup is optional. When it is on, eligible data can be restored after you sign in with the same account. Data kept only on your device is not guaranteed to be recoverable after device loss, reset, or App deletion.",
         "For users in the EU/EEA, personal data will be handled in accordance with applicable data protection laws, including the General Data Protection Regulation where applicable. Details are provided in the Privacy Policy.",
       ],
     },
