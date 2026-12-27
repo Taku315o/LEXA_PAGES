@@ -164,6 +164,50 @@ test("sitemap excludes legacy /learn URLs, has zero duplicates, and includes new
   assert.ok(existsSync(new URL("../../out/en/try/index.html", import.meta.url)));
 });
 
+test("Wave 1A quality: sensitive auto-phrases removed, senses aligned, comedy hub curated", async () => {
+  const bySlug = new Map(WEB_CORPUS_EN_JA.phrases.map((p) => [p.slug, p]));
+  assert.ok(!bySlug.has("have-sex"), "have-sex must not be published");
+  assert.ok(!bySlug.has("damn-it"), "damn-it must not be published");
+  assert.ok(bySlug.has("fair-enough"), "fair-enough should be included");
+  assert.ok(bySlug.has("lock-in"), "lock-in should be included");
+
+  const comeOn = bySlug.get("come-on");
+  assert.ok(comeOn);
+  assert.equal(comeOn.primarySenseId, "en.x.come_on.1");
+  assert.ok(comeOn.clips.length >= 1);
+  assert.ok(comeOn.clips.every((c) => c.senseId === "en.x.come_on.1"));
+  assert.ok((comeOn.senses?.length ?? 0) >= 3);
+
+  const comeOnRes = await call(onPhrasesGet, "/phrases/en-ja/come-on", ["en-ja", "come-on"]);
+  const comeOnHtml = await comeOnRes.text();
+  assert.ok(comeOnHtml.includes("id=\"senses\""));
+  assert.ok(comeOnHtml.includes("en.x.come_on.6"));
+
+  const iMean = bySlug.get("i-mean");
+  assert.ok(iMean);
+  assert.equal(iMean.senses?.length, 6);
+  assert.ok(iMean.senses!.every((s) => s.clips.length >= 1));
+
+  const comedyTopic = WEB_CORPUS_EN_JA.topics.find((t) => t.slug === "comedy");
+  assert.ok(comedyTopic);
+  assert.equal(comedyTopic.topicKind, "pragmatic");
+  for (const banned of ["on-time", "work-with", "write-down", "nice-to-meet-you", "have-sex"]) {
+    assert.ok(!comedyTopic.phraseSlugs.includes(banned), `comedy hub must not include ${banned}`);
+  }
+  assert.ok(WEB_CORPUS_EN_JA.topics.some((t) => t.slug === "agreement-nuance" && t.topicKind === "pragmatic"));
+  assert.ok(WEB_CORPUS_EN_JA.topics.some((t) => t.slug === "tone-reactions" && t.topicKind === "pragmatic"));
+
+  const fairEnough = bySlug.get("fair-enough");
+  assert.ok(fairEnough?.senses?.some((s) => s.craftedExample && s.clips.length === 0));
+  const feRes = await call(onPhrasesGet, "/phrases/en-ja/fair-enough", ["en-ja", "fair-enough"]);
+  assert.ok((await feRes.text()).includes("オリジナル会話例"));
+
+  const getUp = bySlug.get("get-up");
+  assert.ok(getUp);
+  assert.equal(getUp.primarySenseId, "en.x.get_up.1");
+  assert.ok(getUp.clips.every((c) => c.senseId === "en.x.get_up.1"));
+});
+
 test("lexa-player hides and clears the full-scene link when switching to a clip without sceneSlug", () => {
   const source = readFileSync(new URL("../../public/lexa-player.js", import.meta.url), "utf8");
 
