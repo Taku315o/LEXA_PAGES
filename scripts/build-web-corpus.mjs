@@ -1,3 +1,4 @@
+import { BLOCKED_PHRASE_EMBEDS } from "./phrase-embed-exclusions.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -395,7 +396,7 @@ function chooseDiverseSamples(candidates, limit, sceneSlugMap, options = {}) {
   const preferredIds = options.preferredClipIds || [];
   const preferredIndex = new Map(preferredIds.map((id, i) => [id, i]));
   const lineIncludes = options.lineIncludes ? String(options.lineIncludes).toLowerCase() : "";
-  const sorted = candidates.slice().sort((a, b) => {
+  const sorted = candidates.filter(c => !options.preview || !BLOCKED_PHRASE_EMBEDS.has(c.clip.videoId)).sort((a, b) => {
     if (lineIncludes) {
       const aMatch = String(a.line.text || "").toLowerCase().includes(lineIncludes) ? 1 : 0;
       const bMatch = String(b.line.text || "").toLowerCase().includes(lineIncludes) ? 1 : 0;
@@ -404,6 +405,13 @@ function chooseDiverseSamples(candidates, limit, sceneSlugMap, options = {}) {
     const aPref = preferredIndex.has(a.clip.id) ? preferredIndex.get(a.clip.id) : 999;
     const bPref = preferredIndex.has(b.clip.id) ? preferredIndex.get(b.clip.id) : 999;
     if (aPref !== bPref) return aPref - bPref;
+    // Prefer short initial seeks for previews when equivalent examples exist.
+    // This is a ranking hint, not a YouTube limit or a filter on the catalog.
+    if (options.preview) {
+      const early = (line) => Number(line.e <= 45);
+      const diff = early(b.line) - early(a.line);
+      if (diff) return diff;
+    }
     const aHasScene = sceneSlugMap?.has(a.clip.id) ? 1 : 0;
     const bHasScene = sceneSlugMap?.has(b.clip.id) ? 1 : 0;
     if (bHasScene !== aHasScene) return bHasScene - aHasScene;
@@ -879,7 +887,9 @@ export function buildWebCorpus({
   for (const l of legacyPhrasesAndVideos) {
     const cleanTerm = l.title.replace(/\s*の意味と使い方｜動画で聞く$/, "").trim();
     const norm = normalizeForm(cleanTerm);
-    const bucket = occurrencesByForm.get(norm);
+    // The registry indexes the bare form, including "do the laundry".
+    const bucket = occurrencesByForm.get(norm) ??
+      (l.slug === "do-laundry" ? occurrencesByForm.get("do laundry") : undefined);
     const curated = CURATED_SENSE_PROFILES[l.slug];
 
     let primarySenseId;
@@ -906,12 +916,12 @@ export function buildWebCorpus({
 
     let clipsForPhrase = primaryOccs.length
       ? chooseDiverseSamples(primaryOccs, maxClipsPerPhrase, sceneSlugMap, {
-          preferredClipIds: curated?.preferredHeroClipIds || [],
+          preferredClipIds: curated?.preferredHeroClipIds || [], preview: true,
           senseId: primarySenseId,
         })
       : [];
 
-    if (l.video && Number.isFinite(l.start) && Number.isFinite(l.end)) {
+    if (l.video && !BLOCKED_PHRASE_EMBEDS.has(l.video) && Number.isFinite(l.start) && Number.isFinite(l.end)) {
       const legacySample = {
         clipId: `legacy-${l.slug}`,
         videoId: l.video,
@@ -936,6 +946,18 @@ export function buildWebCorpus({
       clipsForPhrase = [legacySample, ...deduped].slice(0, maxClipsPerPhrase);
     }
 
+    // Both original TV excerpts prohibit embedding. Use the work-shift
+    // example in Bob's public lesson, with its own caption and time bounds.
+    if (l.slug === "cover-for" && !clipsForPhrase.length && !BLOCKED_PHRASE_EMBEDS.has("W5h9WivC9vk")) {
+      clipsForPhrase.push({
+        clipId: "legacy-cover-for-work", videoId: "W5h9WivC9vk",
+        clipStart: 33.7, clipEnd: 38.7, lineStart: 33.7, lineEnd: 38.7,
+        en: 'My boss will come and say, "Hey, can you cover for Joe today because he’s out sick?"',
+        ja: "上司が来て「ジョーが病欠だから、今日代わってくれる？」って言うんです。",
+        channel: "Bob the Canadian", sourceTitle: "Learn the English Phrases TO COVER FOR and COVER TO COVER",
+        orientation: "landscape", genres: ["work_career"], level: 2, tokens: [],
+      });
+    }
     const deckId = l.deck || DECK_OVERRIDES.get(l.slug) || GROUP_TO_DECK[l.group] || OFFICIAL_DECKS.everyday;
     const genreSet = new Set([GROUP_TO_GENRE[l.group] || "daily_life"]);
     for (const c of clipsForPhrase) {
@@ -1003,9 +1025,19 @@ export function buildWebCorpus({
     }
 
     const sampleClips = chooseDiverseSamples(primaryOccs, maxClipsPerPhrase, sceneSlugMap, {
-      preferredClipIds: curated?.preferredHeroClipIds || [],
+      preferredClipIds: curated?.preferredHeroClipIds || [], preview: true,
       senseId: primarySenseId,
     });
+    // The approved line is untagged in the expression index. Both tagged
+    // TV examples return error 150. Keep publication stops authoritative.
+    if (!sampleClips.length && item.slug === "put-down") {
+      const clip = validClips.find(c => c.id === "en-ZU07D4LMEYM-05");
+      const line = clip?.lines.find(l => l.id === "l747" && /put it down/i.test(l.text));
+      if (line && !BLOCKED_PHRASE_EMBEDS.has(clip.videoId)) {
+        const sample = makeSampleFromLine(clip, line, sceneSlugMap, { senseId: primarySenseId });
+        if (sample) sampleClips.push(sample);
+      }
+    }
     if (sampleClips.length === 0) continue;
     const primarySenseBucket = primarySenseId ? occurrencesBySense.get(primarySenseId) : null;
     const meaningGloss = primarySenseBucket?.gloss || item.gloss;

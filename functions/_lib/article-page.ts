@@ -1,3 +1,4 @@
+import { studyText } from "./study-terms.ts";
 import { LAB_ARTICLES_EN_JA } from "./articles-data.ts";
 import {
   LAB_ARTICLE_TYPE_LABELS,
@@ -10,7 +11,6 @@ import { WEB_CORPUS_EN_JA } from "./corpus-generated.ts";
 import type { PhraseClipSample, PhraseEntry } from "./corpus-types.ts";
 import { canonicalDeckPath } from "./featured-decks.ts";
 import { escapeHtml as h, renderPageShell, safeJsonLd } from "./html.ts";
-import { renderUsageChips } from "./phrase-page.ts";
 import {
   APP_STORE_URL,
   appStoreCampaignUrl,
@@ -100,18 +100,19 @@ function renderArticleHandoff(article: LabArticle, providerToken?: string): stri
   const catMeta = LAB_CATEGORY_META[article.category];
   const storeUrl = appStoreCampaignUrl(catMeta.campaignToken, APP_STORE_URL, providerToken);
   const deckPath = canonicalDeckPath(article.deckId);
-  return `<aside class="lexa-handoff">
-    <img width="96" height="96" src="/learn-store.svg" alt="iPhone版LEXAのApp Store QRコード">
-    <div class="lexa-handoff-copy">
-      <strong>読んだだけで終わらせず、iPhoneのLEXAで身体に染み込ませる。</strong>
-      <p>この記事の関連表現は、公式単語帳とSNSを開く前の5問クイズ（FSRS）で復習できます。登録不要・無料で開始できます。</p>
-    </div>
-    <div class="lexa-handoff-actions">
-      <a class="btn btn-primary" href="${h(storeUrl)}">App Storeで入手（無料）</a>
-      <a class="btn btn-secondary" style="background:rgba(255,255,255,0.12);color:#fff;" data-deck-link href="${h(deckPath)}">関連する公式単語帳を見る</a>
-      <a class="btn btn-secondary" style="background:rgba(255,255,255,0.08);color:#fff;" data-deck-link href="lexa://d/${h(article.deckId)}">アプリで単語帳を開く</a>
-    </div>
+  return `<aside class="journal-app">
+    <img src="/learn-store.svg" width="111" height="111" alt="iPhoneで読み取ってLEXAをApp Storeで開く">
+    <strong>いつものスクロールを、英語学習に。</strong>
+    <p>SNSを見るような感覚で、ネイティブが実際に使う英語を学ぼう。</p>
+    <a href="${h(storeUrl)}">App StoreでLEXAを見る ↗</a>
+    <a data-deck-link href="${h(deckPath)}">関連する単語帳を見る</a>
   </aside>`;
+}
+
+function renderDialogue(lines: { en: string; ja: string; speaker?: string }[], slug?: string): string {
+  return `<div class="lab-dialogue">${lines.map((line, i) =>
+    `<div class="lab-bubble" aria-label="${h(line.speaker || (i % 2 ? "話者B" : "話者A"))}">${line.speaker ? `<small>${h(line.speaker)}</small>` : ""}<b lang="en">${studyText(line.en, slug)}</b><span>${h(line.ja)}</span></div>`
+  ).join("")}</div>`;
 }
 
 function renderArticleBlock(
@@ -134,6 +135,16 @@ function renderArticleBlock(
         ${calloutHtml}
       </section>`;
     }
+
+    case "dialogues":
+      return `<section class="lexa-panel" id="${h(sectionId)}">
+        <h2>${h(block.heading)}</h2>
+        ${block.scenes.map(scene => `<div class="lab-scene">
+          ${scene.setting ? `<h3>${h(scene.setting)}</h3>` : ""}
+          ${renderDialogue(scene.lines)}
+          ${scene.note ? `<p>${h(scene.note)}</p>` : ""}
+        </div>`).join("")}
+      </section>`;
 
     case "grammar_contrast": {
       return `<section class="lexa-panel" id="${h(sectionId)}">
@@ -169,7 +180,7 @@ function renderArticleBlock(
       return `<section class="lexa-panel" id="${h(sectionId)}">
         <h2>${h(block.heading)}</h2>
         <div class="lab-prompt-box">
-          <span class="lexa-crafted-badge">共通の前提シチュエーション（${h(block.promptContext.speaker)}）</span>
+          <span class="lexa-crafted-badge">オリジナル会話例（${h(block.promptContext.speaker)}）</span>
           <p class="lexa-example-en" lang="en">${h(block.promptContext.en)}</p>
           <p style="margin:4px 0 0;font-size:13.5px;color:var(--text-muted);">${h(block.promptContext.ja)}</p>
         </div>
@@ -186,6 +197,7 @@ function renderArticleBlock(
                 : item.craftedDialogue
                   ? `<div class="lexa-crafted-box">
                       <span class="lexa-crafted-badge">オリジナル会話例</span>
+                      ${item.craftedDialogue.setupJa ? `<p>${h(item.craftedDialogue.setupJa)}</p>` : ""}
                       <p class="lexa-example-en" lang="en">${h(item.craftedDialogue.lineEn)}</p>
                       <p>${h(item.craftedDialogue.lineJa)}</p>
                     </div>`
@@ -208,7 +220,6 @@ function renderArticleBlock(
                 </div>
                 <p class="lab-compare-reply"><span lang="en"><strong>${h(item.replyEn)}</strong></span><br><span>${h(item.replyJa)}</span></p>
                 <p class="lexa-sense-note">${h(item.note)}</p>
-                ${renderUsageChips(item.usage)}
                 ${mediaHtml}
               </div>`;
             })
@@ -218,11 +229,27 @@ function renderArticleBlock(
     }
 
     case "pattern_showcase": {
+      const offset = article.blocks.slice(0, blockIdx).reduce((n, previous) =>
+        n + (previous.kind === "pattern_showcase" ? previous.items.length : 0), 0);
       return `<section class="lexa-panel" id="${h(sectionId)}">
         <h2>${h(block.heading)}</h2>
+        ${block.intro ? `<p class="lab-prose-p">${studyText(block.intro, article.slug)}</p>` : ""}
         <div class="lab-pattern-list">
           ${block.items
             .map((item, idx) => {
+              if (!item.clip && item.craftedDialogue && !item.craftedDialogue.setupEn &&
+                  item.patternTitle === item.craftedDialogue.lineJa && item.term === item.craftedDialogue.lineEn) {
+                return `<article class="lab-pattern-card" id="${h(item.id)}">
+                  <div class="lab-compare-head">
+                    <h3 class="lexa-sense-gloss" lang="en">${h(item.term)}</h3>
+                    ${renderSaveButton(item.term, item.patternTitle, article.deckId, {
+                      en: item.term, ja: item.patternTitle, slug: item.phraseSlug, short: true,
+                    })}
+                  </div>
+                  <p>${h(item.patternTitle)}</p>
+                  <p class="lexa-sense-note">${h(item.note)}</p>
+                </article>`;
+              }
               const mediaHtml = item.clip
                 ? renderInlineVideoPlayer(`art-${article.slug}-pat-${idx}`, [item.clip], {
                     targetTerm: item.term,
@@ -231,20 +258,35 @@ function renderArticleBlock(
                     senseId: item.senseId,
                   })
                 : item.craftedDialogue
-                  ? `<div class="lexa-crafted-box">
-                      <span class="lexa-crafted-badge">オリジナル会話例（実動画なし）</span>
-                      ${item.craftedDialogue.setupEn ? `<p style="margin:6px 0 2px;font-size:13.5px;color:var(--text-muted);" lang="en">${h(item.craftedDialogue.setupEn)}</p>` : ""}
-                      <p class="lexa-example-en" lang="en">${h(item.craftedDialogue.lineEn)}</p>
-                      <p>${h(item.craftedDialogue.lineJa)}</p>
-                    </div>`
+                  ? renderDialogue([
+                      ...(item.craftedDialogue.setupEn ? [{
+                        en: item.craftedDialogue.setupEn,
+                        ja: item.craftedDialogue.setupJa || "",
+                      }] : []),
+                      { en: item.craftedDialogue.lineEn, ja: item.craftedDialogue.lineJa },
+                    ])
                   : "";
+              if (item.story) {
+                const { turns, intro, alternate } = item.story;
+                const saved = turns.find(line => line.en === item.term)!;
+                return `<section class="journal-scene" id="${h(item.id)}">
+                  <h3><span>${String(offset + idx + 1).padStart(2, "0")}</span>${h(item.patternTitle)}</h3>
+                  ${intro ? `<p class="lab-prose-p">${h(intro)}</p>` : ""}
+                  ${renderDialogue(turns, article.slug)}
+                  ${item.note.split("\n").filter(Boolean).map(note => `<p class="lab-prose-p">${studyText(note, article.slug)}</p>`).join("")}
+                  ${alternate ? renderDialogue([alternate]) : ""}
+                  ${mediaHtml}
+                  ${renderSaveButton(item.term, saved.ja, article.deckId, {
+                    en: saved.en, ja: saved.ja, short: true,
+                  })}
+                </section>`;
+              }
               const termLink = item.phraseSlug
                 ? `<a class="lab-term-link" href="/phrases/en-ja/${h(item.phraseSlug)}" lang="en">${h(item.term)} の動画辞書 →</a>`
                 : "";
               return `<article class="lab-pattern-card" id="${h(item.id)}">
                 <div class="lab-compare-head">
                   <div>
-                    <span class="lexa-sense-role">${h(item.mechanism)}</span>
                     <h3 class="lexa-sense-gloss">${h(item.patternTitle)}</h3>
                   </div>
                   ${renderSaveButton(item.term, item.patternTitle, article.deckId, {
@@ -254,10 +296,9 @@ function renderArticleBlock(
                     short: true,
                   })}
                 </div>
+                ${mediaHtml}
                 <p class="lexa-sense-note">${h(item.note)}</p>
                 ${termLink ? `<p style="margin:8px 0 0;font-size:13px;font-weight:700;">${termLink}</p>` : ""}
-                ${renderUsageChips(item.usage)}
-                ${mediaHtml}
               </article>`;
             })
             .join("")}
@@ -267,7 +308,7 @@ function renderArticleBlock(
 
     case "corpus_methodology": {
       return `<section class="lexa-panel lab-methodology" id="${h(sectionId)}">
-        <div class="lexa-kicker">調査方法と対象コーパス（検証済み）</div>
+        <div class="lexa-kicker">調査方法</div>
         <h2>${h(block.corpusName)}</h2>
         <div class="lab-stat-grid">
           <div class="lab-stat"><strong>${block.totalClips.toLocaleString("en-US")}</strong><span>対象動画クリップ</span></div>
@@ -307,7 +348,6 @@ function renderArticleBlock(
       return `<section class="lexa-panel" id="${h(sectionId)}">
         ${block.heading ? `<h2>${h(block.heading)}</h2>` : ""}
         <p style="font-size:14px;color:var(--text-muted);margin:6px 0 0;">${h(block.caption)}</p>
-        ${renderUsageChips(block.usage)}
         ${renderInlineVideoPlayer(`art-${article.slug}-spot-${blockIdx}`, block.clips, {
           targetTerm: block.targetTerm,
           deckId: article.deckId,
@@ -324,16 +364,25 @@ function renderArticleBlock(
         questions: block.questions,
       });
       return `<section class="lexa-panel lab-quiz-panel" id="${h(sectionId)}" data-lexa-quiz="${h(block.quizId)}">
-        <div class="lexa-kicker">インタラクティブ診断 · ${block.questions.length}問</div>
+        <div class="lexa-kicker">使い方クイズ · ${block.questions.length}問</div>
         <h2>${h(block.heading)}</h2>
         <p style="font-size:14px;color:var(--text-muted);margin:6px 0 14px;">${h(block.description)}</p>
         <div class="lab-quiz-stage" aria-live="polite">
-          <noscript><p>診断を利用するにはJavaScriptを有効にしてください。</p></noscript>
+          <noscript><p>クイズを利用するにはJavaScriptを有効にしてください。</p></noscript>
         </div>
         <script type="application/json" class="lexa-quiz-json">${quizJson}</script>
       </section>`;
     }
   }
+}
+
+function featurePhoto(article: LabArticle): string {
+  const sandwich = article.slug === "english-humor-patterns";
+  if (!sandwich && article.slug !== "because-noun") return "";
+  return `<figure class="issue-photo">
+    <img src="/assets/${sandwich ? "sandwich-counter" : "third-coffee"}.webp" alt="${sandwich ? "サンドイッチ店でメニューとスマホを真剣に見比べる友達を二人が見守っている" : "空の紙カップが二つ並ぶ机で、三杯目のコーヒーを手に取る"}" width="1536" height="1024" fetchpriority="high">
+    <figcaption>AI生成イメージ</figcaption>
+  </figure>`;
 }
 
 export function renderArticlesHubPage(
@@ -348,75 +397,42 @@ export function renderArticlesHubPage(
     LabCategory,
     (typeof LAB_CATEGORY_META)[LabCategory],
   ][];
-  const activeCategories = categories.filter(([cat]) => articles.some((a) => a.category === cat));
+  const activeCategories = categories.filter(([cat]) => articles.some((a) => a.category === cat))
+    .sort(([a], [b]) => articles.findIndex(x => x.category === a) - articles.findIndex(x => x.category === b));
 
+  // Keep each topic together so a fragment link lands at the start of its group.
+  const ordered = activeCategories.flatMap(([cat]) => articles.filter(a => a.category === cat));
   const bodyHtml = `<div class="container" data-lexa-page="articles-hub" data-lexa-ct="seo_lab_hub">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="/phrases/en-ja">英語フレーズ辞書</a>
-      <span aria-hidden="true">/</span>
-      <span>LEXA English Lab</span>
-    </nav>
-
-    <header class="lexa-hero-card lab-hub-hero">
-      <div class="lexa-kicker">LEXA ENGLISH LAB · 教科書の外にある英語</div>
-      <h1 class="lexa-h1">生きた英語を、構造と動画で解き明かす。</h1>
-      <p class="lexa-summary">単なる単語の訳やスラング一覧ではなく、英語圏のユーモア・省略構文・声色の皮肉・独自動画コーパス分析を体系化し、その場で動画ループ再生＆復習できる研究メディアです。</p>
-      <div class="lexa-chip-row" style="margin-top:16px;">
-        <a class="btn btn-primary" href="/phrases/en-ja">英語フレーズ辞書（${WEB_CORPUS_EN_JA.phrases.length}表現）</a>
-        <a class="btn btn-secondary" href="/scenes/en-ja">動画シーン集</a>
-        <a class="btn btn-secondary" href="/phrases/en-ja/quiz">15問診断</a>
-      </div>
+    <header class="issue-heading">
+      <h1>LEXA リアル英語</h1>
+      <nav aria-label="話題別の目次">
+        ${activeCategories.map(([cat, meta]) =>
+          `<a href="#cat-${h(cat)}">${h(meta.ja)}</a>`
+        ).join("")}
+      </nav>
     </header>
-
-    ${
-      activeCategories.length > 0
-        ? `<section class="lexa-panel">
-            <h2>カテゴリーから読む</h2>
-            <div class="lexa-chip-row">
-              ${activeCategories
-                .map(
-                  ([cat, meta]) =>
-                    `<a class="lexa-chip-link" href="#cat-${h(cat)}">${h(meta.ja)} <span style="color:var(--text-soft);font-weight:600;">${h(meta.en)}</span></a>`,
-                )
-                .join("")}
-            </div>
-          </section>`
-        : ""
-    }
-
-    <section style="margin-top:26px;">
-      <h2 style="font-size:21px;font-weight:800;margin:0 0 14px;">特集記事一覧（${articles.length}本）</h2>
-      ${
-        articles.length > 0
-          ? `<div class="lab-card-grid">
-              ${(() => {
-                const seenCatIds = new Set<string>();
-                return articles
-                  .map((a) => {
-                    const cat = LAB_CATEGORY_META[a.category];
-                    const idAttr = seenCatIds.has(a.category)
-                      ? ""
-                      : (seenCatIds.add(a.category), ` id="cat-${h(a.category)}"`);
-                    return `<a class="lab-article-card"${idAttr} href="/phrases/en-ja/articles/${h(a.slug)}">
-                    <div class="lab-card-meta">
-                      <span class="lexa-topic-kind-badge">${h(cat.ja)}</span>
-                      <span>${h(LAB_ARTICLE_TYPE_LABELS[a.articleType])} · ${a.readingMinutes}分</span>
-                    </div>
-                    <h3>${h(a.title)}</h3>
-                    <p>${h(a.description)}</p>
-                    <small>${h(a.updatedAt)} · ${a.relatedPhraseSlugs.length}語連携</small>
-                  </a>`;
-                  })
-                  .join("");
-              })()}
-            </div>`
-          : `<div class="lexa-panel"><p>特集記事を準備中です。まずは<a href="/phrases/en-ja">英語フレーズ辞書</a>をご覧ください。</p></div>`
-      }
-    </section>
+    ${articles.length ? ordered.map((a) => {
+      const photo = featurePhoto(a);
+      const anchor = articles.find(other => other.category === a.category) === a
+        ? ` id="cat-${h(a.category)}"` : "";
+      return `<a class="issue-story${photo ? " issue-feature" : ""}"${anchor} href="/phrases/en-ja/articles/${h(a.slug)}">
+        ${photo || `<span class="issue-quote" lang="en">${h(a.eyebrow)}</span>`}
+        <div>
+          <small>${h(LAB_ARTICLE_TYPE_LABELS[a.articleType])}　/　${a.readingMinutes}分</small>
+          <h2>${h(a.title)}</h2>
+          <p>${h(a.description)}</p>
+        </div>
+      </a>`;
+    }).join("") : '<p>特集記事を準備中です。</p>'}
+    <nav class="issue-more" aria-label="ほかの教材">
+      <a href="/phrases/en-ja">英語フレーズ辞書</a>
+      <a href="/scenes/en-ja">動画シーン集</a>
+      <a href="/phrases/en-ja/quiz">15問診断</a>
+    </nav>
 
     <section class="lexa-panel" style="margin-top:28px;">
       <h2>編集方針とデータ検証</h2>
-      <p style="font-size:14px;color:var(--text-muted);margin:6px 0 0;">すべての記事は、①確認済み動画クリップ（Sense ID一致）とオリジナル会話例を明確に区別し、②日常会話とネットスラングを6軸メタデータで分け、③独自のコーパス分析では対象件数・抽出方法・データの限界を開示しています。</p>
+      <p style="font-size:14px;color:var(--text-muted);margin:6px 0 0;">動画を集計した記事では、対象と数え方も紹介します。</p>
     </section>
 
     ${renderHandoffFallback(providerToken)}
@@ -424,9 +440,9 @@ export function renderArticlesHubPage(
 
   return renderPageShell({
     uiLocale: "ja",
-    title: "LEXA English Lab｜教科書の外にある英語を構造と動画で解説",
+    title: "LEXA リアル英語｜英語の冗談・相づち・言い回し",
     description:
-      "英語圏のユーモア、省略構文、声色の皮肉、独自動画コーパス分析を実動画ループと診断クイズで学べるLEXAの特集メディア。",
+      "英語で冗談を言うには？ 相づちや皮肉のニュアンスを会話例と動画で聞き比べます。",
     canonicalUrl,
     robots: "index, follow",
     jsonLd: [
@@ -436,13 +452,13 @@ export function renderArticlesHubPage(
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "LEXA", item: `${origin}/ja/` },
           { "@type": "ListItem", position: 2, name: "英語フレーズ辞書", item: `${origin}/phrases/en-ja` },
-          { "@type": "ListItem", position: 3, name: "LEXA English Lab", item: canonicalUrl },
+          { "@type": "ListItem", position: 3, name: "LEXA リアル英語", item: canonicalUrl },
         ],
       },
       {
         "@context": "https://schema.org",
         "@type": "CollectionPage",
-        name: "LEXA English Lab",
+        name: "LEXA リアル英語",
         description: "教科書の外にあるリアルな英語を構造と動画で解き明かす特集メディア。",
         url: canonicalUrl,
         inLanguage: "ja",
@@ -452,7 +468,7 @@ export function renderArticlesHubPage(
             {
               "@context": "https://schema.org",
               "@type": "ItemList",
-              itemListElement: articles.map((a, i) => ({
+              itemListElement: ordered.map((a, i) => ({
                 "@type": "ListItem",
                 position: i + 1,
                 name: a.title,
@@ -473,14 +489,43 @@ function renderHandoffFallback(providerToken?: string): string {
   return `<aside class="lexa-handoff">
     <img width="96" height="96" src="/learn-store.svg" alt="iPhone版LEXAのApp Store QRコード">
     <div class="lexa-handoff-copy">
-      <strong>見つけた表現を、忘れる前にSNSロック解除クイズへ。</strong>
-      <p>iPhone版LEXAなら、動画で出会った英語を忘却曲線（FSRS）で自動スケジュール。登録不要・無料で始められます。</p>
+      <strong>いつものスクロールを、英語学習に。</strong>
+      <p>SNSを見るような感覚で、ネイティブが実際に使う英語を学ぼう。</p>
     </div>
     <div class="lexa-handoff-actions">
       <a class="btn btn-primary" href="${h(storeUrl)}">App Storeで入手（無料）</a>
       <a class="btn btn-secondary" style="background:rgba(255,255,255,0.12);color:#fff;" data-deck-link href="/decks/en-ja/everyday-english-phrases">公式の日常英語デッキを見る</a>
     </div>
   </aside>`;
+}
+
+function renderExpressionGuide(article: LabArticle): string {
+  const guide = article.expressionGuide;
+  if (!guide) return "";
+  const examples = article.blocks.flatMap(block =>
+    block.kind === "pattern_showcase" ? block.items : []);
+  type Row = { scene: string; en: string; ja: string; id?: string };
+  const dialogueRows = examples.map((item, i) => {
+    const turn = item.story?.turns.find(line => line.en === item.term);
+    const scene = guide.scenes[i];
+    if (!turn || !scene) throw new Error(`Missing expression for ${article.slug}#${item.id}`);
+    return { scene, id: item.id, en: turn.en, ja: turn.ja };
+  });
+  const table = (caption: string, rows: Row[]) => `
+    <table class="expression-table">
+      <caption>${h(caption)}</caption>
+      <thead><tr><th scope="col">使う場面</th><th scope="col">英語と日本語訳</th></tr></thead>
+      <tbody>${rows.map(({ scene, en, ja, id }) => `<tr>
+        <th scope="row">${id ? `<a href="#${h(id)}">${h(scene)} ↗</a>` : h(scene)}</th>
+        <td><strong lang="en">${studyText(en, article.slug)}</strong>${h(ja)}</td>
+      </tr>`).join("")}</tbody>
+    </table>`;
+  return `<section class="lexa-panel expression-guide" id="expressions">
+    <h2>場面別フレーズ一覧</h2>
+    ${table("会話に出てきた表現", dialogueRows)}
+    ${table("ほかにも使える表現", guide.alternatives.map(([scene, en, ja]) => ({ scene, en, ja })))}
+    ${guide.note ? `<p class="lab-prose-p">${h(guide.note)}</p>` : ""}
+  </section>`;
 }
 
 export function renderArticleDetailPage(
@@ -502,6 +547,8 @@ export function renderArticleDetailPage(
     })
     .filter((x): x is { id: string; label: string } => Boolean(x));
 
+  if (article.expressionGuide) tocItems.push({ id: "expressions", label: "場面別フレーズ一覧" });
+
   const relatedPhrases = article.relatedPhraseSlugs
     .map((s) => PHRASE_MAP.get(s))
     .filter((x): x is PhraseEntry => Boolean(x));
@@ -520,46 +567,49 @@ export function renderArticleDetailPage(
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="/phrases/en-ja">英語フレーズ辞書</a>
         <span aria-hidden="true">/</span>
-        <a href="/phrases/en-ja/articles">LEXA English Lab</a>
+        <a href="/phrases/en-ja/articles">LEXA リアル英語</a>
         <span aria-hidden="true">/</span>
-        <span>${h(catMeta.ja)}</span>
+        <span>${h(article.eyebrow)}</span>
       </nav>
 
       <header class="lexa-hero-card">
         <div class="lexa-kicker">
-          <span class="lexa-topic-kind-badge">${h(catMeta.ja)}</span>
-          · ${h(LAB_ARTICLE_TYPE_LABELS[article.articleType])} · 読了目安 ${article.readingMinutes}分
+          <span class="lexa-topic-kind-badge">${h(LAB_ARTICLE_TYPE_LABELS[article.articleType])}</span>
+          · 読了目安 ${article.readingMinutes}分
         </div>
-        <p class="lab-eyebrow">${h(article.eyebrow)}</p>
+
         <h1 class="lexa-h1 lab-h1">${h(article.title)}</h1>
         <div class="lab-byline">
-          <span>執筆・編集: ${h(article.author.name)}（${h(article.author.role)}）</span>
+          <span>${h(article.author.name)}${article.author.role ? `（${h(article.author.role)}）` : ""}</span>
           <span>公開: ${h(article.publishedAt)} / 更新: ${h(article.updatedAt)}</span>
         </div>
       </header>
 
+      ${featurePhoto(article)}
       <section class="lab-lead-answer" aria-label="この記事の結論">
-        <strong>要点</strong>
-        <p>${h(article.leadAnswer)}</p>
+        ${article.opening?.length ? renderDialogue(article.opening) : article.articleType === "corpus_research" ? "<strong>調査結果</strong>" : ""}
+        <p>${studyText(article.leadAnswer, article.slug)}</p>
       </section>
 
       ${
         tocItems.length >= 2
-          ? `<nav class="lexa-panel lab-toc" aria-label="目次">
-              <strong>この記事の目次</strong>
+          ? `<details class="lab-toc">
+              <summary>目次</summary>
               <ol>
                 ${tocItems.map((t) => `<li><a href="#${h(t.id)}">${h(t.label)}</a></li>`).join("")}
               </ol>
-            </nav>`
+            </details>`
           : ""
       }
 
       ${article.blocks.map((b, i) => renderArticleBlock(b, i, article)).join("")}
 
-      ${renderArticleHandoff(article, providerToken)}
+      ${renderExpressionGuide(article)}
+      ${article.closing ? `<p class="lab-prose-p">${studyText(article.closing, article.slug)}</p>` : ""}
 
       <section class="lexa-panel lab-sources">
-        <h2>出典・参考文献・編集方針</h2>
+        <h2>出典・参考文献</h2>
+        ${article.sourceCredit ? `<small>${h(article.sourceCredit)}</small>` : ""}
         <ul>
           ${article.sources
             .map(
@@ -568,7 +618,6 @@ export function renderArticleDetailPage(
             )
             .join("")}
         </ul>
-        <p style="margin:10px 0 0;font-size:12.5px;color:var(--text-soft);">※「実動画」バッジが付いた例文はLEXAの承認済み英語動画コーパスからSense ID一致で抽出した実際の発話です。「オリジナル例文」は解説用に作成した会話例であり、実動画とは明確に区別して掲載しています。</p>
       </section>
 
       ${
@@ -611,14 +660,12 @@ export function renderArticleDetailPage(
       ${
         relatedArticles.length
           ? `<section style="margin-top:32px;">
-              <h2 style="font-size:20px;font-weight:800;margin:0 0 12px;">LEXA English Lab の関連記事</h2>
+              <h2 style="font-size:20px;font-weight:800;margin:0 0 12px;">LEXA リアル英語 の関連記事</h2>
               <div class="lab-card-grid">
                 ${relatedArticles
                   .map((ra) => {
-                    const rCat = LAB_CATEGORY_META[ra.category];
                     return `<a class="lab-article-card" href="/phrases/en-ja/articles/${h(ra.slug)}">
                       <div class="lab-card-meta">
-                        <span class="lexa-topic-kind-badge">${h(rCat.ja)}</span>
                         <span>${h(LAB_ARTICLE_TYPE_LABELS[ra.articleType])}</span>
                       </div>
                       <h3>${h(ra.title)}</h3>
@@ -630,6 +677,13 @@ export function renderArticleDetailPage(
             </section>`
           : ""
       }
+      ${article.relatedExamples?.length ? `<section class="lexa-panel journal-next">
+        <h2>こういう英語が好きなら</h2>
+        ${article.relatedExamples.map(example => `<a href="/phrases/en-ja/articles/${h(example.article)}#${h(example.id)}">
+          <b lang="en">${h(example.term)}</b> <span>${h(example.teaser)}</span>
+        </a>`).join("")}
+      </section>` : ""}
+      ${renderArticleHandoff(article, providerToken)}
     </article>
   </div>`;
 
@@ -641,7 +695,7 @@ export function renderArticleDetailPage(
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "LEXA", item: `${origin}/ja/` },
         { "@type": "ListItem", position: 2, name: "英語フレーズ辞書", item: `${origin}/phrases/en-ja` },
-        { "@type": "ListItem", position: 3, name: "LEXA English Lab", item: `${origin}/phrases/en-ja/articles` },
+        { "@type": "ListItem", position: 3, name: "LEXA リアル英語", item: `${origin}/phrases/en-ja/articles` },
         { "@type": "ListItem", position: 4, name: article.title, item: canonicalUrl },
       ],
     },
@@ -649,7 +703,7 @@ export function renderArticleDetailPage(
       "@context": "https://schema.org",
       "@type": "Article",
       headline: article.title,
-      description: article.description,
+      description: article.searchDescription ?? article.description,
       image: [ogImage],
       datePublished: article.publishedAt,
       dateModified: article.updatedAt,
@@ -674,8 +728,8 @@ export function renderArticleDetailPage(
 
   return renderPageShell({
     uiLocale: "ja",
-    title: article.seoTitle || `${article.title}｜LEXA English Lab`,
-    description: article.description,
+    title: article.seoTitle || `${article.title}｜LEXA リアル英語`,
+    description: article.searchDescription ?? article.description,
     canonicalUrl,
     robots: "index, follow",
     ogType: "article",

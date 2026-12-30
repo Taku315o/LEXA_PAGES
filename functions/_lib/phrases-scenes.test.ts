@@ -70,6 +70,11 @@ test("phrase directory, hub, quiz, compares, topics, and phrase pages render val
   const hubHtml = await hubRes.text();
   assert.equal(hubHtml.match(/<h1/g)?.length, 1);
   assert.ok(hubHtml.includes('id="phrase-search"'));
+  assert.ok(hubHtml.indexOf('id="phrase-search"') < hubHtml.indexOf('data-phrase-card'));
+  assert.equal(hubHtml.match(/data-phrase-card/g)?.length, WEB_CORPUS_EN_JA.phrases.length);
+  assert.equal(hubHtml.match(/data-play-phrase/g)?.length, WEB_CORPUS_EN_JA.phrases.filter(p => p.clips.length).length);
+  assert.ok(!hubHtml.includes("<iframe"));
+  assert.ok(hubHtml.includes('id="phrase-preview"'));
   assert.ok(hubHtml.includes('pt=128819273'));
   assert.ok(hubHtml.includes('ct=web_phrase_hub'));
 
@@ -183,8 +188,10 @@ test("Wave 1A quality: sensitive auto-phrases removed, senses aligned, comedy hu
   assert.ok(comeOnHtml.includes("id=\"senses\""));
   assert.ok(comeOnHtml.includes("en.x.come_on.6"));
 
+  assert.ok(bySlug.get("do-laundry")?.clips.some(c => /do the laundry/i.test(c.en)));
   const iMean = bySlug.get("i-mean");
   assert.ok(iMean);
+  assert.deepEqual(iMean.clips.map(c => c.videoId), ["XHokHOQic8s", "PGKlaVDv2tk"]);
   assert.equal(iMean.senses?.length, 6);
   assert.ok(iMean.senses!.every((s) => s.clips.length >= 1));
 
@@ -208,7 +215,7 @@ test("Wave 1A quality: sensitive auto-phrases removed, senses aligned, comedy hu
   assert.ok(getUp.clips.every((c) => c.senseId === "en.x.get_up.1"));
 });
 
-test("lexa-player hides and clears the full-scene link when switching to a clip without sceneSlug", () => {
+function playerFixture(preview = false) {
   const source = readFileSync(new URL("../../public/lexa-player.js", import.meta.url), "utf8");
 
   function makeEl(tag = "div") {
@@ -307,11 +314,15 @@ test("lexa-player hides and clears the full-scene link when switching to a clip 
   });
 
   const playerRoot = makeEl("section");
+  const fallback = makeEl();
+  fallback.hidden = true;
+  playerRoot.closest = () => preview ? {} : null;
   playerRoot.id = "player-test";
   playerRoot.querySelector = (sel: string) => {
     const map: Record<string, any> = {
       "script.lexa-player-data": dataScript,
       ".lexa-stage": stage,
+      ".lexa-player-fallback": fallback,
       ".lexa-facade": facade,
       ".lexa-sub-wrap": subWrap,
       ".lexa-sub-en": enEl,
@@ -338,19 +349,58 @@ test("lexa-player hides and clears the full-scene link when switching to a clip 
     addEventListener() {},
   };
 
+  const loads: string[] = [];
+  const timers = new Map<number, () => void>();
+  let timerId = 0;
+  let events: Record<string, (ev: unknown) => void> = {};
+  class Player {
+    constructor(_mount: unknown, options: {events: typeof events}) {
+      events = options.events;
+      queueMicrotask(() => events.onReady({target: this}));
+    }
+    loadVideoById(opts: {videoId: string}) { loads.push(opts.videoId); }
+    setPlaybackRate() {}
+    seekTo() {}
+    playVideo() {}
+  }
   vm.runInNewContext(source, {
-    window: {},
+    window: { YT: { Player, PlayerState: { PLAYING: 1, PAUSED: 2, BUFFERING: 3, ENDED: 0 } } },
     document: documentMock,
     navigator: { doNotTrack: "1" },
     location: { pathname: "/phrases/en-ja/to-be-honest" },
     localStorage: { getItem: () => null, setItem() {} },
     fetch: async () => new Response(null, { status: 204 }),
     URL,
-    setTimeout,
-    setInterval,
-    clearInterval,
+    setTimeout: (fn: () => void, ms: number) => {
+      if (ms === 9000) timers.set(++timerId, fn);
+      return timerId;
+    },
+    clearTimeout(id: number) { timers.delete(id); },
+    setInterval: () => 1,
+    clearInterval() {},
   });
 
+  return { tab0, tab1, sceneLink, facade, loads, fallback, enEl,
+    state: (data: number) => events.onStateChange({data}),
+    expire: () => [...timers.values()].forEach(fn => fn()),
+    error: (data: number) => events.onError({data}) };
+}
+
+test("preview retries an unavailable embed once with the correct subtitles", async () => {
+  const fixture = playerFixture(true);
+  fixture.facade.trigger("click");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  fixture.error(150);
+  assert.deepEqual(fixture.loads, ["lmnopqrstuv"]);
+  assert.equal(fixture.enEl.textContent, "To be honest, maybe.");
+  assert.equal(fixture.fallback.hidden, true);
+  fixture.error(101);
+  assert.equal(fixture.fallback.hidden, false);
+  assert.equal(fixture.loads.length, 1);
+});
+
+test("lexa-player hides and clears the full-scene link when switching to a clip without sceneSlug", () => {
+  const { tab0, tab1, sceneLink } = playerFixture();
   assert.equal(sceneLink.hidden, false);
   assert.equal(sceneLink.href, "/scenes/en-ja/en-abc-01");
 
@@ -361,4 +411,29 @@ test("lexa-player hides and clears the full-scene link when switching to a clip 
   tab0.trigger("click");
   assert.equal(sceneLink.hidden, false);
   assert.equal(sceneLink.href, "/scenes/en-ja/en-abc-01");
+});
+
+test("preview recovers from a stalled seek but respects a deliberate pause", async () => {
+  const fixture = playerFixture(true);
+  fixture.facade.trigger("click");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  fixture.state(1);
+  fixture.state(3);
+  fixture.state(2);
+  fixture.expire();
+  assert.deepEqual(fixture.loads, []);
+  fixture.state(1);
+  fixture.state(3);
+  fixture.expire();
+  assert.deepEqual(fixture.loads, ["lmnopqrstuv"]);
+});
+
+test("every phrase has an embed and known blocked previews stay out of the list", () => {
+  assert.equal(WEB_CORPUS_EN_JA.phrases.length, 510);
+  for (const phrase of WEB_CORPUS_EN_JA.phrases) {
+    assert.ok(phrase.clips.length, phrase.slug);
+    for (const clip of phrase.clips) {
+      assert.ok(!["7X_Sq-7y9DE", "QNm4hEhQjb0", "S7csvsfczYk"].includes(clip.videoId), phrase.slug);
+    }
+  }
 });

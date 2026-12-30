@@ -102,7 +102,7 @@ export const CURATED_SENSE_PROFILES = {
   },
   "i-mean": {
     primarySenseId: "en.x.i_mean.1",
-    preferredHeroClipIds: ["en-9n_K7dZR48E-03", "en-2Z8Ybp9cmFU-01"],
+    preferredHeroClipIds: ["en-XHokHOQic8s-01", "en-PGKlaVDv2tk-01"],
     pragmaticTags: ["hedging_filler", "conversation_repair", "tone_sensitive"],
     usage: {
       register: ["everyday", "casual"],

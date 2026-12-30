@@ -350,25 +350,76 @@ export function renderPhrasesDirectory(siteUrl = SITE_URL, providerToken?: strin
 export function renderEnJaPhraseHub(siteUrl = SITE_URL, providerToken?: string): string {
   const origin = siteUrl.replace(/\/+$/, "");
   const canonicalUrl = `${origin}/phrases/en-ja`;
-  const multiSceneCount = WEB_CORPUS_EN_JA.phrases.filter((p) => p.clips.length >= 2).length;
-
-  const bodyHtml = `<div class="container" data-lexa-page="hub">
-    <header class="page-header">
-      <p class="meta-line">LEXA · 英語 × 日本語 · ${WEB_CORPUS_EN_JA.phrases.length}表現 / 複数シーン ${multiSceneCount}件</p>
-      <h1 class="page-title">動画で学ぶ英語フレーズ辞書</h1>
-      <p class="page-subtitle">ネイティブのリアルな動画シーンをフレーズ区間ごとループ再生。字幕の単語をタップして意味・ニュアンスまで即確認できます。</p>
-      <div class="lexa-chip-row" style="margin-top:16px;">
-        <a class="btn btn-primary" href="/phrases/en-ja/articles">English Lab（特集記事）→</a>
-        <a class="btn btn-secondary" href="/phrases/en-ja/quiz">無料の15問フレーズ診断</a>
-        <a class="btn btn-secondary" href="/scenes/en-ja">動画シーン集（${WEB_CORPUS_EN_JA.scenes.length}本）</a>
-        <a class="btn btn-secondary" href="/ja/try/">30秒で体験</a>
-      </div>
+  const phrases = WEB_CORPUS_EN_JA.phrases;
+  const featuredGenres = ["日常・暮らし", "映画・ドラマ", "Vlog", "仕事・キャリア", "旅行", "料理・グルメ", "コメディ", "ポッドキャスト"];
+  const bodyHtml = `<div class="container video-library" data-lexa-page="hub">
+    <header class="library-head">
+      <h1>英語フレーズ辞書</h1>
+      <label class="library-search">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="phrase-search" type="search" placeholder="英語・日本語で検索（例：つまり）" aria-label="英語や日本語で検索">
+      </label>
     </header>
-
+    <div class="library-filters">
+      <div class="genre-strip" role="group" aria-label="ジャンル">
+        <button type="button" data-genre="" aria-pressed="true">すべて</button>
+        ${featuredGenres.map(label => WEB_CORPUS_EN_JA.genres.find(g => g.ja === label))
+          .map(g => g ? `<button type="button" data-genre="${h(g.id)}" aria-pressed="false">${h(g.ja)}</button>` : "").join("")}
+      </div>
+      <details class="library-options"><summary>絞り込み</summary>
+        <div>
+        <select id="phrase-genre" aria-label="ジャンルで絞り込む">
+          <option value="">すべてのジャンル</option>
+          ${WEB_CORPUS_EN_JA.genres
+            .map((g) => `<option value="${h(g.id)}">${h(g.ja)}</option>`)
+            .join("")}
+        </select>
+        <select id="phrase-level" aria-label="レベルで絞り込む">
+          <option value="">全レベル</option>
+          <option value="1">Lv.1 入門</option>
+          <option value="2">Lv.2 基本</option>
+          <option value="3">Lv.3 標準</option>
+          <option value="4">Lv.4 応用</option>
+          <option value="5">Lv.5 上級</option>
+        </select>
+        <label><input type="checkbox" id="phrase-multi"> 2シーン以上</label>
+        </div>
+      </details>
+    </div>
+    <div class="library-meta">
+      <output id="phrase-matches" aria-live="polite">${phrases.length}件</output>
+      <button type="button" id="phrase-reset" hidden>条件をクリア</button>
+    </div>
+    <div class="video-grid">
+      ${[...phrases].sort((a,b) => Number(!a.clips.length || /[ぁ-ん一-龯]/.test(a.term)) - Number(!b.clips.length || /[ぁ-ん一-龯]/.test(b.term))).map(p => {
+        const clip = p.clips[0];
+        const searchHay = [p.term, p.meaning, p.enDef, ...p.genres.map(genreJa), ...p.clips.map(c => c.en)].join(" ");
+        return `<a class="video-tile" data-phrase-card data-search="${h(searchHay)}" data-genres="${h(p.genres.join(","))}" data-level="${p.level}" data-clips="${p.clips.length}" href="/phrases/en-ja/${h(p.slug)}"${clip ? ' data-play-phrase aria-haspopup="dialog"' : ""}>
+          <div class="video-cover">${clip ? `
+            <img loading="lazy" decoding="async" width="320" height="180" alt="" src="https://i.ytimg.com/vi/${h(clip.videoId)}/mqdefault.jpg">
+            <span class="video-play" aria-hidden="true"></span>
+            <span class="video-time">${Math.max(1, Math.round(clip.lineEnd - clip.lineStart))}秒</span>` : "解説を読む"}</div>
+          <strong lang="en">${h(p.term)}</strong>
+          <span class="tile-meaning">${h(p.meaning)}</span>
+          <small>Lv.${p.level}${clip ? ` ・ ${h(genreJa(clip.genres[0]))}<span> ・ ${p.clips.length}シーン</span>` : ""}</small>
+        </a>`;
+      }).join("")}
+    </div>
+    <button id="phrase-more" class="btn btn-secondary" type="button" hidden>もっと見る</button>
+    <dialog id="phrase-preview" aria-labelledby="preview-title">
+      <header><strong id="preview-title"></strong><a id="preview-link">解説を見る</a><button type="button" aria-label="閉じる">×</button></header>
+      <div id="preview-content"></div>
+    </dialog>
+    <div class="lexa-chip-row" style="margin-top:36px">
+      <a class="lexa-chip-link" href="/phrases/en-ja/articles">リアル英語</a>
+      <a class="lexa-chip-link" href="/phrases/en-ja/quiz">無料の15問フレーズ診断</a>
+      <a class="lexa-chip-link" href="/scenes/en-ja">動画シーン集</a>
+      <a class="lexa-chip-link" href="/ja/try/">30秒で体験</a>
+    </div>
     ${
       LAB_ARTICLES_EN_JA.length
         ? `<section class="lexa-panel" style="border-color:rgba(230,34,54,0.22);">
-            <div class="lexa-kicker">LEXA ENGLISH LAB · 教科書の外にある英語</div>
+            <div class="lexa-kicker">LEXA リアル英語 · 教科書の外にある英語</div>
             <h2>話題の特集記事を読む（${LAB_ARTICLES_EN_JA.length}本）</h2>
             <div class="lexa-chip-row">
               ${LAB_ARTICLES_EN_JA.slice(0, 6)
@@ -405,44 +456,6 @@ export function renderEnJaPhraseHub(siteUrl = SITE_URL, providerToken?: string):
           .map(
             (c) => `<a class="lexa-chip-link" href="/phrases/en-ja/compare/${h(c.slug)}">${h(c.title)}</a>`,
           )
-          .join("")}
-      </div>
-    </section>
-
-    <section style="margin-top:28px;">
-      <div class="lexa-finder">
-        <input id="phrase-search" type="search" placeholder="英語や日本語で検索（例: pretty much, 納得, 面接）" aria-label="英語や日本語で検索">
-        <select id="phrase-genre" aria-label="ジャンルで絞り込む">
-          <option value="">すべてのジャンル</option>
-          ${WEB_CORPUS_EN_JA.genres
-            .map((g) => `<option value="${h(g.id)}">${h(g.ja)}</option>`)
-            .join("")}
-        </select>
-        <select id="phrase-level" aria-label="レベルで絞り込む">
-          <option value="">全レベル</option>
-          <option value="1">Lv.1 入門</option>
-          <option value="2">Lv.2 基本</option>
-          <option value="3">Lv.3 標準</option>
-          <option value="4">Lv.4 応用</option>
-          <option value="5">Lv.5 上級</option>
-        </select>
-        <label><input type="checkbox" id="phrase-multi"> 2シーン以上</label>
-        <button type="button" class="lexa-ctrl-pill" id="phrase-reset">クリア</button>
-        <output id="phrase-matches" aria-live="polite" style="font-size:13px;font-weight:700;color:var(--text-muted);"></output>
-      </div>
-
-      <div class="lexa-card-grid">
-        ${WEB_CORPUS_EN_JA.phrases
-          .map((p) => {
-            const searchHay = `${p.term} ${p.meaning} ${p.enDef || ""} ${p.clips.map((c) => c.en).join(" ")}`;
-            return `<a class="lexa-phrase-card" data-phrase-card data-search="${h(searchHay)}" data-genres="${h(p.genres.join(","))}" data-level="${p.level}" data-clips="${p.clips.length}" href="/phrases/en-ja/${h(p.slug)}">
-              <div>
-                <small>${h(KIND_LABELS[p.kind])} · ${h(LEVEL_LABELS[p.level] || "Lv.2")}${p.clips.length >= 2 ? ` · ${p.clips.length}シーン` : ""}</small>
-                <strong lang="en">${h(p.term)}</strong>
-                <span>${h(p.meaning)}</span>
-              </div>
-            </a>`;
-          })
           .join("")}
       </div>
     </section>
@@ -653,7 +666,7 @@ export function renderPhraseDetailPage(phrase: PhraseEntry, siteUrl = SITE_URL, 
         const linked = getArticlesForPhrase(phrase.slug);
         if (!linked.length) return "";
         return `<section class="lexa-panel" style="margin-top:24px;">
-          <div class="lexa-kicker">LEXA ENGLISH LAB</div>
+          <div class="lexa-kicker">LEXA リアル英語</div>
           <h2>この表現を深く解説している特集記事</h2>
           <div class="lexa-chip-row">
             ${linked
@@ -870,7 +883,7 @@ export function renderTopicHubPage(topic: TopicHubEntry, siteUrl = SITE_URL, pro
       const linked = getArticlesForTopic(topic.slug);
       if (!linked.length) return "";
       return `<section class="lexa-panel" style="margin-top:24px;">
-        <div class="lexa-kicker">LEXA ENGLISH LAB</div>
+        <div class="lexa-kicker">LEXA リアル英語</div>
         <h2>このテーマを深掘りする特集記事</h2>
         <div class="lexa-chip-row">
           ${linked
