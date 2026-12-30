@@ -23,19 +23,19 @@ export const LAB_CATEGORY_META: Record<
   { ja: string; en: string; campaignToken: string; description: string }
 > = {
   humor: {
-    ja: "ユーモア・皮肉",
+    ja: "笑い・冗談",
     en: "Humor & Sarcasm",
     campaignToken: "seo_humor",
     description: "英語圏の人が会話で笑いを取る構造・ツッコミ・声色の皮肉",
   },
   spoken_grammar: {
-    ja: "口語構文",
+    ja: "話し言葉",
     en: "Spoken English",
     campaignToken: "seo_spoken",
     description: "教科書では扱われない省略構文や話し言葉の文法ルール",
   },
   pragmatics: {
-    ja: "ニュアンスと距離感",
+    ja: "ニュアンス",
     en: "Nuance & Pragmatics",
     campaignToken: "seo_pragmatics",
     description: "相槌・同意・断り方など、言葉で人間関係の距離を調整する技術",
@@ -67,13 +67,13 @@ export const LAB_CATEGORY_META: Record<
 };
 
 export const LAB_ARTICLE_TYPE_LABELS: Record<LabArticleType, string> = {
-  expression: "構文・表現解説",
-  comparison: "ニュアンス比較",
-  pragmatics: "語用論・会話機能",
+  expression: "言い回し",
+  comparison: "相づち",
+  pragmatics: "笑い・冗談",
   culture: "言語文化・ミーム",
-  corpus_research: "独自コーパス分析",
+  corpus_research: "独自調査",
   situational: "場面別リアル英語",
-  interactive: "動画・診断テスト",
+  interactive: "声の聞き分け",
 };
 
 export type LabArticleSaveTerm = {
@@ -95,6 +95,16 @@ export type LabArticleBlock =
         title: string;
         body: string;
       };
+    }
+  | {
+      kind: "dialogues";
+      id: string;
+      heading: string;
+      scenes: {
+        setting?: string;
+        lines: { en: string; ja: string }[];
+        note?: string;
+      }[];
     }
   | {
       kind: "grammar_contrast";
@@ -138,11 +148,17 @@ export type LabArticleBlock =
     }
   | {
       kind: "pattern_showcase";
+      intro?: string;
       id?: string;
       heading: string;
       items: {
         id: string;
         patternTitle: string;
+        story?: {
+          intro?: string;
+          turns: { en: string; ja: string; speaker?: string }[];
+          alternate?: { en: string; ja: string };
+        };
         mechanism: string;
         term: string;
         phraseSlug?: string;
@@ -221,13 +237,20 @@ export type LabArticle = {
   seoTitle?: string;
   description: string;
   eyebrow: string;
+  opening?: { en: string; ja: string }[];
   leadAnswer: string;
+  closing?: string;
+  expressionGuide?: {
+    scenes: string[];
+    alternatives: [scene: string, english: string, japanese: string][];
+    note?: string;
+  };
   publishedAt: string;
   updatedAt: string;
   readingMinutes: number;
   author: {
     name: string;
-    role: string;
+    role?: string;
   };
   primaryIntentQuery: string;
   sources: {
@@ -239,6 +262,9 @@ export type LabArticle = {
   relatedCompareSlugs?: string[];
   relatedTopicSlugs?: string[];
   relatedArticleSlugs?: string[];
+  relatedExamples?: { article: string; id: string; term: string; teaser: string }[];
+  sourceCredit?: string;
+  searchDescription?: string;
   deckId: string;
   featuredTerms?: string[];
   blocks: LabArticleBlock[];

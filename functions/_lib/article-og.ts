@@ -27,7 +27,7 @@ export function buildArticleOgMarkup(article: LabArticle): { html: string; textF
   const titleText = truncateChars(article.title, 48);
   const terms = (article.featuredTerms || []).slice(0, 3).map((t) => truncateChars(t, 24));
   const textForFont = uniqueChars(
-    `LEXA ENGLISH LAB lexa-learn.com 教科書の外にある英語 ${catMeta.ja} ${typeLabel} ${titleText} ${terms.join(" ")}`,
+    `LEXA リアル英語 lexa-learn.com 教科書の外にある英語 ${catMeta.ja} ${typeLabel} ${titleText} ${terms.join(" ")}`,
   );
 
   const termChips = terms
@@ -41,7 +41,7 @@ export function buildArticleOgMarkup(article: LabArticle): { html: string; textF
     <div style="display:flex;align-items:center;justify-content:space-between;">
       <div style="display:flex;align-items:center;gap:14px;">
         <div style="display:flex;width:14px;height:14px;border-radius:999px;background:#E62236;"></div>
-        <div style="display:flex;font-size:24px;font-weight:700;letter-spacing:0.06em;color:#111113;">LEXA ENGLISH LAB</div>
+        <div style="display:flex;font-size:24px;font-weight:700;letter-spacing:0.06em;color:#111113;">LEXA リアル英語</div>
       </div>
       <div style="display:flex;padding:8px 20px;border-radius:999px;background:#E62236;color:#FFFFFF;font-size:20px;font-weight:700;">${escapeHtml(catMeta.ja)}</div>
     </div>
