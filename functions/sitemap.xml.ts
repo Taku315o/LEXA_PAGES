@@ -105,7 +105,7 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
 export const onRequestGet: PagesFunction = async (context) => {
   const url = new URL(context.request.url);
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, "v4");
+  const cacheKey = cacheRequestKey(url, `v5-${context.env.CF_PAGES_COMMIT_SHA || "release"}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
