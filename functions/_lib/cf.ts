@@ -13,6 +13,7 @@ export interface R2Bucket {
 }
 
 export interface CFEnv {
+  CF_PAGES_COMMIT_SHA?: string;
   SUPABASE_URL?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
   SITE_URL?: string;
