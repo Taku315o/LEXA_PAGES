@@ -31,7 +31,7 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
   }
 
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, "phrases-v2");
+  const cacheKey = cacheRequestKey(url, `phrases-v3-${context.env.CF_PAGES_COMMIT_SHA || "release"}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
