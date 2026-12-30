@@ -193,7 +193,7 @@ test("articles hub route returns 200 and sitemap includes /phrases/en-ja/article
   });
   assert.equal(res.status, 200);
   const html = await res.text();
-  assert.ok(html.includes("LEXA ENGLISH LAB"));
+  assert.ok(html.includes("LEXA リアル英語"));
   assert.ok(buildSitemapXml([]).includes("https://lexa-learn.com/phrases/en-ja/articles"));
 });
 
@@ -202,9 +202,10 @@ test("article OGP helper resolves fallback for unknown pair/slug and builds esca
   assert.equal(resolveArticleForOg("en-ja", "nonexistent"), null);
   assert.equal(ogFallbackUrl("https://lexa-learn.com"), "https://lexa-learn.com/assets/og-shared-deck.png");
   const { html, textForFont } = buildArticleOgMarkup(makeFixtureArticle("expression"));
-  assert.ok(html.includes("LEXA ENGLISH LAB"));
+  assert.ok(html.includes("LEXA リアル英語"));
   assert.ok(html.includes("Because Monday."));
-  assert.ok(textForFont.includes("構文"));
+  assert.ok(html.includes("言い回し"));
+  for (const char of "リアル英語言い回し") assert.ok(textForFont.includes(char));
 });
 
 test("lexa-player pauses the previously active player when starting a second player on the same page", async () => {

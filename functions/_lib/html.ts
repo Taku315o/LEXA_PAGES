@@ -452,7 +452,7 @@ const SHARED_CSS = `
     background: var(--text); color: var(--bg); border-color: var(--text);
   }
   .deck-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
     gap: 14px;
   }
   .deck-card {
@@ -714,6 +714,64 @@ const SHARED_CSS = `
   .lexa-transcript-ja { font-size: 13.5px; color: var(--text-muted); margin-top: 3px; }
 
   /* ── Hub Grid & Filter Bar ── */
+  body:has(.video-library) .site-header-inner, .container.video-library { max-width: 1296px; }
+  .library-head, .library-filters, .library-meta, .genre-strip, .library-search, #phrase-preview header { display: flex; align-items: center; gap: 12px; }
+  .library-head { justify-content: space-between; margin: 6px 0 24px; }
+  .library-head h1 { font-size: clamp(23px, 3vw, 32px); letter-spacing: -.045em; margin: 0; }
+  .library-search { width: min(56%, 650px); border: 1px solid var(--border-strong); background: var(--surface); padding: 0 18px; border-radius: 30px; }
+  .library-search:focus-within { outline: 2px solid var(--accent); }
+  .library-search input { width: 100%; min-width: 0; background: none; border: 0; outline: none; height: 48px; font-size: 16px; color: inherit; }
+  .library-filters { justify-content: space-between; position: relative; }
+  .genre-strip { overflow: auto; gap: 8px; scrollbar-width: thin; }
+  .genre-strip button, .library-options summary { font: inherit; font-size: 14px; font-weight: 650; white-space: nowrap; padding: 8px 15px; background: var(--surface); color: inherit; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; }
+  .genre-strip button[aria-pressed=true], .library-options[open] summary { background: var(--text); color: var(--bg); }
+  .library-options > div { position: absolute; right: 0; top: 100%; z-index: 3; display: grid; gap: 14px; padding: 18px; box-shadow: 0 6px 32px #0002; background: var(--surface); border-radius: 14px; }
+  .library-options select { font-size: 16px; padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: inherit; }
+  .library-meta { margin: 18px 0 12px; font-size: 13px; color: var(--text-muted); }
+  #phrase-reset { color: var(--accent); background: none; border: none; cursor:pointer; font-weight: bold; }
+  .video-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 30px 18px; }
+  .video-tile { display: block; text-decoration: none; color: var(--text); overflow-wrap: anywhere; }
+  .video-cover { position: relative; background: #233849; color: white; aspect-ratio: 16/9; display: grid; place-items: center; border-radius: 13px; overflow: hidden; }
+  .video-cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+  .video-tile:hover img { transform: scale(1.04); }
+  .video-play, .video-time { position: absolute; bottom: 8px; background: #08090bc9; }
+  .video-time { right: 8px; font: bold 12px/1.6 system-ui; padding: 0 6px; border-radius: 5px; }
+  .video-play { left: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; }
+  .video-play::before { content:""; border: 6px solid transparent; border-left: 10px solid white; margin-left: 8px; }
+  .video-tile:hover .video-play { background: var(--accent); }
+  .video-tile strong { display:block; margin: 10px 0 3px; font-size: 21px; letter-spacing: -.025em; line-height: 1.25; }
+  .tile-meaning { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:15px; }
+  .video-tile small { display:block; margin-top:5px; color:var(--text-muted); font-size:12px; }
+  #phrase-more { display:flex; margin:30px auto; }
+  #phrase-preview { border: none; width: min(680px,96vw); max-height: 94dvh; background: var(--surface); color: var(--text); padding: 0; border-radius: 18px; overscroll-behavior: contain; }
+  #phrase-preview::backdrop { background: #080d18b8; }
+  body:has(#phrase-preview[open]) { overflow:hidden; }
+  #phrase-preview header { position:sticky; top:0; z-index:5; background: var(--surface); padding: 12px 16px; }
+  #preview-title { font-size:20px; margin-right:auto; }
+  #preview-link { font-size:14px; white-space:nowrap; }
+  #phrase-preview header button { background: var(--surface-soft); color:inherit; border:0; border-radius:50%; font-size:24px; min-width:38px; height:38px; cursor:pointer; }
+  #phrase-preview .lexa-player { margin:0; border:0; border-radius:0; }
+  #phrase-preview .lexa-stage { max-height:54dvh; }
+  [data-preview-message]:not(:empty) { display:block; padding:6px 16px; font-size:13px; }
+  #preview-content > p { padding:24px; }
+  @media(max-width:980px){ .video-grid {grid-template-columns:repeat(3,minmax(0,1fr));} }
+  @media(max-width:720px){
+    body:has(.video-library) .site-header-inner { flex-wrap: wrap; gap: 8px; }
+    body:has(.video-library) .header-nav { order: 3; width: 100%; gap: 16px; font-size: 13px; }
+    body:has(.video-library) .header-nav a:nth-child(2) { display: inline; }
+    .video-tile small span { white-space: nowrap; }
+    .container.video-library { padding:0 14px; }
+    .library-head { align-items:stretch; flex-direction:column; margin:0 0 14px; }
+    .library-search { width:100%; padding:0 12px; }
+    .video-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;}
+    .video-tile strong {font-size:18px;}
+    .video-tile small {font-size:11px; color:var(--text);}
+    .library-options summary {list-style:none;}
+    .tile-meaning {font-size:14px;}
+    .video-cover {border-radius:9px;}
+    .video-play {width:24px;height:24px;}
+    .genre-strip button, .library-options summary {padding:7px 10px;font-size:13px;}
+  }
   .lexa-finder {
     display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
     background: var(--surface); border: 1px solid var(--border);
@@ -874,19 +932,110 @@ const SHARED_CSS = `
   }
 
   /* ── LEXA English Lab Editorial Blocks ── */
-  .lab-eyebrow { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--text-soft); letter-spacing: 0.02em; }
+  @media (max-width: 900px) {
+    body:has(.issue-heading, [data-lexa-article]) .header-nav .hide-xs,
+    body:has(.issue-heading, [data-lexa-article]) .header-cta { display: none; }
+  }
+  @media (max-width: 535px) {
+    body:has(.issue-heading, [data-lexa-article]) .site-header-inner { flex-wrap: wrap; gap: 8px; }
+    body:has(.issue-heading, [data-lexa-article]) .header-nav { order: 3; width: 100%; font-size: 13px; }
+  }
+  .issue-heading, .issue-heading nav, .issue-more {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px 24px;
+  }
+  .issue-heading { justify-content: space-between; margin-top: 28px; padding-bottom: 14px; border-bottom: 3px solid; }
+  .issue-heading h1 { margin: 0; font-size: clamp(23px, 4vw, 36px); letter-spacing: -.045em; }
+  .issue-heading nav, .issue-more { font-size: 14px; }
+  .issue-heading a, .issue-more a, .issue-story { color: inherit; text-decoration: none; }
+  .issue-heading a:hover, .issue-more a:hover, .issue-story:hover h2 { text-decoration: underline; text-underline-offset: .2em; }
+  .issue-more { margin: 28px 0; }
+  .issue-story {
+    display: grid; grid-template-columns: 34% 1fr; align-items: center; gap: 4%;
+    padding: 34px 0; border-bottom: 1px solid var(--border); scroll-margin-top: 90px;
+  }
+  .issue-feature { grid-template-columns: 55% 1fr; border-color: currentColor; }
+  .issue-story h2, .issue-heading h1, .lexa-article .lab-h1, .lexa-article .lexa-panel h2 {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; text-wrap: pretty; line-break: strict;
+  }
+  .issue-story h2 { margin: 9px 0; font-size: clamp(21px, 2.4vw, 27px); line-height: 1.5; }
+  .issue-feature h2 { font-size: clamp(26px, 3vw, 36px); line-height: 1.4; }
+  .issue-story p { margin: 0; line-height: 1.85; font-size: 15px; }
+  .issue-story small { font-weight: 700; color: var(--accent); }
+  .issue-photo { margin: 0; }
+  .issue-photo img { display: block; width: 100%; height: auto; }
+  .issue-photo figcaption { text-align: right; font-size: 12px; margin-top: 6px; color: var(--text-muted); }
+  .issue-quote { overflow-wrap: anywhere; font: italic 700 clamp(28px, 3.6vw, 46px)/1.05 Georgia, serif; }
+  @media (max-width: 720px) {
+    .issue-story { grid-template-columns: 1fr; gap: 16px; padding: 24px 0; }
+  }
+  [data-lexa-article] .lexa-article {
+    --text-muted: var(--text);
+    --text-soft: var(--text);
+  }
+  .study-term { color: #ac2818; background: transparent; font-weight: 700; }
+  .dark .study-term { color: #ffb19b; }
+  .lab-bubble:nth-child(even) .study-term { color: #ffdb83; }
+  .lab-dialogue { display: flex; flex-direction: column; gap: 14px; margin: 20px 0; }
+  .lab-bubble {
+    position: relative; align-self: flex-start; max-width: 88%;
+    background: #eef0f3; color: #111318; padding: 13px 18px; border-radius: 19px 19px 19px 4px;
+    font-size: 15px; line-height: 1.55; overflow-wrap: anywhere;
+  }
+  .dark .lab-bubble { background: #32343b; color: #fff; }
+  .lab-bubble:nth-child(even) {
+    align-self: flex-end; background: #193e60; color: white; border-radius: 19px 19px 4px;
+  }
+  .lab-bubble::before {
+    content: ""; position: absolute; left: -6px; bottom: 0; width: 14px; height: 14px;
+    background: inherit; clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  }
+  .lab-bubble:nth-child(even)::before { left: auto; right: -6px; transform: scaleX(-1); }
+  .lab-bubble b { display: block; font: bold clamp(19px, 3vw, 24px)/1.3 Georgia, serif; margin-bottom: 4px; }
+  [data-lexa-article="english-humor-patterns"] :is(.lab-h1, .journal-scene h3) { text-wrap: balance; }
+  .journal-scene { border-top: 1px solid var(--border); padding: 30px 0 18px; scroll-margin-top: 100px; }
+  .journal-scene h3 { margin: 0; display: flex; gap: 16px; line-height: 1.5; }
+  .journal-scene h3 span { color: var(--accent); font: italic bold 30px/1 Georgia, serif; }
+  .journal-scene .lab-bubble small { display: block; margin-bottom: 4px; font-weight: bold; }
+  .journal-scene .lab-bubble:has(small):nth-child(4) { background: #7c3421; }
+  .journal-scene > .lexa-save-btn { display: block; margin-left: auto; }
+  .lab-scene { padding: 22px 0 30px; border-bottom: 1px solid var(--border); }
+  .lab-scene h3 { margin: 0; font-size: 18px; }
+  .journal-app { border-top: 2px solid; margin-top: 44px; padding: 24px 0; line-height: 1.8; }
+  .journal-next a { display: block; border-top: 1px solid var(--border); padding: 15px 0; text-decoration: none; }
+  .journal-next b { display: block; font: bold 22px/1.5 Georgia, serif; }
+  .journal-next b::after { content: " ↗"; font-size: 15px; }
+  .journal-next a:hover b { text-decoration: underline; }
+  .journal-app { display: flow-root; }
+  .journal-app img { float: right; margin: 0 0 12px 24px; }
+  @media (max-width: 560px) {
+    .journal-app img { float: none; display: block; margin: 0 0 16px; }
+  }
+  .journal-app strong { font-size: 20px; }
+  .journal-app p { margin: 5px 0 12px; }
+  .journal-app a { display: inline-block; margin-right: 20px; font-weight: 700; font-size: 14px; }
   .lab-h1 { font-size: clamp(26px, 4.2vw, 38px) !important; line-height: 1.25 !important; letter-spacing: -0.02em; }
   .lab-byline {
     display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px;
     font-size: 12.5px; font-weight: 600; color: var(--text-muted);
   }
-  .lab-lead-answer {
-    margin: 20px 0; padding: 18px 22px; border-radius: 22px;
-    background: var(--surface); border-left: 4px solid var(--accent);
-    box-shadow: 0 2px 12px rgba(17,17,19,0.04);
+  [data-lexa-article] .lexa-article { max-width: 720px; }
+  [data-lexa-article] .lexa-hero-card, [data-lexa-article] .lexa-panel,
+  [data-lexa-article] .lab-pattern-card, [data-lexa-article] .lab-compare-card {
+    border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 32px 0; background: transparent;
+    scroll-margin-top: 90px;
   }
-  .lab-lead-answer strong { display: inline-block; font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: 0.04em; text-transform: uppercase; }
-  .lab-lead-answer p { margin: 6px 0 0; font-size: 16px; font-weight: 600; line-height: 1.7; }
+  [data-lexa-article] .lab-pattern-card, [data-lexa-article] .lab-compare-card {
+    border-top: 1px solid var(--border); margin: 0; padding: 24px 0 10px;
+  }
+  [data-lexa-article] .lexa-crafted-box {
+    background: transparent; border: 0; border-left: 2px solid var(--accent);
+    border-radius: 0; padding: 0 0 0 18px; margin: 18px 0;
+  }
+  [data-lexa-article] .lexa-panel .lab-prose-p, .lab-lead-answer p {
+    margin: 1em 0; font-size: 17px; line-height: 2; color: inherit; font-weight: 400;
+  }
+  .lab-toc { padding: 14px 0; border-block: 1px solid var(--border); }
+  .lab-toc summary { cursor: pointer; font-weight: bold; }
   .lab-toc ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
   .lab-toc a { text-decoration: none; font-size: 14px; font-weight: 600; color: var(--text-muted); }
   .lab-toc a:hover { color: var(--accent); }
@@ -898,6 +1047,15 @@ const SHARED_CSS = `
   .lab-callout.is-caution { border-color: rgba(217, 119, 6, 0.3); background: rgba(217, 119, 6, 0.07); }
   .lab-callout strong { display: block; font-size: 13.5px; font-weight: 800; }
   .lab-callout p { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); line-height: 1.65; }
+  .expression-guide { scroll-margin-top: 100px; }
+  .expression-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+  .expression-table caption { margin: 24px 0 10px; text-align: left; font-weight: 750; font-size: 18px; }
+  .expression-table th, .expression-table td { padding: 13px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  .expression-table thead th { font-size: 13px; background: var(--border); padding-block: 6px; }
+  .expression-table th:first-child { width: 34%; }
+  .expression-table tbody th { font-weight: 500; font-size: 14px; }
+  .expression-table a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+  .expression-table strong { display: block; line-height: 1.4; margin-bottom: 4px; font-size: 17px; }
   .lab-table-wrap { overflow-x: auto; margin-top: 14px; }
   .lab-table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 14px; }
   .lab-table th, .lab-table td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -929,7 +1087,7 @@ const SHARED_CSS = `
   .lab-bar-track { height: 12px; border-radius: 999px; background: var(--surface-soft); overflow: hidden; }
   .lab-bar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
   .lab-bar-value { font-size: 13px; font-weight: 800; text-align: right; color: var(--text); }
-  .lab-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .lab-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 14px; }
   .lab-article-card {
     display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: 22px;
     background: var(--surface); border: 1px solid var(--border); text-decoration: none;
@@ -1006,7 +1164,7 @@ export function renderPageShell(options: PageShellOptions): string {
 
   const homeHref = `/${options.uiLocale}/`;
   const phrasesLabel = ja ? "フレーズ辞書" : "Phrases";
-  const labLabel = ja ? "English Lab" : "English Lab";
+  const labLabel = ja ? "リアル英語" : "Real English";
   const tryLabel = ja ? "30秒体験" : "Try";
   const decksLabel = ja ? "みんなの単語帳" : "Decks";
   const guidesLabel = ja ? "ガイド" : "Guides";

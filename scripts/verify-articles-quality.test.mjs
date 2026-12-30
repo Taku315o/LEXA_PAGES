@@ -164,12 +164,12 @@ test("verifyArticlesQuality catches stopped clips, missing tokens, and mismatche
   }
 });
 
-test("all 5 flagship LEXA English Lab articles pass publication quality gates and SEO audit", () => {
-  assert.equal(LAB_ARTICLES_EN_JA.length, 5);
+test("all LEXA journal articles pass publication quality gates and SEO audit", () => {
+  assert.equal(LAB_ARTICLES_EN_JA.length, 27);
   const types = new Set(LAB_ARTICLES_EN_JA.map((a) => a.articleType));
   assert.deepEqual(
     types,
-    new Set(["expression", "pragmatics", "comparison", "interactive", "corpus_research"]),
+    new Set(["expression", "pragmatics", "comparison", "interactive", "corpus_research", "situational", "culture"]),
   );
 
   const hasDisk = existsSync(DEFAULT_VIDEO_DIR);
@@ -181,7 +181,7 @@ test("all 5 flagship LEXA English Lab articles pass publication quality gates an
   assert.equal(quality.fullPublicationVerified, hasDisk);
 
   const seo = runOfflineSeoAudit();
-  assert.equal(seo.articlesCount, 5);
+  assert.equal(seo.articlesCount, LAB_ARTICLES_EN_JA.length);
   assert.deepEqual(seo.errors, [], `SEO audit failures: ${seo.errors.join("; ")}`);
 });
 
@@ -194,4 +194,14 @@ test("corpus_research article records verified i-mean corpus counts", () => {
   assert.equal(meth.totalLines, 31184);
   assert.equal(meth.matchedUtterances, 105);
   assert.equal(meth.matchedClips, 93);
+});
+
+test("related examples must resolve to distinct pattern items", () => {
+  const articles = structuredClone(LAB_ARTICLES_EN_JA);
+  const article = articles.find(a => a.slug === "because-noun");
+  const first = article.relatedExamples[0];
+  article.relatedExamples = [first, first, { ...first, id: "missing" }];
+  const { errors } = verifyArticlesQuality(articles, { allowOffline: true });
+  assert.ok(errors.some(e => e.includes("broken example link")));
+  assert.ok(errors.some(e => e.includes("distinct phrases or examples")));
 });

@@ -486,6 +486,12 @@
       if (savedMode === "both" || savedMode === "en" || savedMode === "off") subMode = savedMode;
     } catch {}
 
+    let disposed = false;
+    let previewTimeout;
+    let ready = false;
+    let loadRequest = 0;
+    const failedScenes = new Set();
+    const preview = root.closest?.("#phrase-preview");
     let ytPlayer = null;
     let pollTimer = null;
     let loopCount = 0;
@@ -649,7 +655,37 @@
       }, 45);
     }
 
+    function watchPreviewLoad() {
+      if (!preview || previewTimeout != null) return;
+      previewTimeout = setTimeout(() => previewFailed("動画の読み込みに時間がかかっています。"), 9000);
+    }
+
+    function stopWatchingPreview() {
+      clearTimeout(previewTimeout);
+      previewTimeout = null;
+    }
+
+    function previewFailed(reason) {
+      if (disposed || failedScenes.has(activeIdx)) return;
+      stopWatchingPreview();
+      stopPoll();
+      failedScenes.add(activeIdx);
+      const next = scenes.findIndex((_, i) => !failedScenes.has(i));
+      const message = root.querySelector("[data-preview-message]");
+      if (preview && ready && next !== -1) {
+        if (message) message.textContent = reason + " 別のシーンを再生します。";
+        activeIdx = next;
+        updateSceneUI(scenes[next]);
+        bootAndPlay();
+        return;
+      }
+      if (message) message.textContent = reason;
+      showFallback(scenes[activeIdx]);
+    }
+
     function showFallback(scene) {
+      if (disposed) return;
+      stopWatchingPreview();
       stopPoll();
       if (fallbackEl) {
         fallbackEl.hidden = false;
@@ -663,10 +699,15 @@
 
     async function bootAndPlay(seekToStart = true) {
       const scene = scenes[activeIdx];
-      if (!scene) return;
+      if (!scene || disposed) return;
+      const requestId = ++loadRequest;
+      stopPoll();
       if (replayBadge) replayBadge.hidden = true;
+      if (fallbackEl && !fallbackEl.hidden) failedScenes.clear();
       if (fallbackEl) fallbackEl.hidden = true;
       if (facade) facade.hidden = true;
+      stopWatchingPreview();
+      watchPreviewLoad();
       track("scene_requested");
       trackArticle("article_video_played", { phrase_id: payload.phraseSlug || "" });
 
@@ -682,12 +723,18 @@
       };
 
       const startSec = fullSceneMode ? Number(scene.clipStart) : currentLineStart;
+      if (ytPlayer && !ready) return; // onReady will use the latest selected scene.
       if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
         if (ytPlayer.getVideoData?.()?.video_id === scene.videoId) {
           if (seekToStart) ytPlayer.seekTo(startSec, true);
           ytPlayer.playVideo();
+          // A buffered replay can stay PLAYING without a new state event.
+          if (ytPlayer.getPlayerState?.() === window.YT.PlayerState.PLAYING) stopWatchingPreview();
         } else {
           ytPlayer.loadVideoById({ videoId: scene.videoId, startSeconds: startSec });
+          // The old video's clock may still be ahead of the new segment.
+          // Wait for PLAYING before applying loop bounds to a different video.
+          return;
         }
         try {
           ytPlayer.setPlaybackRate(slowOn ? 0.75 : 1);
@@ -698,6 +745,7 @@
 
       try {
         const YT = await loadYouTubeApi();
+        if (disposed || requestId !== loadRequest) return;
         ytPlayer = new YT.Player(mount, {
           host: "https://www.youtube-nocookie.com",
           videoId: scene.videoId,
@@ -712,6 +760,12 @@
           },
           events: {
             onReady(ev) {
+              if (disposed) return;
+              ready = true;
+              if (requestId !== loadRequest) {
+                bootAndPlay();
+                return;
+              }
               try {
                 ev.target.setPlaybackRate(slowOn ? 0.75 : 1);
                 ev.target.seekTo(startSec, true);
@@ -720,12 +774,26 @@
               startPoll();
             },
             onStateChange(ev) {
+              if (disposed) return;
               if (ev.data === YT.PlayerState.PLAYING) {
+                stopWatchingPreview();
+                if (fallbackEl) fallbackEl.hidden = true;
+                if (slowOn && ev.target?.getPlaybackRate?.() !== 0.75) {
+                  try { ev.target?.setPlaybackRate?.(0.75); } catch {}
+                }
                 if (replayBadge) replayBadge.hidden = true;
                 startPoll();
+              } else if (ev.data === YT.PlayerState.BUFFERING) {
+                // A seek (including a loop) can stall after the first PLAYING event.
+                stopPoll();
+                watchPreviewLoad();
+              } else if (ev.data === YT.PlayerState.PAUSED) {
+                stopWatchingPreview();
+                stopPoll();
               } else if (ev.data === YT.PlayerState.ENDED) {
+                stopWatchingPreview();
                 if (loopOn) {
-                  ev.target.seekTo(startSec, true);
+                  ev.target.seekTo(fullSceneMode ? scenes[activeIdx].clipStart : currentLineStart, true);
                   ev.target.playVideo();
                 } else {
                   stopPoll();
@@ -735,8 +803,17 @@
                 stopPoll();
               }
             },
-            onError() {
-              showFallback(scene);
+            onAutoplayBlocked() {
+              stopWatchingPreview();
+              if (replayBadge) replayBadge.hidden = false;
+            },
+            onError(event) {
+              if (disposed) return;
+              if (!preview) return showFallback(scenes[activeIdx]);
+              if (event.data === 153) return showFallback(scenes[activeIdx]);
+              previewFailed([101, 150].includes(event.data)
+                ? "この動画は埋め込み再生が許可されていません。"
+                : "この動画を読み込めませんでした。");
             },
           },
         });
@@ -792,10 +869,13 @@
 
     sceneTabs.forEach((tab, idx) => {
       tab.addEventListener("click", () => {
+        failedScenes.clear();
+        const message = root.querySelector("[data-preview-message]");
+        if (message) message.textContent = "";
         activeIdx = idx;
         fullSceneMode = false;
         updateSceneUI(scenes[idx]);
-        if (ytPlayer) bootAndPlay(true);
+        if (ytPlayer || preview) bootAndPlay(true);
       });
     });
 
@@ -825,6 +905,16 @@
 
     updateSceneUI(scenes[0]);
     applySubMode();
+    return () => {
+      disposed = true;
+      stopWatchingPreview();
+      stopPoll();
+      ytPlayer?.destroy?.();
+      if (activePlayerRoot === root) {
+        activePlayerRoot = null;
+        activePlayerPauseFn = null;
+      }
+    };
   }
 
   // ── Inline 1-Question Practice Check ───────────────────────────────────
@@ -1022,39 +1112,106 @@
     const cards = Array.from(document.querySelectorAll("[data-phrase-card]"));
     const norm = (s) => String(s || "").normalize("NFKC").toLowerCase().replaceAll("’", "'");
 
-    function applyFilter() {
+    const grid = document.querySelector(".video-grid");
+    const more = document.getElementById("phrase-more");
+    const genres = Array.from(document.querySelectorAll("[data-genre]"));
+    const options = document.querySelector(".library-options");
+    const index = cards.map(card => ({
+      card, term: norm(card.querySelector("strong").textContent),
+      meaning: norm(card.querySelector(".tile-meaning").textContent),
+      hay: norm(card.dataset.search), genres: card.dataset.genres.split(","),
+    }));
+    let limit = 24;
+    function applyFilter(append = false) {
+      if (append !== true) limit = 24;
       const q = norm(search.value).trim();
-      const tokens = q ? q.split(/\s+/) : [];
-      const genre = genreSel?.value || "";
-      const level = levelSel?.value || "";
-      const onlyMulti = Boolean(multiOnly?.checked);
-      let visible = 0;
-
-      for (const card of cards) {
-        const hay = norm(card.dataset.search || card.textContent);
-        const genres = (card.dataset.genres || "").split(",");
-        const cardLv = card.dataset.level || "";
-        const clips = Number(card.dataset.clips || "0");
-        const ok =
-          tokens.every((t) => hay.includes(t)) &&
-          (!genre || genres.includes(genre)) &&
-          (!level || cardLv === level) &&
-          (!onlyMulti || clips >= 2);
-        card.hidden = !ok;
-        if (ok) visible++;
+      const tokens = q.split(/\s+/);
+      const genre = genreSel.value;
+      const level = levelSel.value;
+      const results = [];
+      for (const item of index) {
+        const {card, term, meaning, hay} = item;
+        card.hidden = true;
+        if ((genre && !item.genres.includes(genre)) ||
+            (level && card.dataset.level !== level) ||
+            (multiOnly.checked && Number(card.dataset.clips) < 2) ||
+            !tokens.every(t => hay.includes(t))) continue;
+        const rank = !q || term === q || meaning === q ? 0 : term.startsWith(q) ? 1 :
+          term.includes(q) || meaning.includes(q) ? 2 : 3;
+        results.push({card, rank});
       }
-
-      if (matchOut) {
-        matchOut.textContent = visible
-          ? ja
-            ? `${visible}件表示中`
-            : `${visible} phrases`
-          : ja
-            ? "該当する表現が見つかりません。"
-            : "No matching phrases.";
+      for (const {card} of results.sort((a,b) => a.rank - b.rank).slice(0,limit)) {
+        grid.append(card);
+        card.hidden = false;
       }
+      more.hidden = results.length <= limit;
+      resetBtn.hidden = !(q || genre || level || multiOnly.checked);
+      genres.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.genre === genre)));
+      matchOut.textContent = results.length
+        ? results.length + "件" + (genre ? " ・ " + genreSel.selectedOptions[0].text : "") + (level ? " ・ Lv." + level : "") + (multiOnly.checked ? " ・ 2シーン以上" : "")
+        : "該当する表現が見つかりません。";
     }
+    more.addEventListener("click", () => { limit += 24; applyFilter(true); });
+    genres.forEach(button => button.addEventListener("click", () => {
+      genreSel.value = button.dataset.genre;
+      applyFilter();
+    }));
+    document.addEventListener("click", e => {
+      if (!options.contains(e.target)) options.open = false;
+    });
+    grid.addEventListener("error", e => {
+      const img = e.target;
+      if (img.tagName !== "IMG") return;
+      if (img.src.endsWith("/mqdefault.jpg")) img.src = img.src.replace("mqdefault", "hqdefault");
+      else img.hidden = true;
+    }, true);
 
+    const dialog = document.getElementById("phrase-preview");
+    const content = document.getElementById("preview-content");
+    let request;
+    let dispose;
+    dialog.querySelector("button").onclick = () => dialog.close();
+    dialog.addEventListener("click", e => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      request?.abort();
+      dispose?.();
+      dispose = null;
+      content.replaceChildren();
+    });
+    grid.addEventListener("click", async e => {
+      const card = e.target.closest("[data-play-phrase]");
+      if (!card || !dialog.showModal || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      e.preventDefault();
+      const controller = new AbortController();
+      request = controller;
+      document.getElementById("preview-title").textContent = card.querySelector("strong").textContent;
+      document.getElementById("preview-link").href = card.href;
+      const status = document.createElement("p");
+      status.textContent = "動画を読み込んでいます…";
+      content.replaceChildren(status);
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      try {
+        const response = await fetch(card.href, {signal: controller.signal});
+        if (!response.ok) throw new Error("Phrase unavailable");
+        const template = document.createElement("template");
+        template.innerHTML = await response.text();
+        if (!dialog.open || controller.signal.aborted) return;
+        const player = template.content.querySelector(".lexa-player");
+        if (!player) throw new Error("No video");
+        const message = document.createElement("small");
+        message.dataset.previewMessage = "";
+        message.setAttribute("role", "status");
+        player.prepend(message);
+        content.replaceChildren(player);
+        dispose = initPlayerRoot(player);
+        player.querySelector(".lexa-facade").click();
+      } catch {
+        if (!controller.signal.aborted) status.textContent = "読み込めませんでした。「解説を見る」からもう一度お試しください。";
+      }
+    });
     search.addEventListener("input", applyFilter);
     genreSel?.addEventListener("change", applyFilter);
     levelSel?.addEventListener("change", applyFilter);
@@ -1124,7 +1281,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "btn btn-primary";
-        btn.textContent = ja ? `診断を始める（全${questions.length}問） →` : `Start quiz (${questions.length} questions) →`;
+        btn.textContent = ja ? `クイズを始める（全${questions.length}問） →` : `Start quiz (${questions.length} questions) →`;
         btn.addEventListener("click", () => {
           index = 0;
           missed.length = 0;

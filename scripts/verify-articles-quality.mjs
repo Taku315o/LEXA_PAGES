@@ -176,7 +176,18 @@ export function verifyArticlesQuality(
 
     // Gate 9: valid internal links & official deckId
     if (!deckIds.has(a.deckId)) errors.push(`${loc}: unknown official deckId "${a.deckId}"`);
-    if (a.relatedPhraseSlugs.length < 2) errors.push(`${loc}: must link at least 2 relatedPhraseSlugs`);
+    const links = new Set(a.relatedPhraseSlugs);
+    for (const example of a.relatedExamples || []) {
+      const target = articles.find(other => other.slug === example.article);
+      if (!target || target === a || !target.blocks.some(block =>
+        block.kind === "pattern_showcase" && block.items.some(item => item.id === example.id)
+      )) {
+        errors.push(`${loc}: broken example link ${example.article}#${example.id}`);
+      } else {
+        links.add(`${example.article}#${example.id}`);
+      }
+    }
+    if (links.size < 2) errors.push(`${loc}: must link at least 2 distinct phrases or examples`);
     for (const ps of a.relatedPhraseSlugs) {
       if (!phraseBySlug.has(ps)) errors.push(`${loc}: broken relatedPhraseSlug "${ps}"`);
     }
@@ -210,7 +221,10 @@ export function verifyArticlesQuality(
           if (!item.clip && item.usage.evidence.includes("verified_video")) {
             errors.push(`${iLoc}: claims verified_video evidence without an attached clip`);
           }
-          if (item.craftedDialogue && !item.usage.evidence.includes("crafted_dialogue")) {
+          if (item.story && !item.story.turns.some(turn => turn.en === item.term && turn.ja)) {
+            errors.push(`${iLoc}: missing translated save target in story`);
+          }
+          if ((item.story || item.craftedDialogue) && !item.usage.evidence.includes("crafted_dialogue")) {
             errors.push(`${iLoc}: has craftedDialogue without crafted_dialogue evidence flag`);
           }
         }
