@@ -99,6 +99,7 @@
   function writeList(key, items) {
     try {
       localStorage.setItem(key, JSON.stringify(items));
+      return true;
     } catch {
       // Storage may be unavailable in private browsing modes.
     }
@@ -118,11 +119,13 @@
     if (!term) return false;
     const key = term.toLowerCase();
     const list = getSaved();
-    const exists = list.some((x) => String(x.term || "").trim().toLowerCase() === key);
+    const previous = list.find(x => String(x.term || "").trim().toLowerCase() === key);
+    const exists = previous && (!item.clipId || previous.clipId === item.clipId);
     const next = exists
       ? list.filter((x) => String(x.term || "").trim().toLowerCase() !== key)
       : [
           {
+            clipId: item.clipId || "",
             slug: item.slug || "",
             term,
             meaning: item.meaning || "",
@@ -130,9 +133,13 @@
             ja: item.ja || "",
             deckId: item.deckId || "",
           },
-          ...list,
-        ].slice(0, 60);
-    writeList(STORAGE_SAVED, next);
+          ...list.filter(x => x !== previous),
+        ];
+    if (!writeList(STORAGE_SAVED, next)) {
+      window.alert("保存できませんでした。ブラウザのストレージ設定や空き容量をご確認ください。");
+      return false;
+    }
+    if (typeof document.dispatchEvent === "function") document.dispatchEvent(new Event("lexa-saved"));
     if (!exists) {
       track("bookmark_added");
       trackArticle("article_phrase_saved", { phrase_id: item.slug || "" });
@@ -193,15 +200,15 @@
         <button type="button" class="lexa-tray-toggle" id="lexa-tray-toggle" aria-expanded="false">
           <span class="lexa-tray-dot" aria-hidden="true"></span>
           <strong id="lexa-tray-count"></strong>
-          <span class="lexa-tray-hint">${ja ? "忘れる前にiPhoneで復習" : "Review in LEXA on iPhone"}</span>
+          <span class="lexa-tray-hint">${ja ? "このブラウザに保存" : "Review in LEXA on iPhone"}</span>
         </button>
-        <a class="lexa-tray-cta" id="lexa-tray-cta" href="${DEFAULT_APP_STORE}">${ja ? "アプリで続ける →" : "Open app →"}</a>
+        <a class="lexa-tray-cta" id="lexa-tray-cta" href="${DEFAULT_APP_STORE}">${ja ? "アプリを見る →" : "Open app →"}</a>
       </div>
       <div class="lexa-tray-drawer" id="lexa-tray-drawer" hidden>
         <div class="lexa-tray-drawer-head">
           <div>
             <strong>${ja ? "保存した表現トレイ" : "Your saved review tray"}</strong>
-            <p>${ja ? "出会った動画シーンごと、iPhone版LEXAのFSRSとSNSロック解除クイズで復習できます。" : "Bring these expressions into LEXA on iPhone to review with FSRS and Screen Time unlock quizzes."}</p>
+            <p>${ja ? "保存先はこのブラウザです。アプリには自動で同期されません。" : "Bring these expressions into LEXA on iPhone to review with FSRS and Screen Time unlock quizzes."}</p>
           </div>
           <button type="button" class="lexa-icon-close" id="lexa-tray-close" aria-label="${ja ? "閉じる" : "Close"}">×</button>
         </div>
@@ -277,7 +284,7 @@
 
     const listEl = tray.querySelector("#lexa-tray-items");
     listEl.replaceChildren();
-    for (const item of items.slice(0, 12)) {
+    for (const item of items) {
       const row = document.createElement("div");
       row.className = "lexa-tray-item";
       const main = document.createElement("div");
@@ -477,7 +484,7 @@
     const scenes = Array.isArray(payload.scenes) ? payload.scenes : [];
     if (!scenes.length) return;
 
-    let activeIdx = 0;
+    let activeIdx = scenes[Number(root.dataset.startScene)] ? Number(root.dataset.startScene) : 0;
     let loopOn = true;
     let slowOn = false;
     let subMode = "both";
@@ -488,6 +495,10 @@
 
     let disposed = false;
     let previewTimeout;
+    let started = false;
+    let retriedSeek = false;
+    let correctedStart = false;
+    let earlyTime = null;
     let ready = false;
     let loadRequest = 0;
     const failedScenes = new Set();
@@ -527,12 +538,12 @@
         subBtn.textContent =
           subMode === "both"
             ? ja
-              ? "字幕: 日英"
+              ? payload.learning ? "字幕: 対訳" : "字幕: 日英"
               : "Subs: Both"
             : subMode === "en"
               ? ja
-                ? "字幕: 英語のみ"
-                : "Subs: EN"
+                ? payload.learning ? "字幕: 原文" : "字幕: 英語のみ"
+                : payload.learning ? "Subs: Japanese" : "Subs: EN"
               : ja
                 ? "字幕: OFF"
                 : "Subs: Off";
@@ -541,6 +552,23 @@
 
     function updateSceneUI(scene, overrideLine) {
       const line = overrideLine || scene;
+      const save = preview && document.getElementById("preview-save");
+      if (save) {
+        const term = document.getElementById("preview-title").textContent;
+        const sync = () => {
+          const old = getSaved().find(b => b.term === term);
+          const selected = old?.clipId === scene.clipId;
+          save.setAttribute("aria-pressed", String(selected));
+          save.textContent = selected ? "✓ 保存済み" : old ? "保存をこのシーンに変更" : "＋ このシーンを保存";
+        };
+        save.hidden = false;
+        save.onclick = () => {
+          toggleSavedItem({ term, clipId: scene.clipId, slug: payload.phraseSlug,
+            meaning: root.dataset.meaning, en: scene.en, ja: scene.ja, deckId: payload.deckId });
+          sync();
+        };
+        sync();
+      }
       currentLineStart = Number(line.lineStart ?? line.s ?? scene.lineStart);
       currentLineEnd = Number(line.lineEnd ?? line.e ?? scene.lineEnd);
       tokenEls = renderTokenSpans(enEl, line.tokens || [], line.en || "", {
@@ -610,6 +638,26 @@
           return;
         }
 
+        // PLAYING can arrive at source time zero despite a requested start.
+        // Only settle once the actual video clock has entered this segment.
+        if (!started && !fullSceneMode) {
+          if (ytPlayer.getPlayerState?.() !== window.YT.PlayerState.PLAYING) return;
+          const actualId = ytPlayer.getVideoData?.()?.video_id;
+          if (actualId && actualId !== scenes[activeIdx].videoId) return;
+          if (t < currentLineStart - 0.08) {
+            if (earlyTime === null || t < earlyTime) earlyTime = t;
+            if (!correctedStart && t - earlyTime >= 0.1 && t < currentLineStart - 0.25) {
+              correctedStart = true;
+              ytPlayer.seekTo(currentLineStart, true);
+            }
+            return;
+          }
+          if (t < currentLineEnd) {
+            started = true;
+            stopWatchingPreview();
+          }
+        }
+
         // Word-level active highlight.
         for (const item of tokenEls) {
           const active = t >= item.s - 0.04 && t <= item.e + 0.07;
@@ -656,8 +704,25 @@
     }
 
     function watchPreviewLoad() {
-      if (!preview || previewTimeout != null) return;
-      previewTimeout = setTimeout(() => previewFailed("動画の読み込みに時間がかかっています。"), 9000);
+      if (previewTimeout != null || disposed || fullSceneMode) return;
+      previewTimeout = setTimeout(() => {
+        previewTimeout = null;
+        if (disposed) return;
+        // A player can return to UNSTARTED after a deep seek without firing onError.
+        // Reload this exact segment once. Never retry publisher restrictions.
+        if (ready && !retriedSeek && (!started || scenes.length === 1)) {
+          retriedSeek = true;
+          correctedStart = false;
+          earlyTime = null;
+          const message = root.querySelector("[data-preview-message]");
+          if (message) message.textContent = ja ? "指定位置から再読み込みしています…" : "Retrying this clip…";
+          stopPoll();
+          watchPreviewLoad();
+          ytPlayer.loadVideoById({videoId: scenes[activeIdx].videoId, startSeconds: currentLineStart});
+          return;
+        }
+        previewFailed(ja ? "動画の読み込みに時間がかかっています。" : "Video loading timed out.");
+      }, 9000);
     }
 
     function stopWatchingPreview() {
@@ -672,8 +737,8 @@
       failedScenes.add(activeIdx);
       const next = scenes.findIndex((_, i) => !failedScenes.has(i));
       const message = root.querySelector("[data-preview-message]");
-      if (preview && ready && next !== -1) {
-        if (message) message.textContent = reason + " 別のシーンを再生します。";
+      if (ready && next !== -1 && !fullSceneMode) {
+        if (message) message.textContent = reason + (ja ? " 別のシーンを再生します。" : " Trying another scene.");
         activeIdx = next;
         updateSceneUI(scenes[next]);
         bootAndPlay();
@@ -692,7 +757,7 @@
         const watch = fallbackEl.querySelector("[data-fallback-watch]");
         if (watch) watch.href = `https://www.youtube.com/watch?v=${encodeURIComponent(scene.videoId)}&t=${Math.floor(currentLineStart)}s`;
         const tts = fallbackEl.querySelector("[data-fallback-tts]");
-        if (tts) tts.onclick = () => speak(enEl?.textContent || scene.en, "en-US", slowOn ? 0.72 : 0.92);
+        if (tts) tts.onclick = () => speak(enEl?.textContent || scene.en, payload.learning || "en-US", slowOn ? 0.72 : 0.92);
       }
       if (facade) facade.hidden = true;
     }
@@ -701,6 +766,10 @@
       const scene = scenes[activeIdx];
       if (!scene || disposed) return;
       const requestId = ++loadRequest;
+      started = false;
+      retriedSeek = false;
+      correctedStart = false;
+      earlyTime = null;
       stopPoll();
       if (replayBadge) replayBadge.hidden = true;
       if (fallbackEl && !fallbackEl.hidden) failedScenes.clear();
@@ -716,6 +785,7 @@
       }
       activePlayerRoot = root;
       activePlayerPauseFn = () => {
+        stopWatchingPreview();
         stopPoll();
         try {
           ytPlayer?.pauseVideo?.();
@@ -729,7 +799,7 @@
           if (seekToStart) ytPlayer.seekTo(startSec, true);
           ytPlayer.playVideo();
           // A buffered replay can stay PLAYING without a new state event.
-          if (ytPlayer.getPlayerState?.() === window.YT.PlayerState.PLAYING) stopWatchingPreview();
+          if (fullSceneMode) stopWatchingPreview();
         } else {
           ytPlayer.loadVideoById({ videoId: scene.videoId, startSeconds: startSec });
           // The old video's clock may still be ahead of the new segment.
@@ -776,8 +846,11 @@
             onStateChange(ev) {
               if (disposed) return;
               if (ev.data === YT.PlayerState.PLAYING) {
-                stopWatchingPreview();
+                if (started || fullSceneMode) stopWatchingPreview();
+                else watchPreviewLoad();
                 if (fallbackEl) fallbackEl.hidden = true;
+                const notice = root.querySelector("[data-preview-message]");
+                if (notice) notice.textContent = "";
                 if (slowOn && ev.target?.getPlaybackRate?.() !== 0.75) {
                   try { ev.target?.setPlaybackRate?.(0.75); } catch {}
                 }
@@ -809,9 +882,9 @@
             },
             onError(event) {
               if (disposed) return;
-              if (!preview) return showFallback(scenes[activeIdx]);
+
               if (event.data === 153) return showFallback(scenes[activeIdx]);
-              previewFailed([101, 150].includes(event.data)
+              previewFailed(!ja ? "Embedded playback is unavailable." : [101, 150].includes(event.data)
                 ? "この動画は埋め込み再生が許可されていません。"
                 : "この動画を読み込めませんでした。");
             },
@@ -903,7 +976,7 @@
       });
     });
 
-    updateSceneUI(scenes[0]);
+    updateSceneUI(scenes[activeIdx]);
     applySubMode();
     return () => {
       disposed = true;
@@ -1110,47 +1183,142 @@
     const resetBtn = document.getElementById("phrase-reset");
     const matchOut = document.getElementById("phrase-matches");
     const cards = Array.from(document.querySelectorAll("[data-phrase-card]"));
-    const norm = (s) => String(s || "").normalize("NFKC").toLowerCase().replaceAll("’", "'");
-
+    const norm = s => String(s || "").normalize("NFKC").toLowerCase()
+      .replace(/[’‘]/g, "'").replace(/[“”「」"!?.,。、…]+/g, " ").trim().replace(/\s+/g, " ");
     const grid = document.querySelector(".video-grid");
     const more = document.getElementById("phrase-more");
     const genres = Array.from(document.querySelectorAll("[data-genre]"));
     const options = document.querySelector(".library-options");
+    const all = document.getElementById("phrase-all");
+    const saved = document.getElementById("phrase-saved");
+    if (!saved) return;
+    const help = document.getElementById("finder-help");
+    const articles = document.getElementById("finder-articles");
+    const params = new URLSearchParams(location.hash.slice(1));
+    let savedOnly = params.has("saved");
+    search.value = params.get("q") || "";
+    genreSel.value = params.get("genre") || "";
+    levelSel.value = params.get("level") || "";
+    multiOnly.checked = params.has("multi");
     const index = cards.map(card => ({
       card, term: norm(card.querySelector("strong").textContent),
       meaning: norm(card.querySelector(".tile-meaning").textContent),
+      aliases: card.dataset.aliases.split("|").map(norm),
+      lines: JSON.parse(card.dataset.lines),
       hay: norm(card.dataset.search), genres: card.dataset.genres.split(","),
     }));
+    function match(item, q) {
+      const {term, meaning, aliases, lines, hay} = item;
+      if (!q || term === q || meaning === q) return [0];
+      if (aliases.includes(q)) return [1];
+      if (term.startsWith(q)) return [2];
+      if (term.includes(q) || meaning.includes(q)) return [3];
+      const alias = aliases.find(a => a.includes(q));
+      if (alias) return [4, "関連語　" + alias];
+      const words = q.split(" ");
+      for (const [i, [en, ja]] of lines.entries()) {
+        for (const line of [en, ja]) {
+          const text = norm(line);
+          if (text.includes(q)) return [5, "字幕　" + line, i];
+        }
+      }
+      if (words.every(t => hay.includes(t))) return [6, "英語の定義・ジャンル"];
+      if (words.length > 1) {
+        const i = lines.findIndex(([en, ja]) => words.every(t => norm(en + " " + ja).includes(t)));
+        if (i >= 0) return [7, "字幕に各語を含む　" + lines[i][0], i];
+      }
+      return null;
+    }
     let limit = 24;
     function applyFilter(append = false) {
       if (append !== true) limit = 24;
-      const q = norm(search.value).trim();
-      const tokens = q.split(/\s+/);
+      const q = norm(search.value);
       const genre = genreSel.value;
       const level = levelSel.value;
+      const state = new URLSearchParams();
+      if (q) state.set("q", search.value);
+      if (genre) state.set("genre", genre);
+      if (level) state.set("level", level);
+      if (multiOnly.checked) state.set("multi", "1");
+      if (savedOnly) state.set("saved", "1");
+      if (location.hash.slice(1) !== state.toString()) history.replaceState(history.state, "", location.pathname + location.search + (state.size ? "#" + state : ""));
+      const bookmarks = getSaved();
+      const savedOrder = new Map(bookmarks.map((entry, i) => [norm(entry.term), i]));
       const results = [];
+      let count = 0;
+      let unfiltered = 0;
       for (const item of index) {
-        const {card, term, meaning, hay} = item;
+        const {card, term, lines} = item;
         card.hidden = true;
+        const order = savedOrder.get(term) ?? -1;
+        if (order >= 0) count++;
+        if (savedOnly && order < 0) continue;
+        const hit = match(item, q);
+        if (!hit) continue;
+        unfiltered++;
         if ((genre && !item.genres.includes(genre)) ||
             (level && card.dataset.level !== level) ||
-            (multiOnly.checked && Number(card.dataset.clips) < 2) ||
-            !tokens.every(t => hay.includes(t))) continue;
-        const rank = !q || term === q || meaning === q ? 0 : term.startsWith(q) ? 1 :
-          term.includes(q) || meaning.includes(q) ? 2 : 3;
-        results.push({card, rank});
+            (multiOnly.checked && Number(card.dataset.clips) < 2)) continue;
+        const [rank, reason, scene] = hit;
+        const bookmark = bookmarks[order];
+        const i = scene ?? (savedOnly ? Math.max(0, lines.findIndex(l => l[2] === bookmark?.clipId)) : 0);
+        results.push({card, rank, reason, i, order, clip: lines[i]});
       }
-      for (const {card} of results.sort((a,b) => a.rank - b.rank).slice(0,limit)) {
+      saved.querySelector("span").textContent = count;
+      saved.setAttribute("aria-pressed", String(savedOnly));
+      all.setAttribute("aria-pressed", String(!savedOnly));
+      grid.classList.toggle("searching", !!q);
+      for (const {card, reason, i, clip} of results.sort((a,b) => a.rank - b.rank || (savedOnly ? a.order - b.order : 0)).slice(0,limit)) {
+        const line = card.querySelector(".match-line");
+        line.hidden = !reason;
+        line.textContent = reason || "";
+        if (clip && Number(card.dataset.startScene || 0) !== i) {
+          const img = card.querySelector("img");
+          img.hidden = false;
+          img.src = "https://i.ytimg.com/vi/" + clip[3] + "/mqdefault.jpg";
+          card.querySelector(".video-time").textContent = clip[4] + "秒";
+          card.querySelector("small").firstChild.textContent = "Lv." + card.dataset.level + " ・ " + clip[5];
+        }
+        card.dataset.startScene = i;
         grid.append(card);
         card.hidden = false;
+      }
+      let found = 0;
+      for (const link of articles.querySelectorAll("a")) {
+        link.hidden = !q || savedOnly || !q.split(" ").every(t => norm(link.textContent).includes(t));
+        if (!link.hidden) found++;
+      }
+      articles.hidden = !found;
+      document.getElementById("library-discovery").hidden = !!q || savedOnly || !results.length;
+      help.hidden = !!results.length || (!!found && !unfiltered);
+      help.replaceChildren();
+      if (!results.length) {
+        help.textContent = unfiltered ? "絞り込みを外すと " + unfiltered + " 件あります。" :
+          savedOnly ? (count ? "保存済みの中にはありません。" : "動画を開き「保存」を押すと、このブラウザで見返せます。") :
+          found ? "関連記事から探せます。" : "短い言葉や、別の言い方でも試してみてください。";
+        for (const label of unfiltered ? ["絞り込みを外す"] : savedOnly ? ["動画を探す"] : found ? [] : ["割り勘", "要するに", "ぶっちゃけ"]) {
+          const btn = document.createElement("button");
+          btn.textContent = label;
+          btn.onclick = () => {
+            genreSel.value = levelSel.value = "";
+            multiOnly.checked = false;
+            if (!unfiltered) search.value = savedOnly ? "" : label;
+            if (!unfiltered) savedOnly = false;
+            applyFilter();
+          };
+          help.append(btn);
+        }
       }
       more.hidden = results.length <= limit;
       resetBtn.hidden = !(q || genre || level || multiOnly.checked);
       genres.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.genre === genre)));
       matchOut.textContent = results.length
         ? results.length + "件" + (genre ? " ・ " + genreSel.selectedOptions[0].text : "") + (level ? " ・ Lv." + level : "") + (multiOnly.checked ? " ・ 2シーン以上" : "")
-        : "該当する表現が見つかりません。";
+        : found ? "動画 0件 ・ 記事 " + found + "件" : "該当する表現が見つかりません。";
     }
+    all.onclick = () => { savedOnly = false; applyFilter(); };
+    saved.onclick = () => { savedOnly = true; applyFilter(); };
+    document.addEventListener("lexa-saved", () => applyFilter(true));
     more.addEventListener("click", () => { limit += 24; applyFilter(true); });
     genres.forEach(button => button.addEventListener("click", () => {
       genreSel.value = button.dataset.genre;
@@ -1166,6 +1334,49 @@
       else img.hidden = true;
     }, true);
 
+    bindVideoPreview(grid);
+    search.addEventListener("input", applyFilter);
+    genreSel?.addEventListener("change", applyFilter);
+    levelSel?.addEventListener("change", applyFilter);
+    multiOnly?.addEventListener("change", applyFilter);
+    resetBtn?.addEventListener("click", () => {
+      search.value = "";
+      if (genreSel) genreSel.value = "";
+      if (levelSel) levelSel.value = "";
+      if (multiOnly) multiOnly.checked = false;
+      applyFilter();
+      search.focus();
+    });
+    applyFilter();
+  }
+
+  function initLanguageLibrary() {
+    const library = document.querySelector("[data-language-library]");
+    if (!library) return;
+    const input = library.querySelector("input");
+    const grid = library.querySelector(".video-grid");
+    const normalize = text => text.normalize("NFKC").toLowerCase().replace(/\s/g, "");
+    const extras = library.querySelector("[data-audio-list]");
+    const index = Array.from(library.querySelectorAll("[data-line]"), card => [card, normalize(card.textContent + card.dataset.line)]);
+    function filter() {
+      const query = normalize(input.value);
+      let count = 0;
+      for (const [card, text] of index) {
+        card.hidden = !text.includes(query);
+        if (!card.hidden) count++;
+      }
+      if (extras) extras.hidden = !extras.querySelector("a:not([hidden])");
+      library.querySelector('[role="status"]').textContent = count
+        ? count + (ja ? "表現" : count === 1 ? " phrase" : " phrases")
+        : ja ? "見つかりませんでした。別の言葉で検索してください。" : "No matches. Try another word.";
+    }
+    input.addEventListener("input", filter);
+    window.addEventListener("pageshow", filter);
+    filter();
+    bindVideoPreview(grid);
+  }
+
+  function bindVideoPreview(grid) {
     const dialog = document.getElementById("phrase-preview");
     const content = document.getElementById("preview-content");
     let request;
@@ -1189,8 +1400,10 @@
       document.getElementById("preview-title").textContent = card.querySelector("strong").textContent;
       document.getElementById("preview-link").href = card.href;
       const status = document.createElement("p");
-      status.textContent = "動画を読み込んでいます…";
+      status.textContent = ja ? "動画を読み込んでいます…" : "Loading video…";
       content.replaceChildren(status);
+      const saveButton = document.getElementById("preview-save");
+      if (saveButton) saveButton.hidden = true;
       dialog.showModal();
       dialog.scrollTop = 0;
       try {
@@ -1206,25 +1419,14 @@
         message.setAttribute("role", "status");
         player.prepend(message);
         content.replaceChildren(player);
+        player.dataset.startScene = card.dataset.startScene;
+        player.dataset.meaning = card.querySelector(".tile-meaning").textContent;
         dispose = initPlayerRoot(player);
         player.querySelector(".lexa-facade").click();
       } catch {
-        if (!controller.signal.aborted) status.textContent = "読み込めませんでした。「解説を見る」からもう一度お試しください。";
+        if (!controller.signal.aborted) status.textContent = !ja ? "Could not load video. Open Usage to try again." : "読み込めませんでした。「解説を見る」からもう一度お試しください。";
       }
     });
-    search.addEventListener("input", applyFilter);
-    genreSel?.addEventListener("change", applyFilter);
-    levelSel?.addEventListener("change", applyFilter);
-    multiOnly?.addEventListener("change", applyFilter);
-    resetBtn?.addEventListener("click", () => {
-      search.value = "";
-      if (genreSel) genreSel.value = "";
-      if (levelSel) levelSel.value = "";
-      if (multiOnly) multiOnly.checked = false;
-      applyFilter();
-      search.focus();
-    });
-    applyFilter();
   }
 
   function recordRecent() {
@@ -1458,6 +1660,7 @@
     initDiagnosticQuiz();
     initArticleQuizzes();
     initHubFinder();
+    initLanguageLibrary();
     recordRecent();
     renderRecentHub();
     syncSaveButtons();

@@ -1,3 +1,5 @@
+import { dictionaryPaths } from "./_lib/language-dictionary.ts";
+import { sections } from "./_lib/phrase-browse.ts";
 import { LAB_ARTICLES_EN_JA } from "./_lib/articles-data.ts";
 import { catalogUnavailable } from "./_lib/catalog-policy.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "./_lib/cf.ts";
@@ -31,6 +33,8 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
   push(`${origin}/decks`, "daily", "0.9");
   push(`${origin}/phrases`, "weekly", "0.8");
   push(`${origin}/phrases/en-ja`, "weekly", "0.9");
+  for (const path of dictionaryPaths()) push(origin + path, "weekly", "0.8");
+  for (const key of sections.keys()) push(`${origin}/phrases/en-ja/${key}`, "weekly", "0.8");
   push(`${origin}/phrases/en-ja/articles`, "weekly", "0.9");
   push(`${origin}/phrases/en-ja/quiz`, "monthly", "0.8");
   push(`${origin}/scenes/en-ja`, "weekly", "0.8");
@@ -105,7 +109,7 @@ export function buildSitemapXml(decks: DeckSummary[], baseUrl = SITE_URL): strin
 export const onRequestGet: PagesFunction = async (context) => {
   const url = new URL(context.request.url);
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, `v5-${context.env.CF_PAGES_COMMIT_SHA || "release"}`);
+  const cacheKey = cacheRequestKey(url, `v6-${context.env.CF_PAGES_COMMIT_SHA || "release"}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;

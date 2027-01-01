@@ -673,6 +673,22 @@ const SHARED_CSS = `
   }
   .lexa-panel h2 { margin: 0 0 12px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
   .lexa-panel p { margin: 0; font-size: 15.5px; line-height: 1.8; color: var(--text-muted); }
+  .lexa-panel .usage-note, .usage-contrast p { color: var(--text); font-size:16px; line-height:1.95; }
+  .phrase-guide .exchange-line { display:flex; align-items:flex-start; gap:10px; margin:18px 0 10px; }
+  .exchange-line b { display:grid; place-items:center; border-radius:50%; height:30px; flex:0 0 30px; font-size:13px; color:#fff; background:#343947; }
+  .exchange-line > div { max-width:82%; padding:14px 18px 6px; background:var(--surface-soft); border-radius:3px 20px 20px; overflow-wrap:anywhere; }
+  .exchange-line + .exchange-line { flex-direction:row-reverse; }
+  .exchange-line + .exchange-line b { background:#bf1931; }
+  .exchange-line + .exchange-line > div { border-radius:20px 3px 20px 20px; background:color-mix(in srgb,var(--accent) 8%,var(--surface)); }
+  .exchange-line span { font-size:clamp(17px,2.4vw,20px); font-weight:700; line-height:1.45; }
+  .exchange-line mark { color:inherit; background:transparent; text-decoration:underline 3px var(--accent); text-underline-offset:4px; }
+  .phrase-guide .exchange-line p { margin-top:7px; font-size:15px; color:var(--text); }
+  .exchange-line button { border:none; padding:0; background:none; color:var(--text-muted); cursor:pointer; min-height:40px; font-size:13px; }
+  .phrase-guide small { color:var(--text-muted); }
+  .usage-contrast { border-top:1px solid var(--border); padding-top:22px; margin-top:20px; }
+  .usage-contrast a { display:inline-block; margin-top:12px; text-decoration:underline; text-underline-offset:4px; }
+  .phrase-next { margin-top:34px; }
+  .phrase-next h2 { font-size:20px; margin-bottom:14px; }
   .lexa-example-box {
     border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px;
   }
@@ -742,12 +758,60 @@ const SHARED_CSS = `
   .video-tile strong { display:block; margin: 10px 0 3px; font-size: 21px; letter-spacing: -.025em; line-height: 1.25; }
   .tile-meaning { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:15px; }
   .video-tile small { display:block; margin-top:5px; color:var(--text-muted); font-size:12px; }
+  .language-nav { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0 0 20px; }
+  .language-nav a { padding:9px 0; text-decoration:none; font-size:14px; font-weight:650; border-bottom:2px solid transparent; }
+  .language-nav small { font-size:10px; font-weight:500; }
+  .language-nav a:hover, .language-nav [aria-current] { border-color:var(--accent); }
+  .localized-entry { max-width:760px; overflow-wrap:anywhere; }
+  .localized-entry mark { background:none; color:inherit; border-bottom:3px solid var(--accent); }
+  .localized-entry .lexa-panel p { line-height:1.8; margin-top:12px; }
+  .browse-nav { display:flex; gap:4px; background:var(--surface); border:1px solid var(--border); padding:4px; border-radius:14px; margin:0 0 14px; }
+  .browse-nav a { flex:1; text-align:center; text-decoration:none; border-radius:10px; font-size:clamp(11px,3vw,15px); padding:13px 0; font-weight:700; }
+  .browse-nav a:last-child { flex:1.25; }
+  .browse-nav a:hover, .browse-nav a[aria-current] { background:var(--text); color:var(--surface); }
+  .phrase-browse h1 { font-size:clamp(24px,5vw,38px); margin:28px 0 12px; }
+  .phrase-browse p { line-height:1.8; margin:0 0 20px; }
+  .phrase-browse section { scroll-margin-top:90px; margin:30px 0; }
+  .phrase-browse h2 { font-size:21px; margin:0 0 12px; }
+  .phrase-browse small { font-size:14px; font-weight:500; }
+  .browse-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:1px; border:1px solid var(--border); background:var(--border); border-radius:16px; overflow:hidden; }
+  .browse-list a { position:relative; padding:16px 36px 16px 18px; background:var(--surface); text-decoration:none; overflow-wrap:anywhere; }
+  .browse-list a::after { content:"›"; position:absolute; right:16px; top:50%; transform:translateY(-50%); color:var(--accent); font-size:24px; }
+  .browse-list a:hover strong { text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:4px; }
+  .browse-list a:focus-visible { outline-offset:-3px; }
+  .browse-list span { display:block; margin-top:5px; font-size:14px; line-height:1.6; }
+  .phrase-browse [hidden] { display:none; }
+  #reverse-search input { width:100%; border:1px solid var(--border); color:inherit; background:var(--surface); padding:15px; border-radius:12px; font-size:16px; margin-bottom:12px; }
+  #reverse-search button { cursor:pointer; color:inherit; }
+  #reverse-search p { margin-top:12px; }
+  .finder-tabs { display:flex; gap:24px; border-bottom:1px solid var(--border); margin:0 0 14px; }
+  .finder-tabs button, #preview-save, #finder-help button { background:none; font:inherit; font-weight:650; font-size:14px; color:inherit; border:0; min-height:44px; cursor:pointer; padding:0 3px; }
+  .finder-tabs button { border-bottom:3px solid transparent; }
+  .finder-tabs [aria-pressed=true] { border-color:var(--accent); }
+  .finder-tabs span { font-variant-numeric:tabular-nums; margin-left:4px; }
+  #preview-save { margin:0 16px; background:var(--surface-soft); border-radius:22px; padding:0 16px; }
+  #preview-save[aria-pressed=true] { background:var(--text); color:var(--surface); }
+  #finder-help { background:var(--surface-soft); border-radius:16px; padding:20px; font-size:15px; margin-bottom:16px; }
+  #finder-help button { padding:0 12px; text-decoration:underline; }
+  #finder-articles { margin:28px 0; }
+  #finder-help::first-line { font-weight:600; }
+  #finder-help button:first-of-type { display:block; }
+  #finder-articles h2 { font-size:16px; }
+  #finder-articles a { display:block; padding:10px 0; border-bottom:1px solid var(--border); }
+  .video-grid.searching { grid-template-columns:1fr; gap:0; }
+  .searching .video-tile { display:grid; grid-template-columns:clamp(100px,30%,212px) 1fr; column-gap:14px; padding:16px 0; border-bottom:1px solid var(--border); align-items:start; }
+  .searching .video-cover { grid-row:1 / span 4; }
+  .searching .video-tile strong { margin:0 0 3px; }
+  .searching .video-tile small { font-size:12px; }
+  .match-line { font-size:14px; line-height:1.55; margin:5px 0; }
+  .library-filters .genre-strip button,.library-filters .library-options summary { min-height:44px; display:flex; align-items:center; }
+  #preview-title { overflow-wrap:anywhere; }
   #phrase-more { display:flex; margin:30px auto; }
   #phrase-preview { border: none; width: min(680px,96vw); max-height: 94dvh; background: var(--surface); color: var(--text); padding: 0; border-radius: 18px; overscroll-behavior: contain; }
   #phrase-preview::backdrop { background: #080d18b8; }
   body:has(#phrase-preview[open]) { overflow:hidden; }
   #phrase-preview header { position:sticky; top:0; z-index:5; background: var(--surface); padding: 12px 16px; }
-  #preview-title { font-size:20px; margin-right:auto; }
+  #preview-title { overflow-wrap:anywhere; min-width:0; font-size:20px; margin-right:auto; }
   #preview-link { font-size:14px; white-space:nowrap; }
   #phrase-preview header button { background: var(--surface-soft); color:inherit; border:0; border-radius:50%; font-size:24px; min-width:38px; height:38px; cursor:pointer; }
   #phrase-preview .lexa-player { margin:0; border:0; border-radius:0; }
@@ -1163,6 +1227,7 @@ export function renderPageShell(options: PageShellOptions): string {
   const nextLink = options.nextUrl ? `<link rel="next" href="${escapeHtml(options.nextUrl)}">` : "";
 
   const homeHref = `/${options.uiLocale}/`;
+  const dictionaryRoot = options.canonicalUrl.match(/\/phrases\/([a-z]{2}-[a-z]{2})(?:\/|$)/)?.[1] ?? (ja ? "en-ja" : "ja-en");
   const phrasesLabel = ja ? "フレーズ辞書" : "Phrases";
   const labLabel = ja ? "リアル英語" : "Real English";
   const tryLabel = ja ? "30秒体験" : "Try";
@@ -1218,14 +1283,14 @@ export function renderPageShell(options: PageShellOptions): string {
         <span>LEXA</span>
       </a>
       <nav class="header-nav" aria-label="Primary">
-        <a href="/phrases/en-ja">${phrasesLabel}</a>
+        <a href="/phrases/${dictionaryRoot}">${phrasesLabel}</a>
         <a href="/phrases/en-ja/articles" class="hide-xs">${labLabel}</a>
         <a href="/${options.uiLocale}/try/" class="hide-xs">${tryLabel}</a>
         <a href="/decks">${decksLabel}</a>
         <a href="/${options.uiLocale}/guides/" class="hide-xs">${guidesLabel}</a>
       </nav>
       <div class="header-actions">
-        ${options.bodyClass === "learn" ? "" : `<button type="button" id="lexa-locale-toggle" class="header-pill-btn" data-next-locale="${otherLocale}">${otherLocaleLabel}</button>`}
+        ${options.bodyClass === "learn" ? "" : /\/(phrases|scenes)(\/|$)/.test(options.canonicalUrl) ? '<a href="/phrases" class="header-pill-btn">言語・教材</a>' : `<button type="button" id="lexa-locale-toggle" class="header-pill-btn" data-next-locale="${otherLocale}">${otherLocaleLabel}</button>`}
         <button type="button" id="lexa-theme-toggle" class="header-pill-btn" aria-label="Toggle theme">Dark</button>
         <a href="${escapeHtml(headerCtaUrl)}" class="header-cta">${appStoreLabel}</a>
       </div>
@@ -1246,7 +1311,7 @@ export function renderPageShell(options: PageShellOptions): string {
         <p style="margin:8px 0 0;font-size:13px;color:var(--text-muted);max-width:420px;">${escapeHtml(tagline)}</p>
       </div>
       <nav class="footer-links" aria-label="Footer">
-        <a href="/phrases/en-ja">${phrasesLabel}</a>
+        <a href="/phrases/${dictionaryRoot}">${phrasesLabel}</a>
         <a href="/phrases/en-ja/articles">${labLabel}</a>
         <a href="/scenes/en-ja">${ja ? "動画シーン" : "Scenes"}</a>
         <a href="/${options.uiLocale}/try/">${tryLabel}</a>
