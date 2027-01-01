@@ -1,3 +1,4 @@
+import { dictionaryPaths, renderDictionary } from "../functions/_lib/language-dictionary.ts";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,6 +12,7 @@ import {
   renderPhraseQuizPage,
   renderTopicHubPage,
 } from "../functions/_lib/phrase-page.ts";
+import { renderBrowse, sections } from "../functions/_lib/phrase-browse.ts";
 import { buildSitemapXml } from "../functions/sitemap.xml.ts";
 
 const SITE = "https://lexa-learn.com";
@@ -71,9 +73,11 @@ export function runOfflineSeoAudit({ fullPhrases = false } = {}) {
 
   const validPaths = new Set([
     "/phrases",
+    ...dictionaryPaths(),
     "/phrases/en-ja",
     "/phrases/en-ja/articles",
     "/phrases/en-ja/quiz",
+    ...Array.from(sections.keys(), key => `/phrases/en-ja/${key}`),
     "/scenes",
     "/scenes/en-ja",
     ...WEB_CORPUS_EN_JA.phrases.map((p) => `/phrases/en-ja/${p.slug}`),
@@ -106,7 +110,14 @@ export function runOfflineSeoAudit({ fullPhrases = false } = {}) {
     }
   }
 
+  for (const path of dictionaryPaths()) {
+    const [, , pair, slug] = path.split("/");
+    record(path, validateRenderedPage(path, renderDictionary(pair, slug, SITE), validPaths, errors));
+  }
   record("phrases-hub", validateRenderedPage("phrases-hub", renderEnJaPhraseHub(SITE), validPaths, errors));
+  for (const key of sections.keys()) {
+    record(key, validateRenderedPage(key, renderBrowse(key, SITE), validPaths, errors));
+  }
   record("phrases-quiz", validateRenderedPage("phrases-quiz", renderPhraseQuizPage(SITE), validPaths, errors));
   record("articles-hub", validateRenderedPage("articles-hub", renderArticlesHubPage(SITE), validPaths, errors));
 

@@ -1,3 +1,5 @@
+import { isPair, renderDictionary } from "../_lib/language-dictionary.ts";
+import { renderBrowse, sections } from "../_lib/phrase-browse.ts";
 import { renderArticleDetailPage, renderArticlesHubPage } from "../_lib/article-page.ts";
 import { getArticleBySlug } from "../_lib/articles-data.ts";
 import { cacheRequestKey, edgeCache, type PagesFunction } from "../_lib/cf.ts";
@@ -31,7 +33,7 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
   }
 
   const cache = edgeCache();
-  const cacheKey = cacheRequestKey(url, `phrases-v3-${context.env.CF_PAGES_COMMIT_SHA || "release"}`);
+  const cacheKey = cacheRequestKey(url, `phrases-v5-${context.env.CF_PAGES_COMMIT_SHA || "release"}`);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
@@ -49,9 +51,13 @@ export const onRequestGet: PagesFunction<{ path?: string | string[] }> = async (
   let html: string | null = null;
   if (segments.length === 0) {
     html = renderPhrasesDirectory(origin, providerToken);
+  } else if (segments.length <= 2 && isPair(segments[0])) {
+    html = renderDictionary(segments[0], segments[1], origin, providerToken);
   } else if (segments[0] === "en-ja") {
     if (segments.length === 1) {
       html = renderEnJaPhraseHub(origin, providerToken);
+    } else if (segments.length === 2 && sections.has(segments[1])) {
+      html = renderBrowse(segments[1], origin, providerToken);
     } else if (segments.length === 2 && segments[1] === "quiz") {
       html = renderPhraseQuizPage(origin, providerToken);
     } else if (segments.length === 2 && segments[1] === "articles") {
