@@ -1,3 +1,6 @@
+import { languageNav } from "./language-dictionary.ts";
+import { browseNav } from "./phrase-browse.ts";
+import { PHRASE_GUIDES, type PhraseGuide } from "./phrase-guides.ts";
 import { getArticlesForPhrase, getArticlesForTopic, LAB_ARTICLES_EN_JA } from "./articles-data.ts";
 import { WEB_CORPUS_EN_JA } from "./corpus-generated.ts";
 import type {
@@ -155,32 +158,59 @@ function genreJa(id: string): string {
   return GENRE_MAP.get(id) || id;
 }
 
-function synthesizeSummary(p: PhraseEntry): string {
-  if (p.summary) return p.summary;
-  const kindLabel = KIND_LABELS[p.kind] || "会話表現";
-  const defPart = p.enDef ? `英語のニュアンスは「${p.enDef}」に近く、` : "";
-  const clipPart =
-    p.clips.length >= 2
-      ? `${p.clips.length}本のリアルな動画シーンで発音と使い方を聴き比べられます。`
-      : "実際の動画シーンで発音と前後の流れを確認できます。";
-  return `${p.term} は「${p.meaning}」を意味する${kindLabel}です。${defPart}${clipPart}`;
+const phrasesBySlug = new Map(WEB_CORPUS_EN_JA.phrases.map(p => [p.slug, p]));
+const byTerm = new Map(WEB_CORPUS_EN_JA.phrases.map(p => [p.term.toLowerCase(), p]));
+
+// Allow a return path from a suggested expression without guessing from genre.
+const incoming = new Map<string, string[]>();
+for (const [slug, guide] of Object.entries(PHRASE_GUIDES)) {
+  for (const target of guide?.related ?? []) {
+    incoming.set(target, [...(incoming.get(target) ?? []), slug]);
+  }
 }
 
-function synthesizeNote(p: PhraseEntry): string {
-  if (p.note) return p.note;
-  const parts: string[] = [];
-  if (p.enDef) {
-    parts.push(`直訳ではなく「${p.enDef}」のイメージで捉えると、ネイティブの会話スピードでも意味がスッと入ってきます。`);
-  } else {
-    parts.push(`単語ごとに訳さず「${p.term}」ひとかたまりで「${p.meaning}」と覚えるのがコツです。`);
+const comparisonFor: Record<string, string> = {
+  "i-guess": "guess-think", "i-think": "guess-think",
+  "i-mean": "mean-know", "you-know": "mean-know",
+  "work-for": "work-for-with", "work-with": "work-for-with",
+  "apply-to": "apply-to-for", "apply-for": "apply-to-for",
+  "wake-up": "wake-up-vs-get-up", "get-up": "wake-up-vs-get-up",
+  "split-the-bill": "separate-checks", "make-up": "make-up-difference",
+  "make-it-up-to": "make-up-difference", "come-on": "come-on-vs-hurry-up",
+};
+
+function usageNote(p: PhraseEntry): string {
+  return PHRASE_GUIDES[p.slug]?.note || p.note || p.meaning;
+}
+
+function renderExchange(guide: PhraseGuide): string {
+  const term = guide.focus;
+  function highlight(en: string): string {
+    const normalize = (text: string) => text.toLowerCase().replaceAll("’", "'");
+    const start = normalize(en).indexOf(normalize(term));
+    if (!term || start < 0) return h(en);
+    return h(en.slice(0, start)) + "<mark>" + h(en.slice(start, start + term.length)) +
+      "</mark>" + h(en.slice(start + term.length));
   }
-  const sample = p.clips[0];
-  if (sample) {
-    parts.push(
-      `動画では「${sample.en}」のように使われており、0.75xスロー再生やループ再生で音のつながりを確認できます。`,
-    );
-  }
-  return parts.join(" ");
+  const alternative = byTerm.get(guide.alternative.toLowerCase());
+  const line = (speaker: string, en: string, ja: string) => `
+    <div class="exchange-line">
+      <b aria-hidden="true">${speaker}</b>
+      <div><span lang="en">${highlight(en)}</span><p>${h(ja)}</p>
+        <button type="button" hidden data-say-text="${h(en)}" data-say-lang="en-US" aria-label="${speaker}のセリフを読み上げる">▷ 読み上げ</button>
+      </div>
+    </div>`;
+  return `<section class="lexa-panel phrase-guide">
+    <h2>会話でどう返す？</h2>
+    ${line("A", guide.example, guide.translation)}
+    ${line("B", guide.reply, guide.replyJa)}
+    <small>学習用の創作会話</small>
+    <div class="usage-contrast">
+      <h2><span lang="en">${h(guide.alternative)}</span> との違い</h2>
+      <p>${h(guide.contrast)}</p>
+      ${alternative ? `<a href="/phrases/en-ja/${h(alternative.slug)}">${h(alternative.term)} を動画で聞く →</a>` : ""}
+    </div>
+  </section>`;
 }
 
 function formatOffsetIso(seconds: number): string {
@@ -280,7 +310,7 @@ function renderRelatedCards(phrases: PhraseEntry[]): string {
         (p) => `<a class="lexa-phrase-card" href="/phrases/en-ja/${h(p.slug)}">
           <div>
             <small>${h(KIND_LABELS[p.kind])} · ${h(LEVEL_LABELS[p.level] || "Lv.2")}${p.clips.length >= 2 ? ` · ${p.clips.length}シーン` : ""}</small>
-            <strong lang="en">${h(p.term)}</strong>
+            <strong lang="${/[ぁ-ん一-龯]/.test(p.term) ? "ja" : "en"}">${h(p.term)}</strong>
             <span>${h(p.meaning)}</span>
           </div>
         </a>`,
@@ -296,8 +326,9 @@ export function renderPhrasesDirectory(siteUrl = SITE_URL, providerToken?: strin
     <header class="page-header">
       <p class="meta-line">LEXA · VIDEO PHRASE DICTIONARY</p>
       <h1 class="page-title">動画フレーズ辞書</h1>
-      <p class="page-subtitle">ネイティブのリアルな動画シーンをフレーズ単位で無限ループ再生。字幕の単語をタップしてニュアンスまで学べる多言語辞書です。</p>
+      <p class="page-subtitle">学ぶ言語を選んでください。JA は日本語解説、EN は英語解説です。</p>
     </header>
+    ${languageNav()}
     <div class="lexa-card-grid">
       <a class="lexa-phrase-card" href="/phrases/en-ja" style="border-color:rgba(230,34,54,0.35);">
         <div>
@@ -313,13 +344,14 @@ export function renderPhrasesDirectory(siteUrl = SITE_URL, providerToken?: strin
           <span>前後の会話ごと単語同期字幕で聞き取り＆ループ練習。</span>
         </div>
       </a>
+    </div><h2>ほかの言語の単語帳</h2><div class="lexa-card-grid">
       ${POPULAR_LANGUAGE_PAIRS.filter((p) => !(p.learning === "en" && p.native === "ja"))
         .map(
           (p) => `<a class="lexa-phrase-card" href="/decks/${p.learning}-${p.native}">
             <div>
               <small>${h(languageLabel(p.learning, "ja"))} × ${h(languageLabel(p.native, "ja"))} · 単語帳公開中</small>
               <strong>${h(languageLabel(p.learning, "ja"))}の単語帳を見る</strong>
-              <span>赤シート・フラッシュカード・音声付き。動画辞書も順次拡大予定。</span>
+              <span>赤シート・フラッシュカード・音声付き。</span>
             </div>
           </a>`,
         )
@@ -347,19 +379,48 @@ export function renderPhrasesDirectory(siteUrl = SITE_URL, providerToken?: strin
   });
 }
 
+const lookupAliases: Record<string, string> = {
+  "split-the-bill": "割り勘|割勘|わりかん|ワリカン|割りかん|割り勘にする|割り勘しよう",
+  "long-story-short": "要するに|手短に言うと|簡単に言うと|結論から言うと|かいつまんでいうと|ロングストーリーショート",
+  "i-mean": "アイミーン|あいみーん|imean|言い直す|ていうか|というか",
+  "to-be-honest": "ぶっちゃけ|正直なところ|正直言うと",
+  "go-ahead": "いいよ|どうぞ|お先にどうぞ|許可する",
+  "thats-right": "それな|その通り|そうだね|相づち|同意する",
+  "i-see": "なるほどね|そうなんだ|相槌",
+  "no-problem": "大丈夫だよ|いいよ|問題ないよ|どういたしまして",
+  "its-okay": "気にしないで|大丈夫だよ",
+  "give-up": "gave up|given up|giving up|give it up|あきらめる",
+  "pick-up": "pick it up|picked up|picking up|pick me up",
+  "get-up": "got up|getting up",
+  "wake-up": "woke up|woken up|waking up",
+  "fall-asleep": "fell asleep|fallen asleep|寝落ちした",
+  "come-on": "カモン|勘弁してよ",
+  "are-you-kidding-me": "まじで|マジで|嘘でしょ|冗談でしょ",
+  "hang-out": "hung out|hanging out",
+  "do-laundry": "do laundry|洗濯|洗濯する",
+  "im-sorry": "im sorry|ごめんね|すいません",
+  "thank-you": "ありがとうございます|ありがと",
+};
+
 export function renderEnJaPhraseHub(siteUrl = SITE_URL, providerToken?: string): string {
   const origin = siteUrl.replace(/\/+$/, "");
   const canonicalUrl = `${origin}/phrases/en-ja`;
   const phrases = WEB_CORPUS_EN_JA.phrases;
   const featuredGenres = ["日常・暮らし", "映画・ドラマ", "Vlog", "仕事・キャリア", "旅行", "料理・グルメ", "コメディ", "ポッドキャスト"];
   const bodyHtml = `<div class="container video-library" data-lexa-page="hub">
+    ${languageNav("en-ja")}
     <header class="library-head">
       <h1>英語フレーズ辞書</h1>
       <label class="library-search">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-        <input id="phrase-search" type="search" placeholder="英語・日本語で検索（例：つまり）" aria-label="英語や日本語で検索">
+        <input id="phrase-search" type="search" placeholder="英語・日本語・セリフで検索" aria-label="英語や日本語で検索">
       </label>
     </header>
+    ${browseNav()}
+    <div class="finder-tabs">
+      <button id="phrase-all" aria-pressed="true">動画を探す</button>
+      <button id="phrase-saved" aria-pressed="false">保存済み <span></span></button>
+    </div>
     <div class="library-filters">
       <div class="genre-strip" role="group" aria-label="ジャンル">
         <button type="button" data-genre="" aria-pressed="true">すべて</button>
@@ -390,27 +451,32 @@ export function renderEnJaPhraseHub(siteUrl = SITE_URL, providerToken?: string):
       <output id="phrase-matches" aria-live="polite">${phrases.length}件</output>
       <button type="button" id="phrase-reset" hidden>条件をクリア</button>
     </div>
+    <div id="finder-help" hidden></div>
     <div class="video-grid">
       ${[...phrases].sort((a,b) => Number(!a.clips.length || /[ぁ-ん一-龯]/.test(a.term)) - Number(!b.clips.length || /[ぁ-ん一-龯]/.test(b.term))).map(p => {
         const clip = p.clips[0];
-        const searchHay = [p.term, p.meaning, p.enDef, ...p.genres.map(genreJa), ...p.clips.map(c => c.en)].join(" ");
-        return `<a class="video-tile" data-phrase-card data-search="${h(searchHay)}" data-genres="${h(p.genres.join(","))}" data-level="${p.level}" data-clips="${p.clips.length}" href="/phrases/en-ja/${h(p.slug)}"${clip ? ' data-play-phrase aria-haspopup="dialog"' : ""}>
+        const searchHay = [p.enDef, ...p.genres.map(genreJa)].join(" ");
+        return `<a class="video-tile" data-phrase-card data-search="${h(searchHay)}" data-aliases="${h(lookupAliases[p.slug] || "")}" data-lines="${h(JSON.stringify(p.clips.map(c => [c.en, c.ja, c.clipId, c.videoId, Math.max(1, Math.round(c.lineEnd - c.lineStart)), genreJa(c.genres[0])])))}" data-genres="${h(p.genres.join(","))}" data-level="${p.level}" data-clips="${p.clips.length}" href="/phrases/en-ja/${h(p.slug)}"${clip ? ' data-play-phrase aria-haspopup="dialog"' : ""}>
           <div class="video-cover">${clip ? `
             <img loading="lazy" decoding="async" width="320" height="180" alt="" src="https://i.ytimg.com/vi/${h(clip.videoId)}/mqdefault.jpg">
             <span class="video-play" aria-hidden="true"></span>
             <span class="video-time">${Math.max(1, Math.round(clip.lineEnd - clip.lineStart))}秒</span>` : "解説を読む"}</div>
-          <strong lang="en">${h(p.term)}</strong>
-          <span class="tile-meaning">${h(p.meaning)}</span>
+          <strong lang="${/[ぁ-ん一-龯]/.test(p.term) ? "ja" : "en"}">${h(p.term)}</strong>
+          <span class="tile-meaning">${h(p.meaning)}</span><span class="match-line" hidden></span>
           <small>Lv.${p.level}${clip ? ` ・ ${h(genreJa(clip.genres[0]))}<span> ・ ${p.clips.length}シーン</span>` : ""}</small>
         </a>`;
       }).join("")}
     </div>
     <button id="phrase-more" class="btn btn-secondary" type="button" hidden>もっと見る</button>
+    <div id="finder-articles" hidden><h2>関連する記事</h2>
+      ${LAB_ARTICLES_EN_JA.map(a => `<a href="/phrases/en-ja/articles/${h(a.slug)}">${h(a.title)}</a>`).join("")}
+    </div>
     <dialog id="phrase-preview" aria-labelledby="preview-title">
       <header><strong id="preview-title"></strong><a id="preview-link">解説を見る</a><button type="button" aria-label="閉じる">×</button></header>
+      <button id="preview-save" type="button" aria-pressed="false">＋ このシーンを保存</button>
       <div id="preview-content"></div>
     </dialog>
-    <div class="lexa-chip-row" style="margin-top:36px">
+    <div id="library-discovery"><div class="lexa-chip-row" style="margin-top:36px">
       <a class="lexa-chip-link" href="/phrases/en-ja/articles">リアル英語</a>
       <a class="lexa-chip-link" href="/phrases/en-ja/quiz">無料の15問フレーズ診断</a>
       <a class="lexa-chip-link" href="/scenes/en-ja">動画シーン集</a>
@@ -461,7 +527,7 @@ export function renderEnJaPhraseHub(siteUrl = SITE_URL, providerToken?: string):
     </section>
 
     ${renderHandoff("8c2a2c47-2174-4b60-b689-6c21795315ce", "web_phrase_hub", providerToken)}
-  </div>`;
+  </div></div>`;
 
   return renderPageShell({
     uiLocale: "ja",
@@ -495,8 +561,8 @@ export function renderEnJaPhraseHub(siteUrl = SITE_URL, providerToken?: string):
 export function renderPhraseDetailPage(phrase: PhraseEntry, siteUrl = SITE_URL, providerToken?: string): string {
   const origin = siteUrl.replace(/\/+$/, "");
   const canonicalUrl = `${origin}/phrases/en-ja/${phrase.slug}`;
-  const summary = synthesizeSummary(phrase);
-  const note = synthesizeNote(phrase);
+  const guide = PHRASE_GUIDES[phrase.slug];
+  const note = usageNote(phrase);
   const firstClip = phrase.clips[0];
   const ogImage = firstClip
     ? `https://i.ytimg.com/vi/${firstClip.videoId}/hqdefault.jpg`
@@ -504,14 +570,12 @@ export function renderPhraseDetailPage(phrase: PhraseEntry, siteUrl = SITE_URL, 
 
   const primaryGenre = phrase.genres[0];
   const topicHub = primaryGenre ? TOPIC_BY_GENRE.get(primaryGenre) : undefined;
-  const related = WEB_CORPUS_EN_JA.phrases
-    .filter(
-      (p) =>
-        p.slug !== phrase.slug &&
-        (p.genres.some((g) => phrase.genres.includes(g)) ||
-          (phrase.legacyGroup !== undefined && p.legacyGroup === phrase.legacyGroup)),
-    )
-    .slice(0, 6);
+  const compare = WEB_CORPUS_EN_JA.compares.find(c => c.slug === comparisonFor[phrase.slug]);
+  const targets = new Set([...(guide?.related ?? []), ...(incoming.get(phrase.slug) ?? [])]);
+  const related = [...targets]
+    .map(slug => phrasesBySlug.get(slug))
+    .filter((entry): entry is PhraseEntry => !!entry && entry.slug !== phrase.slug)
+    .slice(0, 3);
 
   const exportRow = JSON.stringify([
     phrase.term,
@@ -551,7 +615,7 @@ export function renderPhraseDetailPage(phrase: PhraseEntry, siteUrl = SITE_URL, 
       "@context": "https://schema.org",
       "@type": "LearningResource",
       name: `${phrase.term} の意味・使い方`,
-      description: summary,
+      description: note,
       url: canonicalUrl,
       inLanguage: ["en", "ja"],
       isAccessibleForFree: true,
@@ -608,9 +672,9 @@ export function renderPhraseDetailPage(phrase: PhraseEntry, siteUrl = SITE_URL, 
         <div class="lexa-kicker">
           ${h(KIND_LABELS[phrase.kind])} · ${h(LEVEL_LABELS[phrase.level] || "Lv.2")}${phrase.register ? ` · ${h(phrase.register)}` : ""}${phrase.clips.length >= 2 ? ` · ${phrase.clips.length}シーン収録` : ""}
         </div>
-        <h1 class="lexa-h1" lang="en">${h(phrase.term)}</h1>
+        <h1 class="lexa-h1" lang="${/[ぁ-ん一-龯]/.test(phrase.term) ? "ja" : "en"}">${h(phrase.term)}</h1>
         <p class="lexa-meaning">${h(phrase.meaning)}</p>
-        <p class="lexa-summary">${h(summary)}</p>
+
         ${renderUsageChips(phrase.usage)}
         <div class="lexa-hero-actions">
           <button type="button" class="btn btn-primary lexa-save-btn" data-save-slug="${h(phrase.slug)}" data-save-term="${h(phrase.term)}" data-save-meaning="${h(phrase.meaning)}" data-save-en="${h(firstClip?.en || "")}" data-save-ja="${h(firstClip?.ja || "")}" data-save-deck="${h(phrase.deckId)}" aria-pressed="false">
@@ -627,13 +691,15 @@ export function renderPhraseDetailPage(phrase: PhraseEntry, siteUrl = SITE_URL, 
         phraseSlug: phrase.slug,
       })}
 
-      ${renderSenseBreakdown(phrase)}
-
       <section class="lexa-panel">
-        <h2>ネイティブのニュアンス・使い方のポイント</h2>
-        <p>${h(note)}</p>
+        <h2>使い方とニュアンス</h2>
+        <p class="usage-note">${h(note)}</p>
         ${phrase.enDef ? `<p style="margin-top:10px;font-size:13.5px;color:var(--text-soft);">英語定義: <span lang="en">${h(phrase.enDef)}</span></p>` : ""}
       </section>
+
+      ${guide ? renderExchange(guide) : ""}
+      ${compare ? `<a class="lexa-chip-link" href="/phrases/en-ja/compare/${h(compare.slug)}">${h(compare.title)} →</a>` : ""}
+      ${renderSenseBreakdown(phrase)}
 
       ${
         phrase.extraExamples?.length
@@ -678,17 +744,17 @@ export function renderPhraseDetailPage(phrase: PhraseEntry, siteUrl = SITE_URL, 
         </section>`;
       })()}
 
-      <section style="margin-top:34px;">
-        <h2 style="font-size:20px;font-weight:800;margin:0 0 14px;">あわせて覚えたい英語表現</h2>
+      ${related.length ? `<section class="phrase-next">
+        <h2>あわせて覚えたい英語表現</h2>
         ${renderRelatedCards(related)}
-      </section>
+      </section>` : ""}
     </article>
   </div>`;
 
   return renderPageShell({
     uiLocale: "ja",
     title: `${phrase.term} の意味・使い方と動画例文｜LEXA`,
-    description: `${phrase.term}（${phrase.meaning}）をネイティブのリアル動画シーンでループ再生。${summary}`.slice(0, 160),
+    description: `${phrase.term}｜${note}`.slice(0, 160),
     canonicalUrl,
     robots: "index, follow",
     ogType: "article",
@@ -714,7 +780,7 @@ export function renderComparePage(compare: CompareEntry, siteUrl = SITE_URL, pro
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="/phrases/en-ja">英語フレーズ辞書</a>
         <span aria-hidden="true">/</span>
-        <span>使い分け</span>
+        <a href="/phrases/en-ja/compare">使い分け</a>
       </nav>
 
       <header class="lexa-hero-card">
@@ -833,6 +899,7 @@ export function renderTopicHubPage(topic: TopicHubEntry, siteUrl = SITE_URL, pro
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a href="/phrases/en-ja">英語フレーズ辞書</a>
       <span aria-hidden="true">/</span>
+      <a href="/phrases/en-ja/topic">場面別</a><span aria-hidden="true">/</span>
       <span>${h(topic.title)}</span>
     </nav>
 
@@ -941,7 +1008,7 @@ export function renderPhraseQuizPage(siteUrl = SITE_URL, providerToken?: string)
       wrong: p.quiz.slice(2).filter(Boolean),
       en: p.clips[0]?.en || "",
       ja: p.clips[0]?.ja || "",
-      note: synthesizeNote(p),
+      note: usageNote(p),
       deckId: p.deckId,
       group: p.legacyGroup ?? 0,
     }));

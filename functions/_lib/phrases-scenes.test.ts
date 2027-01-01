@@ -70,6 +70,11 @@ test("phrase directory, hub, quiz, compares, topics, and phrase pages render val
   const hubHtml = await hubRes.text();
   assert.equal(hubHtml.match(/<h1/g)?.length, 1);
   assert.ok(hubHtml.includes('id="phrase-search"'));
+  assert.ok(hubHtml.includes('id="phrase-saved"'));
+  assert.ok(hubHtml.includes('id="preview-save"'));
+  assert.ok(hubHtml.includes('data-aliases="割り勘'));
+  assert.ok(hubHtml.includes('要するに、コーヒー'));
+  assert.ok(!hubHtml.includes('id="lexa-locale-toggle"'));
   assert.ok(hubHtml.indexOf('id="phrase-search"') < hubHtml.indexOf('data-phrase-card'));
   assert.equal(hubHtml.match(/data-phrase-card/g)?.length, WEB_CORPUS_EN_JA.phrases.length);
   assert.equal(hubHtml.match(/data-play-phrase/g)?.length, WEB_CORPUS_EN_JA.phrases.filter(p => p.clips.length).length);
@@ -215,7 +220,7 @@ test("Wave 1A quality: sensitive auto-phrases removed, senses aligned, comedy hu
   assert.ok(getUp.clips.every((c) => c.senseId === "en.x.get_up.1"));
 });
 
-function playerFixture(preview = false) {
+function playerFixture(preview = false, firstStart = 1) {
   const source = readFileSync(new URL("../../public/lexa-player.js", import.meta.url), "utf8");
 
   function makeEl(tag = "div") {
@@ -289,8 +294,8 @@ function playerFixture(preview = false) {
         videoId: "abcdefghijk",
         clipStart: 0,
         clipEnd: 20,
-        lineStart: 1,
-        lineEnd: 5,
+        lineStart: firstStart,
+        lineEnd: firstStart + 4,
         en: "To be honest, yes.",
         ja: "正直、はい。",
         channel: "Channel A",
@@ -350,6 +355,10 @@ function playerFixture(preview = false) {
   };
 
   const loads: string[] = [];
+  const starts: number[] = [];
+  const seeks: number[] = [];
+  let clock = 0;
+  let tick = () => {};
   const timers = new Map<number, () => void>();
   let timerId = 0;
   let events: Record<string, (ev: unknown) => void> = {};
@@ -358,9 +367,11 @@ function playerFixture(preview = false) {
       events = options.events;
       queueMicrotask(() => events.onReady({target: this}));
     }
-    loadVideoById(opts: {videoId: string}) { loads.push(opts.videoId); }
+    loadVideoById(opts: {videoId: string; startSeconds: number}) { loads.push(opts.videoId); starts.push(opts.startSeconds); }
     setPlaybackRate() {}
-    seekTo() {}
+    getCurrentTime() { return clock; }
+    getPlayerState() { return 1; }
+    seekTo(t: number) { seeks.push(t); }
     playVideo() {}
   }
   vm.runInNewContext(source, {
@@ -376,13 +387,15 @@ function playerFixture(preview = false) {
       return timerId;
     },
     clearTimeout(id: number) { timers.delete(id); },
-    setInterval: () => 1,
+    setInterval: (fn: () => void) => { tick = fn; return 1; },
     clearInterval() {},
   });
 
-  return { tab0, tab1, sceneLink, facade, loads, fallback, enEl,
+  return { tab0, tab1, sceneLink, facade, loads, starts, fallback, enEl,
+    seeks,
+    sample: (time: number) => { clock = time; tick(); },
     state: (data: number) => events.onStateChange({data}),
-    expire: () => [...timers.values()].forEach(fn => fn()),
+    expire: () => [...timers].forEach(([id, fn]) => { timers.delete(id); fn(); }),
     error: (data: number) => events.onError({data}) };
 }
 
@@ -418,11 +431,13 @@ test("preview recovers from a stalled seek but respects a deliberate pause", asy
   fixture.facade.trigger("click");
   await new Promise(resolve => setTimeout(resolve, 0));
   fixture.state(1);
+  fixture.sample(1.2);
   fixture.state(3);
   fixture.state(2);
   fixture.expire();
   assert.deepEqual(fixture.loads, []);
   fixture.state(1);
+  fixture.sample(1.2);
   fixture.state(3);
   fixture.expire();
   assert.deepEqual(fixture.loads, ["lmnopqrstuv"]);
@@ -436,4 +451,123 @@ test("every phrase has an embed and known blocked previews stay out of the list"
       assert.ok(!["7X_Sq-7y9DE", "QNm4hEhQjb0", "S7csvsfczYk"].includes(clip.videoId), phrase.slug);
     }
   }
+});
+
+test("each dictionary page has distinct usage, a bilingual exchange and relevant links", async () => {
+  const entries = WEB_CORPUS_EN_JA.phrases;
+  const slugs = new Set(entries.map(p => p.slug));
+  const notes = new Set<string>();
+  const linked = new Set<string>();
+  for (const { slug } of entries) {
+    const res = await call(onPhrasesGet, "/phrases/en-ja/" + slug, ["en-ja", slug]);
+    const html = await res.text();
+    const note = html.match(/<p class="usage-note">([^<]+)<\/p>/)?.[1];
+    assert.ok(note && note.length > 18, slug);
+    assert.ok(!notes.has(note), slug);
+    notes.add(note);
+    assert.equal(html.match(/class="exchange-line"/g)?.length, 2, slug);
+    assert.ok(html.includes('class="usage-contrast"'), slug);
+    const exchange = html.split('class="lexa-panel phrase-guide"')[1].split("</section>")[0];
+    assert.ok(exchange.includes("<mark>"), slug);
+    assert.equal(exchange.match(/data-say-lang="en-US"/g)?.length, 2, slug);
+    assert.ok(!html.includes("意味がスッと入ってきます"), slug);
+    const related = html.split("あわせて覚えたい英語表現")[1] || "";
+    for (const [, target] of related.matchAll(/class="lexa-phrase-card" href="\/phrases\/en-ja\/([^"]+)"/g)) {
+      assert.ok(slugs.has(target) && target !== slug, slug + " -> " + target);
+      linked.add(target);
+    }
+  }
+  assert.ok(linked.size > entries.length / 2, String(linked.size));
+});
+
+test("dictionary browse pages are reachable, canonical and cover the corpus", async () => {
+  const root = "/phrases/en-ja";
+  const home = await (await call(onPhrasesGet, root, ["en-ja"])).text();
+  const sitemap = buildSitemapXml([]);
+  for (const key of ["japanese", "topic", "compare", "reactions"]) {
+    const path = root + "/" + key;
+    const res = await call(onPhrasesGet, path, ["en-ja", key]);
+    assert.equal(res.status, 200, key);
+    const html = await res.text();
+    assert.ok(home.includes('href="' + path + '"'));
+    assert.ok(sitemap.includes("<loc>https://lexa-learn.com" + path + "</loc>"));
+    assert.ok(html.includes('rel="canonical" href="https://lexa-learn.com' + path + '"'));
+    const targets = key === "topic" ? WEB_CORPUS_EN_JA.topics : key === "compare" ? WEB_CORPUS_EN_JA.compares : key === "japanese" ? WEB_CORPUS_EN_JA.phrases : [];
+    for (const { slug } of targets) assert.ok(html.includes('href="' + (key === "japanese" ? root : path) + "/" + slug + '"'), slug);
+    if (key === "reactions") assert.ok(html.includes(root + "/fair-enough"));
+  }
+});
+
+test("localized dictionaries have distinct language pairs, searchable entries and playable detail payloads", async () => {
+  const directory = await (await call(onPhrasesGet, "/phrases")).text();
+  const sitemap = buildSitemapXml([]);
+  for (const pair of ["ko-ja","ja-en","de-ja","ru-ja","es-ja"]) {
+    const [learning, native] = pair.split("-");
+    const root = "/phrases/" + pair;
+    assert.ok(directory.includes('href="' + root + '"'), pair);
+    const index = await (await call(onPhrasesGet, root, [pair])).text();
+    assert.ok(index.includes('<html lang="' + native + '"'));
+    const links = Array.from(index.matchAll(new RegExp('href="' + root + '/([^"]+)"', 'g')), m => m[1]);
+    let videos = 0;
+    assert.ok(links.length >= 60, pair);
+    assert.equal(links.length, new Set(links).size);
+    for (const slug of links) {
+      const path = root + "/" + slug;
+      const res = await call(onPhrasesGet, path, [pair, slug]);
+      assert.equal(res.status, 200);
+      assert.ok(sitemap.includes(path + "</loc>"));
+      const html = await res.text();
+      assert.ok(html.includes('lang="' + learning + '"'));
+      if (!html.includes('class="lexa-player-data"')) {
+        assert.ok(html.includes('data-say-lang="' + learning + '"'));
+        assert.ok(html.includes('https://www.youtube.com/watch?v='));
+        continue;
+      }
+      videos++;
+      const data = JSON.parse(html.match(/class="lexa-player-data">([^<]+)/)?.[1] ?? "null");
+      assert.equal(data.learning, learning);
+      assert.ok(data.scenes.every((s: any) => s.lineStart >= 0 && s.lineEnd > s.lineStart && s.en && s.ja && s.videoId));
+    }
+    assert.equal(videos, 60);
+    assert.equal((await call(onPhrasesGet, root + "/oops", [pair, "oops"])).status, 404);
+  }
+});
+
+test("detail pages also switch to another clip when a publisher disallows embedding", async () => {
+  const f = playerFixture();
+  f.facade.trigger("click");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  f.error(150);
+  assert.deepEqual(f.loads, ["lmnopqrstuv"]);
+  assert.equal(f.fallback.hidden, true);
+  f.error(101);
+  assert.equal(f.fallback.hidden, false);
+});
+
+test("initial seek timeout retries the selected segment once before switching", async () => {
+  const f = playerFixture(true, 878.96);
+  f.facade.trigger("click");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  f.state(3);
+  f.expire();
+  assert.deepEqual(f.loads, ["abcdefghijk"]);
+  assert.deepEqual(f.starts, [878.96]);
+  f.expire();
+  assert.deepEqual(f.loads, ["abcdefghijk", "lmnopqrstuv"]);
+});
+
+test("a PLAYING event at the start of the source does not count as a successful seek", async () => {
+  const f = playerFixture(true, 24.39);
+  f.facade.trigger("click");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  f.state(1);
+  f.sample(0);
+  f.sample(0.12);
+  f.sample(0.25);
+  f.sample(0.41);
+  assert.deepEqual(f.seeks, [24.39, 24.39]);
+  f.sample(24.42);
+  f.sample(24.65);
+  f.expire();
+  assert.deepEqual(f.loads, []);
 });
